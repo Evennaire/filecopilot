@@ -1,0 +1,36 @@
+Error: Failed to connect; did you specify the correct index name?
+Error: Failed to connect; did you specify the correct index name?
+Error: Failed to connect; did you specify the correct index name?
+Error: The server had an error processing your request. Sorry about that! You can retry your request, or contact us through our help center at help.openai.com if you keep seeing this error. (Please include the request ID ac9acd2fa04fe81af9a94edf070324c1 in your email.) {
+  "error": {
+    "message": "The server had an error processing your request. Sorry about that! You can retry your request, or contact us through our help center at help.openai.com if you keep seeing this error. (Please include the request ID ac9acd2fa04fe81af9a94edf070324c1 in your email.)",
+    "type": "server_error",
+    "param": null,
+    "code": null
+  }
+}
+ 500 {'error': {'message': 'The server had an error processing your request. Sorry about that! You can retry your request, or contact us through our help center at help.openai.com if you keep seeing this error. (Please include the request ID ac9acd2fa04fe81af9a94edf070324c1 in your email.)', 'type': 'server_error', 'param': None, 'code': None}} {'Date': 'Thu, 09 Nov 2023 10:37:13 GMT', 'Content-Type': 'application/json', 'Content-Length': '366', 'Connection': 'keep-alive', 'access-control-allow-origin': '*', 'openai-organization': 'pcg-m0at1e', 'openai-processing-ms': '42', 'openai-version': '2020-10-01', 'strict-transport-security': 'max-age=15724800; includeSubDomains', 'x-ratelimit-limit-requests': '10000', 'x-ratelimit-limit-tokens': '10000000', 'x-ratelimit-remaining-requests': '9999', 'x-ratelimit-remaining-tokens': '9999784', 'x-ratelimit-reset-requests': '6ms', 'x-ratelimit-reset-tokens': '1ms', 'x-request-id': 'ac9acd2fa04fe81af9a94edf070324c1', 'CF-Cache-Status': 'DYNAMIC', 'Set-Cookie': '__cf_bm=_mLA9qmadr05d6LmARsle9Y1Y4oWgUsUGBpMs7b0wGY-1699526233-0-AajIBjSXsswNX9LoLYhFXuek5BLi6fJYALLaPyNL88vJpFAaojYyIsRGxW8E6kWcRYZ05PIeEcebLMmgcMJqirs=; path=/; expires=Thu, 09-Nov-23 11:07:13 GMT; domain=.api.openai.com; HttpOnly; Secure; SameSite=None', 'Server': 'cloudflare', 'CF-RAY': '82356b4ffa752f70-LAX', 'alt-svc': 'h3=":443"; ma=86400'}
+Error: The server is overloaded or not ready yet.
+Error: The server is overloaded or not ready yet.
+Error: '$.input' is invalid. Please check the API reference: https://platform.openai.com/docs/api-reference.
+Error: (400)
+Reason: Bad Request
+HTTP response headers: HTTPHeaderDict({'content-type': 'application/json', 'Content-Length': '104', 'date': 'Fri, 24 Nov 2023 05:52:07 GMT', 'x-envoy-upstream-service-time': '26', 'server': 'envoy', 'Via': '1.1 google', 'Alt-Svc': 'h3=":443"; ma=2592000,h3-29=":443"; ma=2592000'})
+HTTP response body: {"code":3,"message":"Vector dimension 1536 does not match the dimension of the index 1533","details":[]}
+
+Error: (400)
+Reason: Bad Request
+HTTP response headers: HTTPHeaderDict({'content-type': 'application/json', 'Content-Length': '104', 'date': 'Fri, 24 Nov 2023 05:52:12 GMT', 'x-envoy-upstream-service-time': '28', 'server': 'envoy', 'Via': '1.1 google', 'Alt-Svc': 'h3=":443"; ma=2592000,h3-29=":443"; ma=2592000'})
+HTTP response body: {"code":3,"message":"Vector dimension 1536 does not match the dimension of the index 1533","details":[]}
+
+Error: (400)
+Reason: Bad Request
+HTTP response headers: HTTPHeaderDict({'content-type': 'application/json', 'Content-Length': '104', 'date': 'Fri, 24 Nov 2023 05:52:41 GMT', 'x-envoy-upstream-service-time': '24', 'server': 'envoy', 'Via': '1.1 google', 'Alt-Svc': 'h3=":443"; ma=2592000,h3-29=":443"; ma=2592000'})
+HTTP response body: {"code":3,"message":"Vector dimension 1536 does not match the dimension of the index 1533","details":[]}
+
+Error: (400)
+Reason: Bad Request
+HTTP response headers: HTTPHeaderDict({'content-type': 'application/json', 'Content-Length': '104', 'date': 'Fri, 24 Nov 2023 05:52:50 GMT', 'x-envoy-upstream-service-time': '32', 'server': 'envoy', 'Via': '1.1 google', 'Alt-Svc': 'h3=":443"; ma=2592000,h3-29=":443"; ma=2592000'})
+HTTP response body: {"code":3,"message":"Vector dimension 1536 does not match the dimension of the index 1533","details":[]}
+
+Error: '$.input' is invalid. Please check the API reference: https://platform.openai.com/docs/api-reference.

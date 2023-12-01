@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>用户与机器人对话</title>
+    <style>
+        #chat-container {
+            width: 300px;
+            border: 1px solid #ccc;
+            padding: 10px;
+        }
+
+        .message {
+            margin: 5px;
+            padding: 5px;
+            background-color: #f2f2f2;
+        }
+    </style>
+</head>
+<body>
+    <h1>用户与机器人对话</h1>
+
+    <button type="button" id="btn">Open Files</button>
+    File path:
+    <p id="filePath"></p>
+    <button type="button" id="btn_init">初始化数据库</button>
+
+    <!-- 对话容器 -->
+    <div id="chat-container">
+        <div class="message">Bot: 你好！这是机器人。</div>
+        <div class="message">User: 你好！</div>
+        <!-- 在这里显示用户和机器人的对话 -->
+    </div>
+
+    <!-- 用户输入框 -->
+    <input type="text" id="user-input" placeholder="在这里输入消息">
+
+    <script src='./renderer.js'></script>
+    
+</body>
+</html>

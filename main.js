@@ -1,0 +1,117 @@
+// Modules to control application life and create native browser window
+const { app, BrowserWindow, ipcMain, dialog } = require('electron')
+const path = require('path')
+const ioHook = require('iohook')
+const { getElementInfoFromCursor } = require('./modules/uicontroller');
+const { chatBot, initDB } = require('./modules/api');
+const { func } = require('electron-edge-js');
+let mainWindow = null;
+let hoverWindow = null;
+let typelineWindow = null;
+let filePathsDB = [];
+
+function createWindow () {
+  mainWindow = new BrowserWindow({
+    width: 800,
+    height: 600,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js')
+    }
+  })
+  mainWindow.loadFile('index.html')
+  // mainWindow.webContents.openDevTools()
+
+  // hoverWindow = new BrowserWindow({
+  //   width: 400,
+  //   height: 300,
+  //   webPreferences: {
+  //     nodeIntegration: true
+  //   }
+  // });
+  // hoverWindow.loadFile('./views/hover.html');
+  // // hoverWindow.webContents.openDevTools()
+
+  // typelineWindow = new BrowserWindow({
+  //   width: 400,
+  //   height: 300,
+  //   webPreferences: {
+  //     nodeIntegration: true
+  //   }
+  // });
+  // typelineWindow.loadFile('./views/typeline.html');
+  // // typelineWindow.webContents.openDevTools()
+
+  // 注册iohook事件
+  ioHook.on('mouseclick', on_win_events); // mouseclick, mousedown, mousemove, mouseup, mousedrag, mousewheel, mouse, keyup, keydown
+  ioHook.on('keyup', on_win_events);
+  ioHook.start(false); // pass true to start in DEBUG mode.
+}
+
+// This method will be called when Electron has finished
+// initialization and is ready to create browser windows.
+// Some APIs can only be used after this event occurs.
+app.whenReady().then(() => {
+  // 主进程处理来自页面的消息
+  ipcMain.handle('dialog:openFile', handleFileOpen)
+  ipcMain.handle('dialog:chatBot', handleQuery)
+  ipcMain.handle('init-db', hanleInitDB)
+  createWindow()
+  app.on('activate', function () {
+    // On macOS it's common to re-create a window in the app when the
+    // dock icon is clicked and there are no other windows open.
+    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+  })
+})
+
+// Quit when all windows are closed, except on macOS. There, it's common
+// for applications and their menu bar to stay active until the user quits
+// explicitly with Cmd + Q.
+app.on('window-all-closed', function () {
+  ioHook.unload();
+  ioHook.stop();
+  if (process.platform !== 'darwin') app.quit()
+})
+
+
+
+
+
+
+// In this file you can include the rest of your app's specific main process
+// code. You can also put them in separate files and require them here.
+
+function on_win_events(event) {
+  //console.log(event);
+  if (event.type == "mouseclick") {
+    getElementInfoFromCursor({ x: event.x, y: event.y }, function(error, result) {
+      if (error) throw error;
+      //console.log(JSON.parse(result).autoids[0].control_type);
+      if (JSON.parse(result).autoids[0].control_type === "DataItem") {
+        console.log("点击单元格：" + JSON.parse(result).autoids[0].autoid + " 文本：" + JSON.parse(result).text)
+        // todo: show window
+      }
+    })
+  } else if (event.type == "keyup") {
+    
+  }
+}
+
+
+async function handleFileOpen () {
+  const { canceled, filePaths } = await dialog.showOpenDialog({
+    properties: ['multiSelections']
+  })
+  if (!canceled && filePaths.length > 0) {
+    filePathsDB = filePaths;
+    return filePaths.join('\n');
+  }
+}
+
+async function handleQuery(event, query) {
+  var response = await chatBot(query)
+  mainWindow.webContents.send('update-chat', response)
+}
+
+async function hanleInitDB() {
+  initDB(filePathsDB)
+}

@@ -1,0 +1,45 @@
+{
+  "name": "electron-quick-start",
+  "version": "1.0.0",
+  "description": "A minimal Electron application",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "rebuildnew": "npm rebuild --runtime=electron --target=12.2.3 --disturl=https://electronjs.org/headers --abi=87"
+  },
+  "repository": "https://github.com/electron/electron-quick-start",
+  "keywords": [
+    "Electron",
+    "quick",
+    "start",
+    "tutorial",
+    "demo"
+  ],
+  "config": {
+    "iohook": {
+      "targets": [
+        "node-83",
+        "electron-87"
+      ],
+      "platforms": [
+        "win32",
+        "darwin",
+        "linux"
+      ],
+      "arches": [
+        "x64",
+        "ia32"
+      ]
+    }
+  },
+  "author": "GitHub",
+  "license": "CC0-1.0",
+  "devDependencies": {
+    "electron": "^12.2.3"
+  },
+  "dependencies": {
+    "axios": "^1.6.2",
+    "electron-edge-js": "^23.0.0",
+    "iohook": "^0.9.3"
+  }
+}
