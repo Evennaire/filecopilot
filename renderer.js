@@ -5,44 +5,14 @@
  * `contextIsolation` is turned on. Use the contextBridge API in `preload.js`
  * to expose Node.js functionality from the main process.
  */
+document.addEventListener('DOMContentLoaded', function () {
+    const square1 = document.getElementById('box1');
+    const square2 = document.getElementById('newBox');
 
-var chatContainer = document.getElementById("chat-container");
-var userInput = document.getElementById("user-input");
-
-userInput.addEventListener("keyup", async function(event) {
-    if (event.key === "Enter") {
-        // 用户按下 Enter 键时，将用户输入的消息添加到对话容器中，并清空输入框
-        var userMessage = userInput.value;
-        addMessage("User", userMessage);
-        userInput.value = "";
-
-        await window.electronAPI.chatBot(userMessage)
+    square1.addEventListener('click', function () {
         
-    }
+
+        // 显示第二个方块
+        square2.style.display = 'block';
+    });
 });
-
-window.electronAPI.onUpdateChat((_event, message) => {
-    addMessage("Bot", message);
-})
-
-function addMessage(sender, message) {
-    var messageDiv = document.createElement("div");
-    messageDiv.className = "message";
-    messageDiv.textContent = sender + ": " + message;
-    chatContainer.appendChild(messageDiv);
-}
-
-
-
-const btn = document.getElementById('btn')
-const filePathElement = document.getElementById('filePath')
-
-btn.addEventListener('click', async () => {
-  const filePath = await window.electronAPI.openFile()
-  filePathElement.innerText = filePath
-})
-
-const btn_init = document.getElementById('btn_init')
-btn_init.addEventListener('click', async () => {
-  window.electronAPI.initDB()
-})

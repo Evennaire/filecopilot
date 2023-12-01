@@ -1,0 +1,53 @@
+. {
+    margin: 0;
+    padding: 0;
+}
+.box {
+    width: 80px;
+    height: 40px;
+    display: flex;
+    border-radius:4px;
+}
+
+.tab {
+    width: 30px;
+    height: 25px;
+    margin: 2px;
+    text-align: center;
+    cursor: pointer;
+    border: 1px solid #ddd;
+    border-radius:20px;
+    background-color: #f9f9f9;
+}
+
+.box1 {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+    border-radius:4px;
+    margin-right: 4px;
+    -webkit-app-region: drag;
+    background-color: #146FF9;
+    border: 1px solid #1900ff;
+
+}
+
+
+
+
+.tab:hover {
+    background-color: #eee;
+} 
+
+
+
+.text {
+    /* 设置文本显示在右侧，同时居中垂直对齐 */
+    position: absolute;
+    left: 64px; /* 修正 left 属性的值 */
+    top: 35%; /* 居中对齐 */
+    transform: translateY(-50%);
+
+    color:#000;
+}
+

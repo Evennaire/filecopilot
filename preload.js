@@ -6,14 +6,14 @@
  * https://www.electronjs.org/docs/latest/tutorial/sandbox
  */
 window.addEventListener('DOMContentLoaded', () => {
-  const replaceText = (selector, text) => {
-    const element = document.getElementById(selector)
-    if (element) element.innerText = text
-  }
+    const replaceText = (selector, text) => {
+        const element = document.getElementById(selector)
+        if (element) element.innerText = text
+    }
 
-  for (const type of ['chrome', 'node', 'electron']) {
-    replaceText(`${type}-version`, process.versions[type])
-  }
+    for (const type of ['chrome', 'node', 'electron']) {
+        replaceText(`${type}-version`, process.versions[type])
+    }
 })
 
 
@@ -23,8 +23,8 @@ window.addEventListener('DOMContentLoaded', () => {
 const { contextBridge, ipcRenderer } = require('electron')
 
 contextBridge.exposeInMainWorld('electronAPI', {
-  openFile: () => ipcRenderer.invoke('dialog:openFile'),
-  initDB: () => ipcRenderer.invoke('init-db'),
-  chatBot: (query) => ipcRenderer.invoke('dialog:chatBot', query),
-  onUpdateChat: (callback) => ipcRenderer.on('update-chat', callback)
+    openFile: () => ipcRenderer.invoke('dialog:openFile'),
+    initDB: () => ipcRenderer.invoke('init-db'),
+    chatBot: (query) => ipcRenderer.invoke('dialog:chatBot', query),
+    onUpdateChat: (callback) => ipcRenderer.on('update-chat', callback)
 })

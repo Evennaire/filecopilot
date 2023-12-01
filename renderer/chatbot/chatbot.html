@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>File Copilot</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            height: 100vh;
+            margin: 0;
+            background-color: #EBEDF1;
+        }
+
+        #sidebar {
+            width: 200px;
+            padding: 10px;
+            margin-left: 30px;
+            text-align: center;
+        }
+
+        .logo-container img {
+            display: block;
+            margin: 60px auto;
+            max-width: 25%;
+
+        }
+
+        .tabs-container {
+            margin: 100px auto;
+        }
+
+        .tab {
+            padding: 20px;
+            border-radius: 20px;
+            margin: 10px;
+            margin-bottom: 5px;
+
+
+
+            cursor: pointer;
+            transition: 0.2s ease-in-out;
+
+        }
+
+        .tab:hover {
+
+            background-color: #fff;
+
+
+        }
+
+        .bottom-icon {
+            margin-top: 180px;
+            margin-bottom: 20px;
+
+        }
+
+        /* 右侧main部分 */
+
+        #main-content {
+            flex-grow: 1;
+            padding: 20px;
+            margin: 10px;
+            box-sizing: border-box;
+            border-radius: 20px;
+            background-color: rgba(255, 255, 255, .6);
+
+        }
+
+        /* 文件上传部分 */
+
+        #upload-area {
+            text-align: center;
+            height: 200px;
+
+            margin: 18px;
+            margin-top: 2px;
+            border: 2px dashed #ccc;
+            border-radius: 20px;
+            background-color: #fff;
+            transition: 0.2s ease-in-out;
+        }
+
+        #upload-area:hover {
+
+            background-color: rgb(244, 244, 244);
+        }
+
+        #upload-label {
+            display: block;
+            margin: 0 auto;
+            margin: 40px;
+
+        }
+
+        #upload-label img {
+            width: 6%;
+            margin: 10px;
+        }
+
+        #file-input {
+            display: none;
+        }
+
+        /* 对话框窗口 */
+
+        #chat-container {
+            margin: 18px;
+
+            /*  border: 1px solid #ccc; */
+            padding: 10px;
+            height: 46vh;
+            overflow-y: auto;
+            /* background-color: #fff; */
+            border-radius: 20px;
+            padding: 10px;
+        }
+
+        .message {
+            display: flex;
+            align-items: center;
+            /* 上下居中 */
+            width: 100%;
+            padding: 10px;
+            margin: 2px;
+        }
+
+        .message img {
+            height: 36px;
+            /* 设置图标的高度 */
+            margin-right: 20px;
+            /* 设置图标与文本之间的右边距 */
+        }
+
+        /* 输入框 */
+        .input-space {
+            border: 1px solid #b8b8b8;
+            background-color: #fff;
+            border-radius: 20px;
+            padding: 2px;
+            height: 46px;
+
+            text-align: center;
+            margin: 18px;
+
+        }
+
+        #user-input {
+            width: 70%;
+            padding: 10px;
+            font-size: 14px;
+            float: left;
+            box-sizing: border-box;
+            border: 0px solid #ccc;
+            border-radius: 10px;
+            margin: 5.5px;
+        }
+
+        #user-input:focus {
+            outline: none;
+            border-color: #007bff;
+            /* 鼠标聚焦时的边框颜色 */
+        }
+
+
+
+
+        #send {
+            height: 80%;
+            float: right;
+            margin: 4px;
+
+        }
+    </style>
+    <link rel="stylesheet" href="./assets/css/history.css">
+</head>
+
+<body>
+    <div id="sidebar">
+        <div class="logo-container">
+            <img src="./assets/icons/logo.png" alt="Logo">
+        </div>
+        <div class="tabs-container">
+            <!-- Your three tabs here -->
+            <div class="tab" onclick="showContent('home')">Home</div>
+            <div class="tab" onclick="showContent('history')">History</div>
+            <div class="tab" onclick="showContent('settings')">Settings</div>
+
+        </div>
+        <div class="bottom-icon">
+            <!-- Your bottom icon here -->
+            <img src="./assets/icons/narrow.png" alt="Narrow Icon" style="width:30%">
+        </div>
+    </div>
+
+    <div id="main-content">
+        <!-- 1 Home 内容 -->
+        <div id="home-content" class="content">
+            <!-- 文件上传部分 -->
+            <div id="upload-area" ondrop="dropHandler(event)" ondragover="dragOverHandler(event)">
+                <label for="file-input" id="upload-label">
+                    <img src="./assets/icons/upload.png" alt="Upload Logo">
+                    <p>Drag and drop files here or click to select files</p>
+                </label>
+                <input type="file" id="file-input" style="display: none;" onchange="fileSelected(this)">
+                
+            </div>
+
+            <!-- 对话容器 -->
+            <div id="chat-container">
+                <div class="message">
+                    <img src="./assets/icons/bot_icon.png">
+                    你好！这是机器人。
+                </div>
+                <div class="message">
+                    <img src="./assets/icons/you_icon.png">
+                    你好！
+                </div>
+                <!-- 在这里显示用户和机器人的对话 -->
+            </div>
+
+            <!-- 用户输入框 -->
+            <div class="input-space">
+                <input type="text" id="user-input" placeholder="在这里输入消息">
+                <img src="./assets/icons/send.png" id="send">
+            </div>
+        </div>
+
+        <!-- 2 History 内容 -->
+        <div id="history-content" class="content" style="display: none;">
+            <!-- 文档内容 -->
+            <div id="documents-content" class="sub-content">
+                <!-- 文档内容的 HTML 结构 -->
+                <table>
+                    <thead>
+                        <tr>
+                            <th>文件名</th>
+                            <th>修改时间</th>
+                            <th>大小</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- 列表内容 -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 3 Settings 内容 -->
+        <div id="settings-content" class="content" style="display: none;">
+            <!-- Settings 内容的 HTML 结构 -->
+            <button type="button" id="btn">选择要加入数据库的文件</button>
+                File path:
+            <p id="filePath"></p>
+            <button type="button" id="btn_init">初始化数据库</button>
+        </div>
+    </div>
+
+
+
+    <script>
+        /* 左侧页面切换 */
+        function showContent(tabName) {
+            // 先隐藏所有内容块
+            var contents = document.getElementsByClassName("content");
+            for (var i = 0; i < contents.length; i++) {
+                contents[i].style.display = "none";
+            }
+
+            // 显示对应的内容块
+            var contentToShow = document.getElementById(tabName + "-content");
+            if (contentToShow) {
+                contentToShow.style.display = "block";
+            }
+        }
+
+    </script>
+    <script src="./assets/js/fileupload.js"></script>
+    <script src="./assets/js/history.js"></script>
+    <script src="./assets/js/chat.js"></script>
+    <script src="./assets/js/initdb.js"></script>
+</body>
+
+</html>
