@@ -91,7 +91,7 @@ function on_win_events(event) {
 
 async function handleFileOpen () {
     const { canceled, filePaths } = await dialog.showOpenDialog({
-        properties: ['multiSelections']
+        properties: ['openFile', 'multiSelections']
     })
     if (!canceled && filePaths.length > 0) {
         filePathsDB = filePaths;
