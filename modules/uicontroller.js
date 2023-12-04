@@ -1,14 +1,23 @@
-const edge = require('electron-edge-js');
-// const log =require('electron-log');
-// 定义方法
-var getElementInfoFromCursor = edge.func({
-  // assemblyFile为dll路径
-  assemblyFile: './lib/win/dotnet/UIAutomationWrapper.dll',
-  // Client为命名空间，CallCallService类名
-  typeName: 'UIAutomationWrapper.UIController',   
-  // Call为方法名
-  methodName: 'getElementInfoFromCursor'
-});  
+let getElementInfoFromCursor;
+
+if (process.platform === 'win32') {
+    // Windows
+    const edge = require('electron-edge-js');
+    getElementInfoFromCursor = edge.func({
+        assemblyFile: './lib/win/dotnet/UIAutomationWrapper.dll',
+        typeName: 'UIAutomationWrapper.UIController',
+        methodName: 'getElementInfoFromCursor'
+    });
+} else if (process.platform === 'darwin') {
+    // macOS
+    getElementInfoFromCursor = function (loc, callback) {
+      console.log(loc)
+      var ret = {'autoids':[{'autoid': 'TitleBar'}]}
+      callback(null, JSON.stringify(ret));
+    };
+} else {
+    throw new Error('Unsupported platform');
+}
 
 
 module.exports={

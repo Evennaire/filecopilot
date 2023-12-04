@@ -4,7 +4,6 @@ const path = require('path')
 const ioHook = require('iohook')
 const { getElementInfoFromCursor } = require('./modules/uicontroller');
 const { chatBot, initDB } = require('./modules/api');
-const { func } = require('electron-edge-js');
 let mainWindow = null;
 let chatbotWindow = null;
 let filePathsDB = [];
