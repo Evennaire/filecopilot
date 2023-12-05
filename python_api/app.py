@@ -4,6 +4,8 @@ import json
 from database import store_to_db, load_from_db, clear_db
 from embedding import process_embedding
 from readExcel import process_all_sheets
+from json_to_triple import convert_json_file_to_triples
+from graph_database import add_nodes
 from readWord import *
 
 app = Flask(__name__)
@@ -55,20 +57,45 @@ def read_file():
     
     if file.filename.endswith(".xlsx"):
         file_path = os.path.join(app.config['UPLOAD_FOLDER'], file.filename)
+        json_path = os.path.splitext(file_path)[0] + ".json"
+
         file.save(file_path)
         process_res = process_all_sheets(file_path)
+        with open(json_path, 'w', encoding='utf-8') as f:
+            json.dump(process_res, f, ensure_ascii=False)
+        triples = convert_json_file_to_triples(json_path)
+        add_nodes(triples)
+
+        print("\nExcel Triples:\n")
+        print(triples)
+        print("\nExcel Res:\n")
+        print(process_res)
+
         if os.path.exists(file_path):
             os.remove(file_path)
+        if os.path.exists(json_path):
+            os.remove(json_path)
         
         response['payload'] = process_res
         return response
     elif file.filename.endswith(".docx"):
         file_path = os.path.join(app.config['UPLOAD_FOLDER'], file.filename)
+        json_path = os.path.splitext(file_path)[0] + ".json"
+
         file.save(file_path)
         assert len(file.filename.split(".")) == 2
         excel_filename = file.filename.split(".")[0] + ".xlsx"
         output_path = os.path.join(app.config['UPLOAD_FOLDER'], excel_filename)
         process_res = process_word_generate_excel(file_path, output_path)
+        with open(json_path, 'w', encoding='utf-8') as f:
+            json.dump(process_res, f, ensure_ascii=False)
+        triples = convert_json_file_to_triples(json_path)
+        add_nodes(triples)
+
+        print("\nWord Triples:\n")
+        print(triples)
+        print("\nWord Res:\n")
+        print(process_res)
 
         process_non_table_content = get_non_table_content(file_path)
         process_json_table_content = get_table_content_to_json(file_path)
@@ -76,6 +103,8 @@ def read_file():
             os.remove(file_path)
         if os.path.exists(output_path):
             os.remove(output_path)
+        if os.path.exists(json_path):
+            os.remove(json_path)
 
         # todo
         if process_json_table_content == None:

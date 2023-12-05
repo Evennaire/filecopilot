@@ -9,6 +9,8 @@ global_api_key = "REMOVED_SECRET"
 pinecone_api_key = "REMOVED_SECRET" #REMOVED_SECRET # 可以用自己的
 pinecone_index_name = "filecopilot"
 
+neo4j_uri = "neo4j+ssc://558ee9c4.databases.neo4j.io"
+neo4j_auth = ("neo4j", "REMOVED_SECRET")
 
 def construct_system(text):
     return construct_text("system", text)
