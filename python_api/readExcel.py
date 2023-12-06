@@ -119,7 +119,7 @@ def process_all_sheets(input_path):
             if(len(df) < 21):  # 表格少于21行就直接丢进去
                 print(df)
                 # head_tail_json = turbo_api(f"对该文段进行关系提取，结果以json形式输出。不得省略任何信息", [construct_user(str(df))])
-                head_tail_json = gpt4_api(f"对该文段进行关系提取，结果以json形式输出。不得省略任何信息", [construct_user(str(df))])
+                head_tail_json = gpt4_api(f"对该文段进行关系提取，结果以json object形式输出。不得省略任何信息", [construct_user(str(df))])
                 head_tail_json = json.loads(extract_bracket_content(head_tail_json))
                 print(head_tail_json)
             else:
@@ -127,7 +127,7 @@ def process_all_sheets(input_path):
                 print(first_number, last_number)
 
                 df_head_tail = str(df.head(first_number+1))+"\n"+str(df.tail(len(df)-last_number-1))
-                head_tail_json = gpt4_api(f"对该文段进行关系提取，结果以json形式输出。不得省略任何信息。第{str(first_number)}行数据存在一个字典列表里", [construct_user(df_head_tail)])
+                head_tail_json = gpt4_api(f"对该文段进行关系提取，结果以json object形式输出。不得省略任何信息。第{str(first_number)}行数据存在一个字典列表里", [construct_user(df_head_tail)])
                 head_tail_json = json.loads(extract_bracket_content(head_tail_json))
 
                 key_names = df.iloc[first_number - 1].values

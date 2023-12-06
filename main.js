@@ -81,7 +81,22 @@ function on_win_events(event) {
             if (JSON.parse(result).autoids[0].control_type === "DataItem") {
                 console.log("点击单元格：" + JSON.parse(result).autoids[0].autoid + " 文本：" + JSON.parse(result).text)
                 // todo: show window
+
+                chatbotWindow = new BrowserWindow({
+                    width: 200,
+                    height: 400,
+                    webPreferences: {
+                        nodeIntegration: true,
+                        preload: path.join(__dirname, 'preload.js')
+                    }
+                });
+                chatbotWindow.setPosition(event.x, event.y);
+                chatbotWindow.setAlwaysOnTop(true, 'normal');
+                chatbotWindow.loadFile('./renderer/chatbot/chatbot.html');
+                // typelineWindow.webContents.openDevTools()
+                
             }
+            
         })
     } else if (event.type == "keyup") {
       

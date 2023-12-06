@@ -24,14 +24,38 @@ def hello_world():
 input: file
 output: structured file content as dict, with [sheet name] or [word file name] as key
 {
-    "sheet1": [
-        item1,
-        item2,
-        ...
-    ],
-    "sheet2": [
-        ...
-    ]
+    {
+        "file": { "name": "高一三班名单.xlsx", "path": "" },
+        "para": {
+            "filename": "", // filename + sheet 
+            "姓名": "张三", 
+            "学号": "xxx",
+            "住址": "xxxx"
+            ...
+        },
+        "nodes": [ // 识别出有哪些实体
+            ("张三", "rdf:type", "学生"), // 增加一个node, name为张三(name是指节点的name,如果增加一个产品也是name为吸尘器)
+        ],
+        "properties": [ // 识别出实体有哪些属性
+            ("张三", "学号", "xxx"), // 为node增加一个属性
+            ("张三", "住址", "xxxx"), // 为node增加一个属性
+            ..
+        ]
+        "relations": [ // 识别出实体之间有什么关系
+            ("高一三班", "学生", "张三"), // 增加一个relationship
+        ]
+    },
+    { },
+    ...
+    {
+        "file": { "name": "高一三班名单.xlsx", "path": "" },
+        "para": null, // null代表不属于任何para
+        "nodes": [
+            ("高一三班", "rdf:type", "班级")
+        ],
+        "properties":[],
+        "relations":[]
+    }
 }
 items will be embedded and added to vector db
 """
@@ -80,35 +104,35 @@ def read_file():
         return response
     elif file.filename.endswith(".docx"):
         file_path = os.path.join(app.config['UPLOAD_FOLDER'], file.filename)
-        json_path = os.path.splitext(file_path)[0] + ".json"
-
         file.save(file_path)
-        assert len(file.filename.split(".")) == 2
-        excel_filename = file.filename.split(".")[0] + ".xlsx"
-        output_path = os.path.join(app.config['UPLOAD_FOLDER'], excel_filename)
-        process_res = process_word_generate_excel(file_path, output_path)
+
+        json_path = os.path.splitext(file_path)[0] + ".json"
+        excel_path = os.path.splitext(file_path)[0] + ".xlsx"
+
+        json_res = process_word_generate_excel(file_path, excel_path)
         with open(json_path, 'w', encoding='utf-8') as f:
-            json.dump(process_res, f, ensure_ascii=False)
+            json.dump(json_res, f, ensure_ascii=False)
         triples = convert_json_file_to_triples(json_path)
         add_nodes(triples)
 
         print("\nWord Triples:\n")
         print(triples)
         print("\nWord Res:\n")
-        print(process_res)
+        print(json_res)
 
         process_non_table_content = get_non_table_content(file_path)
         process_json_table_content = get_table_content_to_json(file_path)
+        
         if os.path.exists(file_path):
             os.remove(file_path)
-        if os.path.exists(output_path):
-            os.remove(output_path)
+        if os.path.exists(excel_path):
+            os.remove(excel_path)
         if os.path.exists(json_path):
             os.remove(json_path)
 
         # todo
         if process_json_table_content == None:
-            response['payload'] = process_res
+            response['payload'] = json_res
         else:
             response['payload'] = {"word": [process_json_table_content]}
         return response
