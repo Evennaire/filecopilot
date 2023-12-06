@@ -152,6 +152,7 @@ def process_all_sheets(input_path):
     return head_tail_json
 
 
+'''
 if __name__ == "__main__":
     input_path = 'fujia\\发货联系单_2.xlsx'
     if(os.path.splitext(input_path)[1] == '.xls'):
@@ -159,3 +160,4 @@ if __name__ == "__main__":
         all_data = process_all_sheets(input_path+'x')
     else:
         all_data = process_all_sheets(input_path)
+'''
