@@ -25,11 +25,12 @@ def convert_json_file_to_triples(file_path):
 
     return triples
 
+'''
 file_path = 'fujia\\发货联系单_1.json'
 triples = convert_json_file_to_triples(file_path)
 for triple in triples:
     print(triple)
-
+'''
 
 '''
 ('FJ-QES-CX-31-C', '发往单位(需方)', '香港鲨鱼')

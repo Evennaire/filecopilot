@@ -144,18 +144,18 @@ def process_all_sheets(input_path):
                     max_depth_info['list'].extend(new_members)
 
             all_sheets_data[sheet_name] = head_tail_json
-        '''
-        {
-            "sheet1": {
-                item1_key: item1_value,
-                item2_key: item2_value,
-                ...
-            },
-            "sheet2": {
-                ...
+            '''
+            {
+                "sheet1": {
+                    item1_key: item1_value,
+                    item2_key: item2_value,
+                    ...
+                },
+                "sheet2": {
+                    ...
+                }
             }
-        }
-        '''
+            '''
         except Exception as e:  # 处理工作表时出现异常
             print(f"Error processing sheet '{sheet_name}': {e}", file=sys.stderr)
             
@@ -164,6 +164,7 @@ def process_all_sheets(input_path):
     return all_sheets_data
 
 
+'''
 if __name__ == "__main__":
     input_path = 'fujia\\发货联系单_2.xlsx'
     if(os.path.splitext(input_path)[1] == '.xls'):
@@ -172,3 +173,4 @@ if __name__ == "__main__":
     else:
         all_data = process_all_sheets(input_path)
 # 字符串和int float值要统一
+'''
