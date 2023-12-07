@@ -149,8 +149,8 @@ def process_all_sheets(input_path):
         except Exception as e:  # 处理工作表时出现异常
             print(f"Error processing sheet '{sheet_name}': {e}", file=sys.stderr)
             
-    with open(f'{os.path.splitext(input_path)[0]}.json', 'w', encoding='utf-8') as file:
-        json.dump(all_sheets_data, file, ensure_ascii=False, indent=4)
+    # with open(f'{os.path.splitext(input_path)[0]}.json', 'w', encoding='utf-8') as file:
+    #     json.dump(all_sheets_data, file, ensure_ascii=False, indent=4)
     return all_sheets_data
 
 
