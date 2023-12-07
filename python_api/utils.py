@@ -9,6 +9,11 @@ global_api_key = "REMOVED_SECRET"
 pinecone_api_key = "REMOVED_SECRET" #REMOVED_SECRET # 可以用自己的
 pinecone_index_name = "filecopilot"
 
+# By csx:
+# neo4j_uri = "neo4j+s://d27b9031.databases.neo4j.io:7687"
+# neo4j_auth = ("neo4j", "REMOVED_SECRET")
+
+# Project:
 neo4j_uri = "neo4j+ssc://558ee9c4.databases.neo4j.io"
 neo4j_auth = ("neo4j", "REMOVED_SECRET")
 

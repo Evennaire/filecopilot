@@ -5,7 +5,7 @@ from database import store_to_db, load_from_db, clear_db
 from embedding import process_embedding
 from readExcel import process_all_sheets
 from json_to_triple import convert_json_file_to_triples
-from graph_database import add_nodes
+from graph_database import create_graph
 from readWord import *
 
 app = Flask(__name__)
@@ -19,22 +19,6 @@ app.config['DEBUG'] = True
 def hello_world():
     return "<p>Hello, World!</p>"
 
-
-"""
-input: file
-output: structured file content as dict, with [sheet name] or [word file name] as key
-{
-    "sheet1": [
-        item1,
-        item2,
-        ...
-    ],
-    "sheet2": [
-        ...
-    ]
-}
-items will be embedded and added to vector db
-"""
 @app.route("/processFile", methods=['POST'])
 def read_file():
     response = {
@@ -54,29 +38,35 @@ def read_file():
         response['status'] = 400
         response['message'] = "No selected file"
         return response
-    
+
     if file.filename.endswith(".xlsx"):
         file_path = os.path.join(app.config['UPLOAD_FOLDER'], file.filename)
         json_path = os.path.splitext(file_path)[0] + ".json"
 
         file.save(file_path)
         process_res = process_all_sheets(file_path)
+        if process_res:
+            triple_name, triple_path = process_res[0]["file"]["name"], process_res[0]["file"]["path"]
+
         with open(json_path, 'w', encoding='utf-8') as f:
             json.dump(process_res, f, ensure_ascii=False)
-        triples = convert_json_file_to_triples(json_path)
-        add_nodes(triples)
+        triple_res = convert_json_file_to_triples(json_path)
+        triple_embeddings = process_embedding(triple_res, 0)
+        triple_cnt = store_to_db(triple_embeddings, 0, triple_name, triple_path)
 
-        print("\nExcel Triples:\n")
-        print(triples)
-        print("\nExcel Res:\n")
+        print("\nExcel Process Results:")
         print(process_res)
+        print("\nExcel Triples:")
+        print(triple_res)
+        print("\nProcessed Triple Count: ", triple_cnt)
 
         if os.path.exists(file_path):
             os.remove(file_path)
         if os.path.exists(json_path):
             os.remove(json_path)
-        
+
         response['payload'] = process_res
+
         return response
     elif file.filename.endswith(".docx"):
         file_path = os.path.join(app.config['UPLOAD_FOLDER'], file.filename)
@@ -86,16 +76,22 @@ def read_file():
         assert len(file.filename.split(".")) == 2
         excel_filename = file.filename.split(".")[0] + ".xlsx"
         output_path = os.path.join(app.config['UPLOAD_FOLDER'], excel_filename)
+
         process_res = process_word_generate_excel(file_path, output_path)
+        if process_res:
+            triple_name, triple_path = process_res[0]["file"]["name"], process_res[0]["file"]["path"]
+
         with open(json_path, 'w', encoding='utf-8') as f:
             json.dump(process_res, f, ensure_ascii=False)
-        triples = convert_json_file_to_triples(json_path)
-        add_nodes(triples)
+        triple_res = convert_json_file_to_triples(json_path)
+        triple_embeddings = process_embedding(triple_res, 0)
+        triple_cnt = store_to_db(triple_embeddings, 0, triple_name, triple_path)
 
-        print("\nWord Triples:\n")
-        print(triples)
-        print("\nWord Res:\n")
+        print("\nWord Process Results:")
         print(process_res)
+        print("\nWord Triples:")
+        print(triple_res)
+        print("\nProcessed Triple Count: ", triple_cnt)
 
         process_non_table_content = get_non_table_content(file_path)
         process_json_table_content = get_table_content_to_json(file_path)
@@ -117,7 +113,6 @@ def read_file():
         response['message'] = "Invalid file type. Currently we only support xlsx, docx"
         return response
 
-
 @app.route("/createEmbedding", methods=['POST'])
 def create_embedding():
     response = {
@@ -127,17 +122,19 @@ def create_embedding():
     }
 
     contents = request.form.get("stringList")
-    file_name = request.form.get("name")
-    if not contents or not file_name:
+    if not contents:
         response['status'] = 400
         response['message'] = "No content"
         return response
 
     json_contents = json.loads(contents)
-    # print(json_contents)
+    file_name, file_path = json_contents[0]["file"]["name"], json_contents[0]["file"]["path"]
+
+    create_graph(json_contents)
+
     embeddings = process_embedding(json_contents, 1)
-    embedding_cnt = store_to_db(file_name, embeddings)
-    print("Processed embedding count: ", embedding_cnt)
+    embedding_cnt = store_to_db(embeddings, 1, file_name, file_path)
+    print("Processed Embedding Count: ", embedding_cnt)
     response['payload'] = {
         "count": embedding_cnt
     }
@@ -158,7 +155,7 @@ def query_agent():
         response['message'] = "No content"
         return response
 
-    embedding = process_embedding(content, 0)
+    embedding = process_embedding(content, 2)
     answer = load_from_db(content, embedding)
 
     response['payload'] = {
