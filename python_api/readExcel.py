@@ -6,6 +6,7 @@ import json
 import sys
 import os
 from utils import *
+from transform_json import *
 import warnings
 warnings.filterwarnings("ignore")
 import pandas as pd
@@ -92,12 +93,11 @@ def find_and_merge_deepest_list(d, new_items, depth=0, max_depth_info=None):
 
 def process_all_sheets(input_path):
     wb = openpyxl.load_workbook(input_path, data_only=True)  # 防止读取公式而不是数值
-    all_sheets_data = {}
-    cnt = 0
+    all_sheets_data = []
+    head_tail_json = {}
 
     for sheet_name in wb.sheetnames:
         try:
-            cnt += 1
             ws = wb[sheet_name]
             sheet_data = []
 
@@ -143,24 +143,14 @@ def process_all_sheets(input_path):
                 if max_depth_info['list'] is not None:
                     max_depth_info['list'].extend(new_members)
 
-            all_sheets_data[sheet_name] = head_tail_json
-            '''
-            {
-                "sheet1": {
-                    item1_key: item1_value,
-                    item2_key: item2_value,
-                    ...
-                },
-                "sheet2": {
-                    ...
-                }
-            }
-            '''
+            transformed_json = json_transform(head_tail_json, input_path, input_path, sheet_name)
+            all_sheets_data = all_sheets_data + transformed_json
+
         except Exception as e:  # 处理工作表时出现异常
             print(f"Error processing sheet '{sheet_name}': {e}", file=sys.stderr)
             
-    with open(f'{os.path.splitext(input_path)[0]}.json', 'w', encoding='utf-8') as file:
-        json.dump(all_sheets_data, file, ensure_ascii=False, indent=4)
+    # with open(f'{os.path.splitext(input_path)[0]}.json', 'w', encoding='utf-8') as file:
+    #     json.dump(all_sheets_data, file, ensure_ascii=False, indent=4)
     return all_sheets_data
 
 

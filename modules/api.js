@@ -6,7 +6,7 @@ function scanFile() {
 }
 
 function isFileToProcess(filepath) {
-    if (filepath.endsWith(".xlsx") || filepath.endsWith(".docx")) {
+    if (filepath.endsWith(".xlsx") || filepath.endsWith(".docx") || filepath.endsWith(".xls")) {
         return true;
     }
     return false;
@@ -22,7 +22,7 @@ async function initDB(filePathsDB) {
         const structuredContent = await sendPostRequest('http://127.0.0.1:5000/processFile', { "file" : filepath });
         
         if (structuredContent) {
-            // console.log("解析后的文件：" + JSON.stringify(structuredContent));
+            console.log("解析后的文件：" + JSON.stringify(structuredContent));
             const jsonList = JSON.stringify(structuredContent);
             const fileName = path.basename(filepath);
 
