@@ -23,7 +23,7 @@ def hello_world():
 """
 input: file
 output: structured file content as dict, with [sheet name] or [word file name] as key
-{
+[
     {
         "file": { "name": "高一三班名单.xlsx", "path": "" },
         "para": {
@@ -34,15 +34,15 @@ output: structured file content as dict, with [sheet name] or [word file name] a
             ...
         },
         "nodes": [ // 识别出有哪些实体
-            ("张三", "rdf:type", "学生"), // 增加一个node, name为张三(name是指节点的name,如果增加一个产品也是name为吸尘器)
+            ["张三", "rdf:type", "学生"], // 增加一个node, name为张三(name是指节点的name,如果增加一个产品也是name为吸尘器)
         ],
         "properties": [ // 识别出实体有哪些属性
-            ("张三", "学号", "xxx"), // 为node增加一个属性
-            ("张三", "住址", "xxxx"), // 为node增加一个属性
+            ["张三", "学号", "xxx"], // 为node增加一个属性
+            ["张三", "住址", "xxxx"], // 为node增加一个属性
             ..
         ]
         "relations": [ // 识别出实体之间有什么关系
-            ("高一三班", "学生", "张三"), // 增加一个relationship
+            ["高一三班", "学生", "张三"], // 增加一个relationship
         ]
     },
     { },
@@ -51,12 +51,12 @@ output: structured file content as dict, with [sheet name] or [word file name] a
         "file": { "name": "高一三班名单.xlsx", "path": "" },
         "para": null, // null代表不属于任何para
         "nodes": [
-            ("高一三班", "rdf:type", "班级")
+            ["高一三班", "rdf:type", "班级"]
         ],
         "properties":[],
         "relations":[]
     }
-}
+]
 items will be embedded and added to vector db
 """
 @app.route("/processFile", methods=['POST'])
@@ -88,7 +88,7 @@ def read_file():
         with open(json_path, 'w', encoding='utf-8') as f:
             json.dump(process_res, f, ensure_ascii=False)
         triples = convert_json_file_to_triples(json_path)
-        add_nodes(triples)
+        # add_nodes(triples)
 
         print("\nExcel Triples:\n")
         print(triples)
@@ -122,7 +122,7 @@ def read_file():
 
         process_non_table_content = get_non_table_content(file_path)
         process_json_table_content = get_table_content_to_json(file_path)
-        
+
         if os.path.exists(file_path):
             os.remove(file_path)
         if os.path.exists(excel_path):
@@ -140,6 +140,55 @@ def read_file():
         response['status'] = 400
         response['message'] = "Invalid file type. Currently we only support xlsx, docx"
         return response
+
+
+# @app.route("/processFileWithoutGPT", methods=['POST'])
+# def read_file_without_gpt():
+#     response = {
+#         'status': 200,
+#         'message': "success",
+#         'payload': {}
+#     }
+
+#     if 'file' not in request.files:
+#         response['status'] = 400
+#         response['message'] = "No file part"
+#         return response
+
+#     file = request.files['file']
+
+#     if file.filename == '':
+#         response['status'] = 400
+#         response['message'] = "No selected file"
+#         return response
+    
+#     if file.filename.endswith(".xlsx"):
+#         file_path = os.path.join(app.config['UPLOAD_FOLDER'], file.filename)
+
+#         file.save(file_path)
+#         process_res = process_all_sheets(file_path)
+#         print(process_res)
+
+#         if os.path.exists(file_path):
+#             os.remove(file_path)
+        
+#         response['payload'] = process_res
+#         return response
+#     elif file.filename.endswith(".docx"):
+#         file_path = os.path.join(app.config['UPLOAD_FOLDER'], file.filename)
+#         file.save(file_path)
+
+#         document_ordered_content = read_word_document(file_path)
+
+#         if os.path.exists(file_path):
+#             os.remove(file_path)
+
+#         response['payload'] = document_ordered_content
+#         return response
+#     else:
+#         response['status'] = 400
+#         response['message'] = "Invalid file type. Currently we only support xlsx, docx"
+#         return response
 
 
 @app.route("/createEmbedding", methods=['POST'])
