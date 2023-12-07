@@ -94,11 +94,10 @@ def find_and_merge_deepest_list(d, new_items, depth=0, max_depth_info=None):
 def process_all_sheets(input_path):
     wb = openpyxl.load_workbook(input_path, data_only=True)  # 防止读取公式而不是数值
     all_sheets_data = []
-    cnt = 0
+    head_tail_json = {}
 
     for sheet_name in wb.sheetnames:
         try:
-            cnt += 1
             ws = wb[sheet_name]
             sheet_data = []
 
