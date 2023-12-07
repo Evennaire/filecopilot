@@ -6,7 +6,8 @@ import pandas as pd
 import os
 
 global_api_key = "REMOVED_SECRET"
-pinecone_api_key = "REMOVED_SECRET" #REMOVED_SECRET # 可以用自己的
+# pinecone_api_key = "REMOVED_SECRET" #REMOVED_SECRET # 可以用自己的
+pinecone_api_key = "REMOVED_SECRET" # ywt
 pinecone_index_name = "filecopilot"
 
 neo4j_uri = "neo4j+ssc://558ee9c4.databases.neo4j.io"
