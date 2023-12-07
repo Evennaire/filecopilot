@@ -6,6 +6,7 @@ import json
 import sys
 import os
 from utils import *
+from transform_json import *
 import warnings
 warnings.filterwarnings("ignore")
 import pandas as pd
@@ -92,13 +93,11 @@ def find_and_merge_deepest_list(d, new_items, depth=0, max_depth_info=None):
 
 def process_all_sheets(input_path):
     wb = openpyxl.load_workbook(input_path, data_only=True)  # 防止读取公式而不是数值
-    all_sheets_data = {}
+    all_sheets_data = []
     head_tail_json = {}
-    cnt = 0
 
     for sheet_name in wb.sheetnames:
         try:
-            cnt += 1
             ws = wb[sheet_name]
             sheet_data = []
 
@@ -119,7 +118,7 @@ def process_all_sheets(input_path):
             if(len(df) < 21):  # 表格少于21行就直接丢进去
                 print(df)
                 # head_tail_json = turbo_api(f"对该文段进行关系提取，结果以json形式输出。不得省略任何信息", [construct_user(str(df))])
-                head_tail_json = gpt4_api(f"对该文段进行关系提取，结果以json object形式输出。不得省略任何信息", [construct_user(str(df))])
+                head_tail_json = gpt4_api(f"对该文段进行关系提取，结果以json形式输出（json最外是大括号）。不得省略任何信息", [construct_user(str(df))])
                 head_tail_json = json.loads(extract_bracket_content(head_tail_json))
                 print(head_tail_json)
             else:
@@ -127,7 +126,7 @@ def process_all_sheets(input_path):
                 print(first_number, last_number)
 
                 df_head_tail = str(df.head(first_number+1))+"\n"+str(df.tail(len(df)-last_number-1))
-                head_tail_json = gpt4_api(f"对该文段进行关系提取，结果以json object形式输出。不得省略任何信息。第{str(first_number)}行数据存在一个字典列表里", [construct_user(df_head_tail)])
+                head_tail_json = gpt4_api(f"对该文段进行关系提取，结果以json形式输出（json最外是大括号）。不得省略任何信息。第{str(first_number)}行数据存在一个字典列表里", [construct_user(df_head_tail)])
                 head_tail_json = json.loads(extract_bracket_content(head_tail_json))
 
                 key_names = df.iloc[first_number - 1].values
@@ -144,12 +143,15 @@ def process_all_sheets(input_path):
                 if max_depth_info['list'] is not None:
                     max_depth_info['list'].extend(new_members)
 
-            with open(f'{os.path.splitext(input_path)[0]}_{sheet_name}.json', 'w', encoding='utf-8') as file:
-                    json.dump(head_tail_json, file, ensure_ascii=False, indent=4)
+            transformed_json = json_transform(head_tail_json, input_path, input_path, sheet_name)
+            all_sheets_data = all_sheets_data + transformed_json
 
         except Exception as e:  # 处理工作表时出现异常
             print(f"Error processing sheet '{sheet_name}': {e}", file=sys.stderr)
-    return head_tail_json
+            
+    # with open(f'{os.path.splitext(input_path)[0]}.json', 'w', encoding='utf-8') as file:
+    #     json.dump(all_sheets_data, file, ensure_ascii=False, indent=4)
+    return all_sheets_data
 
 
 '''
