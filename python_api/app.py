@@ -38,12 +38,17 @@ def read_file():
         response['status'] = 400
         response['message'] = "No selected file"
         return response
-
-    if file.filename.endswith(".xlsx"):
+    
+    if file.filename.endswith(".xlsx") or file.filename.endswith(".xls"):
         file_path = os.path.join(app.config['UPLOAD_FOLDER'], file.filename)
         json_path = os.path.splitext(file_path)[0] + ".json"
 
         file.save(file_path)
+
+        if(os.path.splitext(file_path)[1] == '.xls'):
+            convert_xls_to_xlsx(file_path)
+            os.remove(file_path)
+            file_path +='x'
         process_res = process_all_sheets(file_path)
         if process_res:
             triple_name, triple_path = process_res[0]["file"]["name"], process_res[0]["file"]["path"]
@@ -110,7 +115,7 @@ def read_file():
         return response
     else:
         response['status'] = 400
-        response['message'] = "Invalid file type. Currently we only support xlsx, docx"
+        response['message'] = "Invalid file type. Currently we only support xlsx, xls, docx"
         return response
 
 @app.route("/createEmbedding", methods=['POST'])

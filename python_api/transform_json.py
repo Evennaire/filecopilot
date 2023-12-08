@@ -1,0 +1,104 @@
+import json
+import copy
+
+def find_deepest_dict_list_and_remove(obj):
+    def recurse(item, depth=0, path=None):
+        if path is None:
+            path = []
+        # 用于存储当前找到的最深字典列表和其深度
+        nonlocal deepest_depth, deepest_lists, deepest_path
+        if isinstance(item, dict):
+            for key, value in item.items():
+                # 递归遍历字典
+                recurse(value, depth + 1, path + [key])
+        elif isinstance(item, list) and all(isinstance(elem, dict) for elem in item):
+            # 检查列表是否是最深的字典列表
+            if depth >= deepest_depth:
+                deepest_depth = depth
+                deepest_lists = item
+                deepest_path = path
+    deepest_depth = 0
+    deepest_lists = None
+    deepest_path = []
+    recurse(obj)
+    modified_obj = copy.deepcopy(obj)
+
+    # 从副本中删除最深的列表
+    if deepest_path:
+        # 获取到最深列表的父级字典
+        parent = modified_obj
+        for key in deepest_path[:-1]:
+            parent = parent[key]
+        # 从父级字典中删除最深的列表
+        parent.pop(deepest_path[-1], None)
+    return deepest_path[-1] if deepest_path else None, deepest_lists, modified_obj
+
+def transform_product_info(product_list, product_type, file_name, sheet_name, full_path):
+    """
+    :param product_list: 包含产品信息的字典列表。
+    :param product_type: 用于 'rdf:type' 的类型名称。
+    :param file_name: 用于 'file' 部分和 'relations' 部分的文件名。
+    :return: 转换后的数据列表。
+    """
+    transformed_data = []
+
+    for product in product_list:
+        first_key_value = next(iter(product.values()))
+
+        transformed_product = {
+            "file": { "name": file_name, "path": full_path},
+            "para": {
+                "filename": f"{file_name}-{sheet_name}",
+                **product
+            },
+            "nodes": [
+                [first_key_value, "rdf:type", product_type]
+            ],
+            "properties": [
+                [first_key_value, key, value] for key, value in product.items()
+            ],
+            "relations": [
+                [file_name, product_type, first_key_value]
+            ]
+        }
+
+        transformed_data.append(transformed_product)
+    return transformed_data
+
+def main_entity_json(file_name, full_path, json_data, sheet_name):
+    """转化文件这一实体的json"""
+    template = {
+        "file": {"name": file_name, "path": full_path},
+        "para": {"filename": f"{file_name}-{sheet_name}"},
+        "nodes": [ 
+            [file_name, "rdf:type", "表格名称"]
+        ],
+        "properties": [],
+        "relations": []
+    }
+
+    def process_nested_json(obj):
+        if isinstance(obj, dict):
+            for k, v in obj.items():
+                if isinstance(v, dict):
+                    # 如果值是字典，递归调用
+                    process_nested_json(v)
+                else:
+                    # 如果值不是字典，那么这是最小的键值对
+                    template["para"][k] = v
+                    template["properties"].append([file_name, k, v])
+        elif isinstance(obj, list):
+            for item in obj:
+                process_nested_json(item)
+    process_nested_json(json_data)
+    return template
+
+def json_transform(data, excel_name, full_path, sheet_name):
+    # 查找最深的字典列表和对应的key
+    deepest_key, deepest_lists, modified_data = find_deepest_dict_list_and_remove(data)
+    # 检查 deepest_lists 是否为 None，即没有成员信息或者具体的商品信息
+    if deepest_lists is None:
+        raise ValueError("No suitable list found in JSON data")
+    transformed = transform_product_info(deepest_lists, deepest_key, excel_name, sheet_name, full_path)
+    transformed.append(main_entity_json(excel_name, full_path, modified_data, sheet_name))
+    return transformed
