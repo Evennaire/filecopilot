@@ -147,53 +147,53 @@ def read_file():
         return response
 
 
-# @app.route("/processFileWithoutGPT", methods=['POST'])
-# def read_file_without_gpt():
-#     response = {
-#         'status': 200,
-#         'message': "success",
-#         'payload': {}
-#     }
+@app.route("/processFileWithoutGPT", methods=['POST'])
+def read_file_without_gpt():
+    response = {
+        'status': 200,
+        'message': "success",
+        'payload': {}
+    }
 
-#     if 'file' not in request.files:
-#         response['status'] = 400
-#         response['message'] = "No file part"
-#         return response
+    if 'file' not in request.files:
+        response['status'] = 400
+        response['message'] = "No file part"
+        return response
 
-#     file = request.files['file']
+    file = request.files['file']
 
-#     if file.filename == '':
-#         response['status'] = 400
-#         response['message'] = "No selected file"
-#         return response
+    if file.filename == '':
+        response['status'] = 400
+        response['message'] = "No selected file"
+        return response
     
-#     if file.filename.endswith(".xlsx"):
-#         file_path = os.path.join(app.config['UPLOAD_FOLDER'], file.filename)
+    if file.filename.endswith(".xlsx"):
+        file_path = os.path.join(app.config['UPLOAD_FOLDER'], file.filename)
 
-#         file.save(file_path)
-#         process_res = process_all_sheets(file_path)
-#         print(process_res)
+        file.save(file_path)
+        df = read_all_sheets_without_gpt(file_path)
+        print(process_res)
 
-#         if os.path.exists(file_path):
-#             os.remove(file_path)
+        if os.path.exists(file_path):
+            os.remove(file_path)
         
-#         response['payload'] = process_res
-#         return response
-#     elif file.filename.endswith(".docx"):
-#         file_path = os.path.join(app.config['UPLOAD_FOLDER'], file.filename)
-#         file.save(file_path)
+        response['payload'] = process_res
+        return response
+    elif file.filename.endswith(".docx"):
+        file_path = os.path.join(app.config['UPLOAD_FOLDER'], file.filename)
+        file.save(file_path)
 
-#         document_ordered_content = read_word_document(file_path)
+        document_ordered_content = read_word_document(file_path)
 
-#         if os.path.exists(file_path):
-#             os.remove(file_path)
+        if os.path.exists(file_path):
+            os.remove(file_path)
 
-#         response['payload'] = document_ordered_content
-#         return response
-#     else:
-#         response['status'] = 400
-#         response['message'] = "Invalid file type. Currently we only support xlsx, docx"
-#         return response
+        response['payload'] = document_ordered_content
+        return response
+    else:
+        response['status'] = 400
+        response['message'] = "Invalid file type. Currently we only support xlsx, docx"
+        return response
 
 
 @app.route("/createEmbedding", methods=['POST'])

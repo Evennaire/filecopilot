@@ -153,6 +153,31 @@ def process_all_sheets(input_path):
     #     json.dump(all_sheets_data, file, ensure_ascii=False, indent=4)
     return all_sheets_data
 
+def read_all_sheets_without_gpt(input_path):
+    wb = openpyxl.load_workbook(input_path, data_only=True)  # 防止读取公式而不是数值
+    all_sheets_data = []
+    head_tail_json = {}
+
+    for sheet_name in wb.sheetnames:
+        try:
+            ws = wb[sheet_name]
+            sheet_data = []
+
+            for row in ws.iter_rows():
+                row_data = []
+                for cell in row:
+                    cell_value = cell.value
+                    if isinstance(cell_value, (int, float)):  # Check if cell value is a number
+                        cell_value = excel_date_to_formatted_string(cell_value)
+                        if cell_value == 'num':
+                            cell_value = cell.value
+                    row_data.append(cell_value)
+                sheet_data.append(row_data)
+
+            # 清洗数据并创建 DataFrame
+            df = clean_and_create_dataframe(sheet_data)
+    return df
+
 
 '''
 if __name__ == "__main__":
