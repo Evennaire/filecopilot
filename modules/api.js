@@ -19,22 +19,23 @@ async function initDB(filePathsDB) {
         var filepath = filePathsDB[i]
         // 读取文件
         if (isFileToProcess(filepath)) {
-        const structuredContent = await sendPostRequest('http://127.0.0.1:5000/processFile', { "file" : filepath });
-        
-        if (structuredContent) {
-            console.log("解析后的文件：" + JSON.stringify(structuredContent));
-            const jsonList = JSON.stringify(structuredContent);
-            const fileName = path.basename(filepath);
+            const structuredContent = await sendPostRequest('http://127.0.0.1:5000/processFile', { "file" : filepath });
+            
+            if (structuredContent) {
+                console.log("解析后的文件：" + JSON.stringify(structuredContent));
+                const jsonList = JSON.stringify(structuredContent);
+                const fileName = path.basename(filepath);
 
-            await sendPostRequest('http://127.0.0.1:5000/createEmbedding', {
-                stringList: jsonList,
-                name: fileName,
-            });
-            console.error('Successfully processed file:', filepath);
-        } else {
-            // 读取失败的处理
-            console.error('Failed to process file:', filepath);
-        }
+
+                await sendPostRequest('http://127.0.0.1:5000/createEmbedding', {
+                    stringList: jsonList,
+                    name: fileName,
+                });
+                console.error('Successfully processed file:', filepath);
+            } else {
+                // 读取失败的处理
+                console.error('Failed to process file:', filepath);
+            }
         }
     }
 }
