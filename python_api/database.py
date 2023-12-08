@@ -19,66 +19,39 @@ def init_db() -> pinecone.index.Index:
     index = pinecone.Index(pinecone_index_name)
     return index
 
-def store_to_db(embeddings: Dict[str, List], mode: int, file_name: str = None, file_path: str = None) -> int:
+def store_to_db(embeddings: Dict[str, List]) -> int:
     # 初始化 Pinecone
     index = init_db()
 
-    #* Triple Mode
-    if mode == 0:
-        inputs = []
-        count = 0
-        embedding_length = len(embeddings)
-        contents = [item[0] for item in embeddings]
-        vectors = [item[1] for item in embeddings]
+    inputs = []
+    count = 0
+    embedding_length = len(embeddings)
+    contents = [item[0] for item in embeddings]
+    vectors = [item[1] for item in embeddings]
+    metadatas = [item[2] for item in embeddings]
 
-        # 构造 Pinecone index 数据格式
-        for i in range(embedding_length):
-            content = contents[i]
-            embedding = vectors[i]
-            inputs.append({
-                "id": hash(content),
-                "values": embedding,
-                "metadata": {"data": content, "file_name": file_name, "file_path": file_path}
-            })
+    file_name = metadatas[0]["file_name"]
+    file_path = metadatas[0]["file_path"]
 
-        # 将 embedding 存入 Pinecone index
-        try:
-            response = index.upsert(inputs)
-            count += int(response["upserted_count"])
-            print(f"文件名: {file_name}, 文件路径: {file_path}, 插入数据库：{len(inputs)}条, 实际插入{int(response['upserted_count'])}条.")
-        except Exception as e:
-            with open(LOG_FILE, 'a', encoding='utf-8') as f:
-                print(f"Error: {e}", file=f)
-        return count
+    # 构造 Pinecone index 数据格式
+    for i in range(embedding_length):
+        content = contents[i]
+        embedding = vectors[i]
+        inputs.append({
+            "id": hash(content),
+            "values": embedding,
+            "metadata": {"data": content, **metadatas[i]}
+        })
 
-    #* Excel or Word Mode
-    #* 其实与上面的 Triple Mode 代码一样, 为了后续可能的区分与修改, 这里复制了一遍
-    if mode == 1:
-        inputs = []
-        count = 0
-        embedding_length = len(embeddings)
-        contents = [item[0] for item in embeddings]
-        vectors = [item[1] for item in embeddings]
-
-        # 构造 Pinecone index 数据格式
-        for i in range(embedding_length):
-            content = contents[i]
-            embedding = vectors[i]
-            inputs.append({
-                "id": hash(content),
-                "values": embedding,
-                "metadata": {"data": content, "file_name": file_name, "file_path": file_path}
-            })
-
-        # 将 embedding 存入 Pinecone index
-        try:
-            response = index.upsert(inputs)
-            count += int(response["upserted_count"])
-            print(f"文件名: {file_name}, 文件路径: {file_path}, 插入数据库：{len(inputs)}条, 实际插入{int(response['upserted_count'])}条.")
-        except Exception as e:
-            with open(LOG_FILE, 'a', encoding='utf-8') as f:
-                print(f"Error: {e}", file=f)
-        return count
+    # 将 embedding 存入 Pinecone index
+    try:
+        response = index.upsert(inputs)
+        count += int(response["upserted_count"])
+        print(f"文件名: {file_name}, 文件路径: {file_path}, 插入数据库：{len(inputs)}条, 实际插入{int(response['upserted_count'])}条.")
+    except Exception as e:
+        with open(LOG_FILE, 'a', encoding='utf-8') as f:
+            print(f"Error: {e}", file=f)
+    return count
 
 def load_from_db(content, embedding) -> str:
     """
