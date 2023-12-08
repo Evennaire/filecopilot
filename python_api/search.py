@@ -49,25 +49,37 @@ def search(query, schema) -> str:
     return answer
 
 def get_contexts(query, strategy):
-    nodes = strategy["match"]["nodes"]
-    # relations = strategy["match"]["relations"]
-    ret = strategy["return"]
+    filter = {}
+    if strategy is not None:
+        nodes = strategy["match"]["nodes"]
+        # relations = strategy["match"]["relations"]
+        ret = strategy["return"]
+
+        
+        feature_list = [] # 可能会有误判，用或的关系避免都筛掉
+        for node_type, properties_dict in nodes.items():
+            for property, value in properties_dict["properties"].items():
+                feature_list.append({property: value})
+        filter["$or"] = feature_list
+        print("filter: ", filter)
 
     embedding = process_embedding(query, 0)
     results = index.query(
         top_k=10, 
         vector=embedding,
-        include_metadata=True
+        include_metadata=True,
+        filter=filter
     )
+    print("Results", results)
     contexts = [str(item['metadata']) for item in results['matches']]
     
     return contexts
 
 
-def get_strategy(query, schema, reasoning=False):
+def get_strategy(query, schema, reasoning=True):
     sys_prompt = template1.format(schema, "简短分析一下，并" if reasoning else "")
     raw_answer = gpt4_api(sys_prompt, [construct_user(query)])
-    # print("raw_answer: ", raw_answer)
+    print("raw_answer: ", raw_answer)
     # 贪婪匹配开头为"need_query"的json
     pattern = r'{\s*"need_query":.*}'
     match = re.search(pattern, raw_answer, re.S)
@@ -122,9 +134,7 @@ template1 = """
       }},
       ... (no need for empty value)
     }},
-    "relations":{{
-      ["node1-[<relationship>]->node2", ...]
-    }}
+    "relations": ["node1-[<relationship>]->node2", ...]
   }},
   "return":{{
     <node_type>:[<property>, ...],
@@ -132,3 +142,18 @@ template1 = """
   }}
 }}
 """
+
+
+if __name__ == "__main__":
+    # 测试接口
+    query = "生产单号为1637-2的，发货多少台"
+    embedding = process_embedding(query, 0)
+
+    results = index.query(
+        top_k=10, 
+        vector=embedding,
+        include_metadata=True,
+        filter={"生产单号": "1637-2"}
+    )
+    print(results)
+    
