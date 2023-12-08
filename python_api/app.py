@@ -7,6 +7,7 @@ from readExcel import process_all_sheets
 from json_to_triple import convert_json_file_to_triples
 from graph_database import add_nodes
 from readWord import *
+from query import *
 
 app = Flask(__name__)
 
@@ -172,6 +173,7 @@ def read_file_without_gpt():
 
         file.save(file_path)
         df = read_all_sheets_without_gpt(file_path)
+        process_res = df.to_json()
         print(process_res)
 
         if os.path.exists(file_path):
@@ -236,8 +238,7 @@ def query_agent():
         response['message'] = "No content"
         return response
 
-    embedding = process_embedding(content, 0)
-    answer = load_from_db(content, embedding)
+    answer = answer_query(content)
 
     response['payload'] = {
         "answer": answer

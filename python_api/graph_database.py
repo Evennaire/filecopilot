@@ -46,6 +46,68 @@ def get_all_nodes():
             time=summary.result_available_after
         ))
 
+def get_ontology():
+    with GraphDatabase.driver(neo4j_uri, auth=neo4j_auth) as driver:
+        driver.verify_connectivity()
+        records_entity, _, _ = driver.execute_query(
+            """
+            MATCH (n) 
+            RETURN labels(n) as EntityType, keys(n) as Attributes
+            """,
+            database_="neo4j",
+        )
+
+        records_relation, _, _ = driver.execute_query(
+            """
+            MATCH (a)-[r]->(b)
+            RETURN type(r) as RelationshipType, labels(a) as FromEntity, labels(b) as ToEntity
+            """
+        )
+        
+
+        entities = {}
+        for record in records_entity:
+            type = record["EntityType"][0]
+            attributes = record["Attributes"]
+            
+            if type in entities:
+                entities[type] = list(set(entities[type] + attributes)) # 去重
+            else:
+                entities[type] = attributes
+        # print(entities)
+        
+        relations = []
+        for record in records_relation:
+            type = record["RelationshipType"][0]
+            from_entity = record["FromEntity"][0]
+            to_entity = record["ToEntity"][0]
+
+            if [type, from_entity, to_entity] not in relations:
+                relations.append([type, from_entity, to_entity])
+        # print(relations)
+
+        formatted_output = "- Entities:\n"
+        for str in [f"{key}: Attributes include {', '.join(value)}" for key, value in entities.items()]:
+            formatted_output += "   + " + str + "\n"
+        
+        formatted_output += "- Relationships:\n"
+
+        for str in [f"{item[0]}: connects {item[1]}  to {item[2]} " for item in relations]:
+            formatted_output += "   + " + str + "\n"
+
+        print(formatted_output)
+        return formatted_output
+
+def exec_query(cypher_query):
+    with GraphDatabase.driver(neo4j_uri, auth=neo4j_auth) as driver:
+        driver.verify_connectivity()
+        records, summary, keys = driver.execute_query(
+            cypher_query,
+            database_="neo4j",
+        )
+        return records
+
 if __name__ == "__main__":
-    add_node("Alice", "phone", "1888")
-    get_all_nodes()
+    # add_node("Alice", "phone", "1888")
+    # get_all_nodes()
+    get_ontology()

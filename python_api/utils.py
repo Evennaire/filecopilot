@@ -21,6 +21,9 @@ def construct_text(role, text):
 def construct_user(text):
     return construct_text("user", text)
 
+def construct_assistant(text):
+    return construct_text("assistant", text)
+
 def gpt4_api(system, history):
     """ 返回str，参数为str,List """
     # api_key = os.getenv('OPENAI_API_KEY')
