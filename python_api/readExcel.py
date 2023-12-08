@@ -184,4 +184,5 @@ if __name__ == "__main__":
         all_data = process_all_sheets(input_path+'x')
     else:
         all_data = process_all_sheets(input_path)
+# 字符串和int float值要统一
 '''

@@ -1,6 +1,7 @@
 from flask import Flask, request
 import os
 import json
+import time
 from database import store_to_db, load_from_db, clear_db
 from embedding import process_embedding
 from readExcel import process_all_sheets
@@ -8,6 +9,8 @@ from json_to_triple import convert_json_file_to_triples
 from graph_database import add_nodes
 from readWord import *
 from query import *
+
+from search import get_answer
 
 app = Flask(__name__)
 
@@ -238,7 +241,13 @@ def query_agent():
         response['message'] = "No content"
         return response
 
-    answer = answer_query(content)
+
+    # answer = answer_query(content)
+
+    start_time = time.time()
+    answer = get_answer(content)
+    print(f"Query time: {time.time() - start_time} s")
+
 
     response['payload'] = {
         "answer": answer
