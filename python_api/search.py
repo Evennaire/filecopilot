@@ -1,8 +1,11 @@
-# 流程：先识别实体，再搜索
 
+import re
+import json
+import time
 from database import init_db
 from embedding import process_embedding
 from utils import *
+from search_dev.schema import get_schema_from_json
 
 
 # 判断用户意图（纯聊天？）
@@ -12,11 +15,10 @@ from utils import *
 # 判断：纯聊天还是查询
 
 index = init_db()
-query = "找到"
 
-def load(content, embedding) -> str:
+def search(query, schema) -> str:
     """
-    查询返回的数据格式如下:
+    pinecone查询返回的数据格式如下:
     {
         'matches': [
             {
@@ -33,31 +35,100 @@ def load(content, embedding) -> str:
         'namespace': ''
     }
     """
-    
-    # 查询 Pinecone index
-    
-    # results = index.query(
-    #     top_k=5, 
-    #     vector=embedding,
-    #     include_metadata=True
-    # )
-    # contexts = [item['metadata']['data'] for item in results['matches']]
-    
-    # # 构造 Prompt 并调用 GPT-4 API
-    # prompt = "\n\n" + "\n\n---\n\n".join(contexts) + "\n\n-----\n\n"
-    # print(prompt)
-    # answer = gpt4_api(content, [construct_user(prompt)])
-    answer = gpt4_api(content, [])
+
+    strategy = get_strategy(query, schema)
+
+    if strategy is None or "need_query" not in strategy or strategy["need_query"]: # 短路求值，默认检索模式
+        contexts = get_contexts(query, strategy)
+        system_str = "请你扮演一个知识管理系统中的聊天机器人，根据这些从知识库中检索出来的信息条目，简洁清晰地回答用户的任何问题。" + "\n\n".join(contexts)
+        
+    else: # 聊天模式
+        system_str = "请你扮演一个知识管理系统中的聊天机器人，给予用户解答和陪伴。"
+    print("system_str: ", system_str)
+    answer = gpt4_api(system_str, [construct_user(query)])
     return answer
 
+def get_contexts(query, strategy):
+    nodes = strategy["match"]["nodes"]
+    # relations = strategy["match"]["relations"]
+    ret = strategy["return"]
+
+    embedding = process_embedding(query, 0)
+    results = index.query(
+        top_k=10, 
+        vector=embedding,
+        include_metadata=True
+    )
+    contexts = [str(item['metadata']) for item in results['matches']]
+    
+    return contexts
 
 
-def gen_prompt(query, schema):
-    prompt = f""
+def get_strategy(query, schema, reasoning=False):
+    sys_prompt = template1.format(schema, "简短分析一下，并" if reasoning else "")
+    raw_answer = gpt4_api(sys_prompt, [construct_user(query)])
+    # print("raw_answer: ", raw_answer)
+    # 贪婪匹配开头为"need_query"的json
+    pattern = r'{\s*"need_query":.*}'
+    match = re.search(pattern, raw_answer, re.S)
+    if match:
+        json_str = match.group()
+        try:
+            strategy = json.loads(json_str)
+            print("Strategy: ", strategy)
+            return strategy
+        except json.JSONDecodeError as e:
+            print(f"JSON 解析失败：{e}")
+    else:
+        print("未找到匹配的 JSON 对象")
+    return None
+
+# def gen_final_prompt(query):
+#     prompt = ""
+#     return prompt
 
 
 def get_answer(query):
-
-    embedding = process_embedding(query, 0)
-    answer = load(query, embedding)
+    '''
+    对外 API
+    '''
+    with open("search_dev/transformed_data.json", "r", encoding="utf-8") as f:
+        data = json.load(f)
+    schema = get_schema_from_json(data)
+    
+    answer = search(query, schema)
     return answer
+
+
+
+template1 = """
+现在有一个组织知识库中的聊天机器人，它主要依靠语义在知识库中检索相关信息，回答用户的问题。这是现在的知识图数据库当前的schema定义：
+
+{}
+
+用户会说出他要查询的内容。请你判断，用户是否需要机器人去图数据库中检索信息？如果需要，有没有什么字段需要使用用户提供的值精确匹配检索？是否要检索节点关系？有什么字段的值是需要返回的？
+
+{}用json给我你的答案，格式为：
+{{"need_query": false}} 
+或者
+{{
+  "need_query": true,
+  "match":{{
+    "nodes":{{
+      <node_type>:{{
+        "properties":{{
+          <property>:<value>
+        }}
+      }},
+      ... (no need for empty value)
+    }},
+    "relations":{{
+      ["node1-[<relationship>]->node2", ...]
+    }}
+  }},
+  "return":{{
+    <node_type>:[<property>, ...],
+    ...
+  }}
+}}
+"""
