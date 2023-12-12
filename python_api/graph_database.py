@@ -179,12 +179,19 @@ def get_ontology():
         
         relations = []
         for record in records_relation:
-            type = record["RelationshipType"]
-            from_entity = record["FromEntity"][0]
-            to_entity = record["ToEntity"][0]
+            # type = record["RelationshipType"]
+            # from_entity = record["FromEntity"][0]
+            # to_entity = record["ToEntity"][0]
 
-            if [type, from_entity, to_entity] not in relations:
-                relations.append([type, from_entity, to_entity])
+            # if [type, from_entity, to_entity] not in relations:
+            #     relations.append([type, from_entity, to_entity])
+            # 用spo的形式，语义上更清晰
+            triple = {}
+            triple["s"] = record["FromEntity"][0]
+            triple["p"] = record["RelationshipType"]
+            triple["o"] = record["ToEntity"][0]
+            if triple not in relations:
+                relations.append(triple)
         # print(relations)
 
         formatted_output = "- Entities:\n"
@@ -193,7 +200,7 @@ def get_ontology():
         
         formatted_output += "- Relationships:\n"
 
-        for str in [f"{item[0]}: connects {item[1]}  to {item[2]} " for item in relations]:
+        for str in [f"{item['p']}: connects {item['s']}  to {item['o']} " for item in relations]:
             formatted_output += "   + " + str + "\n"
 
         # print(formatted_output)

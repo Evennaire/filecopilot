@@ -22,33 +22,36 @@ template1 = """
 
 {}
 
-用户会说出他要查询的内容。请你判断，用户是否需要机器人去图数据库中检索信息？如果需要，有没有什么字段需要使用用户提供的值精确匹配检索？是否要检索节点关系？有什么字段的值是需要返回的？
-
-根据以上知识图谱数据库的信息，你需要先理解用户的查询语句，并作查询策略的分类:
-    a.不需要查询，只是简单聊天
-    b.可以直接在知识图谱数据库中使用cypher语句精确查询。这要求你对要查询的实体和类型有很高的置信度，认为它们可以被精确匹配。否则，使用c策略
-    c.需要在知识图谱数据库中语义匹配出相似的三元组后经过处理给出回答
+用户会输入他想要查询的内容。根据以上知识图谱数据库的信息，你需要先理解用户的输入语句，并作查询策略的分类:
+  a.不需要查询，只是简单聊天
+  b.可以直接在知识图谱数据库中使用cypher语句精确查询。这要求你对要查询的实体和类型有很高的置信度，认为它们可以被精确匹配。否则，使用c策略
+  c.需要在知识图谱数据库中语义匹配出相似的三元组后经过处理给出回答
     
-请输出查询策略类别:
+请输出查询策略类别。随后：
 如果是a，请你扮演一个知识管理系统中的聊天机器人，给予用户解答和陪伴，用string格式额外给出回复;
 如果是b，用string格式额外给出知识图谱的cypher查询语句;
-如果是c，有没有什么字段需要使用用户提供的值精确匹配检索？是否要检索节点关系？有什么字段的值是需要返回的？{}用json给我你的答案，格式为：
+如果是c，请你判断：有没有什么字段需要使用用户提供的值精确匹配检索？是否要检索节点关系？有什么字段的值是需要返回的？{}用json给我你的答案，格式为：
 {{
-  "match":{{
-    "nodes":{{
-      <node_type>:{{
-        "properties":{{
+  "match": {{
+    "entities": {{
+      <entity_type>: {{
+        "properties": {{
           <property>:<value>
         }}
       }},
       ... (no need for empty value)
     }},
-    "relations":{{
-      ["node1-[<relationship>]->node2", ...]
-    }}
+    "relations": [
+      {{
+          "s": <entity_type1>,
+          "p": <relationship>,
+          "o": <entity_type2>
+      }},
+      ...
+    ]
   }},
   "return":{{
-    <node_type>:[<property>, ...],
+    <entity_type>:[<property>, ...],
     ...
   }}
 }}
@@ -118,7 +121,7 @@ def get_contexts(query, strategy):
 
 def get_strategy(query, schema, reasoning=False):
     sys_prompt = template1.format(schema, "简短分析一下，并" if reasoning else "")
-    raw_answer = gpt4_api(sys_prompt, [construct_user("你好"), construct_assistant("c:你好，需要查询什么信息？"), construct_user(query)])
+    raw_answer = gpt4_api(sys_prompt, [construct_user("你好"), construct_assistant("a::你好，需要查询什么信息？"), construct_user(query)])
     # print("raw_answer: ", raw_answer)
     # 贪婪匹配开头为"need_query"的json
     intention = raw_answer.split("::")[0]
