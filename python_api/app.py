@@ -6,8 +6,10 @@ from database import store_to_db, load_from_db, clear_db
 from embedding import process_embedding
 from readExcel import process_all_sheets
 from json_to_triple import convert_json_file_to_triples
-from graph_database import add_nodes
+from graph_database import create_graph
 from readWord import *
+from query import *
+from readPDF import *
 
 from search import get_answer
 
@@ -26,17 +28,40 @@ def hello_world():
 """
 input: file
 output: structured file content as dict, with [sheet name] or [word file name] as key
-{
-    "sheet1": [
-        item1,
-        item2,
-        ...
-    ],
-    "sheet2": [
-        ...
-    ]
-}
-items will be embedded and added to vector db
+[
+    {
+        "file": { "name": "高一三班名单.xlsx", "path": "" },
+        "para": {
+            "filename": "", // filename + sheet 
+            "姓名": "张三", 
+            "学号": "xxx",
+            "住址": "xxxx"
+            ...
+        },
+        "nodes": [ // 识别出有哪些实体
+            ["张三", "rdf:type", "学生"], // 增加一个node, name为张三(name是指节点的name,如果增加一个产品也是name为吸尘器)
+        ],
+        "properties": [ // 识别出实体有哪些属性
+            ["张三", "学号", "xxx"], // 为node增加一个属性
+            ["张三", "住址", "xxxx"], // 为node增加一个属性
+            ..
+        ]
+        "relations": [ // 识别出实体之间有什么关系
+            ["高一三班", "学生", "张三"], // 增加一个relationship
+        ]
+    },
+    { },
+    ...
+    {
+        "file": { "name": "高一三班名单.xlsx", "path": "" },
+        "para": null, // null代表不属于任何para
+        "nodes": [
+            ["高一三班", "rdf:type", "班级"]
+        ],
+        "properties":[],
+        "relations":[]
+    }
+]
 """
 @app.route("/processFile", methods=['POST'])
 def read_file():
@@ -61,68 +86,138 @@ def read_file():
     if file.filename.endswith(".xlsx") or file.filename.endswith(".xls"):
         file_path = os.path.join(app.config['UPLOAD_FOLDER'], file.filename)
         json_path = os.path.splitext(file_path)[0] + ".json"
-
         file.save(file_path)
 
+        # 处理xls格式为xlsx
         if(os.path.splitext(file_path)[1] == '.xls'):
             convert_xls_to_xlsx(file_path)
             os.remove(file_path)
             file_path +='x'
+
+        # 处理成json
         process_res = process_all_sheets(file_path)
+        
+        # 删除暂存文件
+        if os.path.exists(file_path):
+            os.remove(file_path)
+
+        # 返回结果
         with open(json_path, 'w', encoding='utf-8') as f:
             json.dump(process_res, f, ensure_ascii=False, indent=4)
-        # triples = convert_json_file_to_triples(json_path)
-        # add_nodes(triples)
+        print("\nExcel Process Results:")
+        print(process_res)
+        response['payload'] = process_res
+        return response
+    elif file.filename.endswith(".docx"):
+        file_path = os.path.join(app.config['UPLOAD_FOLDER'], file.filename)
+        excel_path = os.path.splitext(file_path)[0] + ".xlsx"
+        json_path = os.path.splitext(file_path)[0] + ".json"
+        file.save(file_path)
 
-        # print("\nExcel Triples:\n")
-        # print(triples)
-        print("\nExcel Res:\n")
+        # 处理成json
+        table_json = process_word_generate_excel(file_path, excel_path)
+        # table_json = None#get_table_content_to_json(file_path) # todo:用哪种方法得到表格数据？
+        non_table_json = process_non_table_content(read_word_document(file_path), file_path)
+        # print(non_table_json)
+        combined_json = table_json + non_table_json
+        
+        # 删除暂存文件
+        if os.path.exists(file_path):
+            os.remove(file_path)
+        # if os.path.exists(excel_path):
+        #     os.remove(excel_path)
+        # if os.path.exists(json_path):
+        #     os.remove(json_path)
+
+        # 返回结果
+        with open(json_path, 'w', encoding='utf-8') as f:
+            json.dump(combined_json, f, ensure_ascii=False, indent=4)
+        print("\nWord Process Results:")
+        print(combined_json)
+        
+        response['payload'] = combined_json
+        return response
+    elif file.filename.endswith(".pdf"):
+        file_path = os.path.join(app.config['UPLOAD_FOLDER'], file.filename)
+        excel_path = os.path.splitext(file_path)[0] + ".xlsx"
+        json_path = os.path.splitext(file_path)[0] + ".json"
+        file.save(file_path)
+
+        # 处理成json(todo)
+        table_json = [] #process_pdf_generate_excel(file_path, excel_path)
+        non_table_json = process_non_table_content(read_pdf(file_path), file_path)
+        combined_json = table_json + non_table_json
+
+        # 删除暂存文件
+        if os.path.exists(file_path):
+            os.remove(file_path)
+        # if os.path.exists(excel_path):
+        #     os.remove(excel_path)
+        # if os.path.exists(json_path):
+        #     os.remove(json_path)
+
+        # 返回结果
+        with open(json_path, 'w', encoding='utf-8') as f:
+            json.dump(combined_json, f, ensure_ascii=False, indent=4)
+        print("\PDF Process Results:")
+        print(combined_json)
+        
+        response['payload'] = combined_json
+        return response
+        
+    else:
+        response['status'] = 400
+        response['message'] = "Invalid file type. Currently we only support xlsx, xls, docx and pdf"
+        return response
+
+
+@app.route("/processFileWithoutGPT", methods=['POST'])
+def read_file_without_gpt():
+    response = {
+        'status': 200,
+        'message': "success",
+        'payload': {}
+    }
+
+    if 'file' not in request.files:
+        response['status'] = 400
+        response['message'] = "No file part"
+        return response
+
+    file = request.files['file']
+
+    if file.filename == '':
+        response['status'] = 400
+        response['message'] = "No selected file"
+        return response
+    
+    if file.filename.endswith(".xlsx"):
+        file_path = os.path.join(app.config['UPLOAD_FOLDER'], file.filename)
+
+        file.save(file_path)
+        df = read_all_sheets_without_gpt(file_path)
+        process_res = df.to_json()
         print(process_res)
 
         if os.path.exists(file_path):
             os.remove(file_path)
-        # if os.path.exists(json_path):
-        #     os.remove(json_path)
         
         response['payload'] = process_res
         return response
     elif file.filename.endswith(".docx"):
         file_path = os.path.join(app.config['UPLOAD_FOLDER'], file.filename)
-        json_path = os.path.splitext(file_path)[0] + ".json"
-
         file.save(file_path)
-        assert len(file.filename.split(".")) == 2
-        excel_filename = file.filename.split(".")[0] + ".xlsx"
-        output_path = os.path.join(app.config['UPLOAD_FOLDER'], excel_filename)
-        process_res = process_word_generate_excel(file_path, output_path)
-        with open(json_path, 'w', encoding='utf-8') as f:
-            json.dump(process_res, f, ensure_ascii=False)
-        triples = convert_json_file_to_triples(json_path)
-        add_nodes(triples)
 
-        print("\nWord Triples:\n")
-        print(triples)
-        print("\nWord Res:\n")
-        print(process_res)
+        document_ordered_content = read_word_document(file_path)
 
-        process_non_table_content = get_non_table_content(file_path)
-        process_json_table_content = get_table_content_to_json(file_path)
         if os.path.exists(file_path):
             os.remove(file_path)
-        if os.path.exists(output_path):
-            os.remove(output_path)
-        if os.path.exists(json_path):
-            os.remove(json_path)
 
-        # todo
-        if process_json_table_content == None:
-            response['payload'] = process_res
-        else:
-            response['payload'] = {"word": [process_json_table_content]}
+        response['payload'] = document_ordered_content
         return response
     else:
         response['status'] = 400
-        response['message'] = "Invalid file type. Currently we only support xlsx, xls, docx"
+        response['message'] = "Invalid file type. Currently we only support xlsx, docx"
         return response
 
 
@@ -135,17 +230,18 @@ def create_embedding():
     }
 
     contents = request.form.get("stringList")
-    file_name = request.form.get("name")
-    if not contents or not file_name:
+    if not contents:
         response['status'] = 400
         response['message'] = "No content"
         return response
 
     json_contents = json.loads(contents)
-    # print(json_contents)
+    # file_name, file_path = json_contents[0]["file"]["name"], json_contents[0]["file"]["path"]
+
+    create_graph(json_contents)
     embeddings = process_embedding(json_contents, 1)
-    embedding_cnt = store_to_db(file_name, embeddings)
-    print("Processed embedding count: ", embedding_cnt)
+    embedding_cnt = store_to_db(embeddings)
+    print("Processed Embedding Count: ", embedding_cnt)
     response['payload'] = {
         "count": embedding_cnt
     }
@@ -165,11 +261,14 @@ def query_agent():
         response['status'] = 400
         response['message'] = "No content"
         return response
+
+
+    # answer = answer_query(content)
+
     start_time = time.time()
-    # embedding = process_embedding(content, 0)
-    # answer = load_from_db(content, embedding)
     answer = get_answer(content)
     print(f"Query time: {time.time() - start_time} s")
+
 
     response['payload'] = {
         "answer": answer

@@ -10,51 +10,116 @@
             display: flex;
             height: 100vh;
             margin: 0;
-            background-color: #EBEDF1;
+            background-color: rgba(235, 237, 241, 0.6);
+            /* 半透明的背景颜色 */
+            -webkit-app-region: drag;
+            /* 可拖动 */
+            backdrop-filter: blur(100px);
         }
 
+        /* ! 
+            左侧sidebar部分 */
+
         #sidebar {
-            width: 200px;
-            padding: 10px;
-            margin-left: 30px;
+            width: 22%;
+            padding: 5px;
+            margin-left: 0px;
             text-align: center;
         }
 
-        .logo-container img {
-            display: block;
-            margin: 60px auto;
-            max-width: 25%;
+        /* logo */
+        .logo-container {
+            width: 120px;
+            margin: 10px auto;
+            margin-left: 5px;
+            padding-top: 16px;
+
+            display: flex;
+            align-items: center;
+            /* background-color: #fff; */
+
+            border-radius: 10px;
 
         }
 
+        .logo-container img {
+            max-width: 16%;
+            margin: 0px 10px;
+            margin-right: 10px;
+        }
+
+        .logo-container p {
+            margin: 0;
+            font-size: 18px;
+            /* 调整文字大小 */
+        }
+
+        /* 选项列表 */
+
+
+
         .tabs-container {
-            margin: 100px auto;
+            width: 95%;
+            margin: 20px auto;
+            margin-top: 60px;
+
+            /* margin-left: 10px; */
         }
 
         .tab {
-            padding: 20px;
-            border-radius: 20px;
-            margin: 10px;
+            display: flex;
+            align-items: center;
+            padding: 8px;
+            border-radius: 10px;
+            margin: 2px auto;
+            margin-left: 5px;
             margin-bottom: 5px;
-
-
-
             cursor: pointer;
-            transition: 0.2s ease-in-out;
+            /* transition: 0.1s ease-in-out; */
+
+            font-size: 15px;
+            color: #8f8f8f;
 
         }
+
+        .tab.selected {
+            background-color: #fff;
+            color: #000000;
+
+            /* Set the background color for the selected tab */
+        }
+
+        .tab img {
+            max-width: 20px;
+            /* Adjust the max-width as needed */
+            margin-right: 10px;
+            /* Add space between icon and text */
+            opacity: 0.6;
+        }
+
+        .tab.selected img {
+            opacity: 1;
+
+
+            /* Set the background color for the selected tab */
+        }
+
+
+
 
         .tab:hover {
-
             background-color: #fff;
-
-
+            /* Change the color on hover */
         }
 
+        /* 缩小到小界面键 */
         .bottom-icon {
-            margin-top: 180px;
-            margin-bottom: 20px;
+            width: 60px;
+            position: fixed;
+            bottom: 23px;
+            left: 5px;
 
+            cursor: pointer;
         }
 
         /* 右侧main部分 */
@@ -175,23 +240,31 @@
         }
     </style>
     <link rel="stylesheet" href="./assets/css/history.css">
+    <link rel="stylesheet" href="./assets/css/settings.css">
+
 </head>
 
 <body>
     <div id="sidebar">
         <div class="logo-container">
             <img src="./assets/icons/logo.png" alt="Logo">
+            <p>FileMind</p>
         </div>
         <div class="tabs-container">
             <!-- Your three tabs here -->
-            <div class="tab" onclick="showContent('home')">Home</div>
-            <div class="tab" onclick="showContent('history')">History</div>
-            <div class="tab" onclick="showContent('settings')">Settings</div>
-
+            <div class="tab selected" data-tab="home" onclick="showContent('home')">
+                <img src="./assets/icons/home.png" alt="Home Icon"> 主页
+            </div>
+            <div class="tab" data-tab="history" onclick="showContent('history')">
+                <img src="./assets/icons/history.png" alt="History Icon"> 历史
+            </div>
+            <div class="tab" data-tab="settings" onclick="showContent('settings')">
+                <img src="./assets/icons/setting.png" alt="Settings Icon"> 设置
+            </div>
         </div>
         <div class="bottom-icon">
             <!-- Your bottom icon here -->
-            <img src="./assets/icons/narrow.png" alt="Narrow Icon" style="width:30%">
+            <img src="./assets/icons/off-screen.png" alt="Narrow Icon" style="width:30%">
         </div>
     </div>
 
@@ -205,7 +278,7 @@
                     <p>Drag and drop files here or click to select files</p>
                 </label>
                 <input type="file" id="file-input" style="display: none;" onchange="fileSelected(this)">
-                
+
             </div>
 
             <!-- 对话容器 -->
@@ -230,6 +303,18 @@
 
         <!-- 2 History 内容 -->
         <div id="history-content" class="content" style="display: none;">
+            <!-- 两个按钮，文档历史和历史对话 -->
+            <div class="buttons-container">
+                <button id="document-button" onclick="showDocumentHistory()">文档历史</button>
+                <button onclick="showChatHistory()">历史对话</button>
+            </div>
+
+            <!-- 右侧有一个search框 -->
+            <div class="search-container">
+                <input type="text" id="search-input" placeholder="搜索...">
+                <button onclick="search()">搜索</button>
+            </div>
+
             <!-- 文档内容 -->
             <div id="documents-content" class="sub-content">
                 <!-- 文档内容的 HTML 结构 -->
@@ -241,6 +326,36 @@
                             <th>大小</th>
                             <th>操作</th>
                         </tr>
+                        <tr>
+                            <th>NBFJ4832 Conformity Letter. docx</th>
+                            <th>2023.11.05</th>
+                            <th>235 KB</th>
+                            <th>查看 编辑</th>
+                        </tr>
+                        <tr>
+                            <th>NBFJ4832 Conformity Letter. docx</th>
+                            <th>2023.11.05</th>
+                            <th>235 KB</th>
+                            <th>查看 编辑</th>
+                        </tr>
+                        <tr>
+                            <th>NBFJ4832 Conformity Letter. docx</th>
+                            <th>2023.11.05</th>
+                            <th>235 KB</th>
+                            <th>查看 编辑</th>
+                        </tr>
+                        <tr>
+                            <th>NBFJ4832 Conformity Letter. docx</th>
+                            <th>2023.11.05</th>
+                            <th>235 KB</th>
+                            <th>查看 编辑</th>
+                        </tr>
+                        <tr>
+                            <th>NBFJ4832 Conformity Letter. docx</th>
+                            <th>2023.11.05</th>
+                            <th>235 KB</th>
+                            <th>查看 编辑</th>
+                        </tr>
                     </thead>
                     <tbody>
                         <!-- 列表内容 -->
@@ -249,14 +364,21 @@
             </div>
         </div>
 
+
+
         <!-- 3 Settings 内容 -->
         <div id="settings-content" class="content" style="display: none;">
             <!-- Settings 内容的 HTML 结构 -->
-            <button type="button" id="btn">选择要加入数据库的文件</button>
+            <div id="file-section" style="text-align: left;">
+                <button type="button" id="btn" class="grey-button">选择要加入数据库的文件</button>
                 File path:
-            <p id="filePath"></p>
-            <button type="button" id="btn_init">初始化数据库</button>
+                <p id="filePath"></p>
+            </div>
+            <div id="init-section" style="text-align: right;">
+                <button type="button" id="btn_init" class="blue-button">初始化数据库</button>
+            </div>
         </div>
+
     </div>
 
 
@@ -264,18 +386,33 @@
     <script>
         /* 左侧页面切换 */
         function showContent(tabName) {
-            // 先隐藏所有内容块
+            // Get all tabs
+            var tabs = document.getElementsByClassName("tab");
+
+            // Remove the 'selected' class from all tabs
+            for (var i = 0; i < tabs.length; i++) {
+                tabs[i].classList.remove("selected");
+            }
+
+            // Add the 'selected' class to the clicked tab
+            var clickedTab = document.querySelector(".tab[data-tab='" + tabName + "']");
+            if (clickedTab) {
+                clickedTab.classList.add("selected");
+            }
+
+            // Hide all content blocks
             var contents = document.getElementsByClassName("content");
             for (var i = 0; i < contents.length; i++) {
                 contents[i].style.display = "none";
             }
 
-            // 显示对应的内容块
+            // Show the content block corresponding to the clicked tab
             var contentToShow = document.getElementById(tabName + "-content");
             if (contentToShow) {
                 contentToShow.style.display = "block";
             }
         }
+
 
     </script>
     <script src="./assets/js/fileupload.js"></script>

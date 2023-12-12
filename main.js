@@ -2,7 +2,9 @@
 const { app, BrowserWindow, ipcMain, dialog } = require('electron')
 const path = require('path')
 const ioHook = require('iohook')
+const { sendPostRequest } = require("./modules/utils")
 const { getElementInfoFromCursor } = require('./modules/uicontroller');
+const { getCurrentFilepath } = require('./modules/filecontroller')
 const { chatBot, initDB } = require('./modules/api');
 let mainWindow = null;
 let chatbotWindow = null;
@@ -75,16 +77,51 @@ app.on('window-all-closed', function () {
 function on_win_events(event) {
     //console.log(event);
     if (event.type == "mouseclick") {
+        // 鼠标事件
+        // 获取鼠标点击元素
         getElementInfoFromCursor({ x: event.x, y: event.y }, function(error, result) {
             if (error) throw error;
             //console.log(JSON.parse(result).autoids[0].control_type);
+            // 如果是单元格类型DataItem
             if (JSON.parse(result).autoids[0].control_type === "DataItem") {
                 console.log("点击单元格：" + JSON.parse(result).autoids[0].autoid + " 文本：" + JSON.parse(result).text)
-                // todo: show window
+                
+                // 获取当前打开文件（xlsx，word）
+                getCurrentFilepath({}, async function(error, filepath) {
+                    if (error) throw error;
+                    if (filepath) { // 文件名不为空，肯定为xlsx或word
+                        console.log(filepath)
+                        
+                        const structuredContent = await sendPostRequest('http://127.0.0.1:5000/processFile', { "file" : filepath });
+            
+                        if (structuredContent) {
+                            console.log("解析后的文件：" + JSON.stringify(structuredContent));
+                        } else {
+                            // 读取失败的处理
+                            console.error('Failed to process file:', filepath);
+                        }
+
+                        // chatbotWindow = new BrowserWindow({
+                        //     width: 200,
+                        //     height: 400,
+                        //     webPreferences: {
+                        //         nodeIntegration: true,
+                        //         preload: path.join(__dirname, 'preload.js')
+                        //     }
+                        // });
+                        // chatbotWindow.setPosition(event.x, event.y);
+                        // chatbotWindow.setAlwaysOnTop(true, 'normal');
+                        // chatbotWindow.loadFile('./renderer/chatbot/chatbot.html');
+                        // // typelineWindow.webContents.openDevTools()
+                    }
+                });
+
+
             }
+            
         })
     } else if (event.type == "keyup") {
-      
+        // 键盘事件
     }
 }
 
@@ -99,11 +136,13 @@ async function handleFileOpen () {
     }
 }
 
+// 用户自然语言查询接口
 async function handleQuery(event, query) {
     var response = await chatBot(query)
     chatbotWindow.webContents.send('update-chat', response)
 }
 
+// 文件初始化接口
 async function hanleInitDB() {
     await initDB(filePathsDB)
 }
