@@ -6,7 +6,7 @@ function scanFile() {
 }
 
 function isFileToProcess(filepath) {
-    if (filepath.endsWith(".xlsx") || filepath.endsWith(".docx") || filepath.endsWith(".xls")) {
+    if (filepath.endsWith(".xlsx") || filepath.endsWith(".docx") || filepath.endsWith(".xls") || filepath.endsWith(".pdf")) {
         return true;
     }
     return false;

@@ -9,6 +9,7 @@ from json_to_triple import convert_json_file_to_triples
 from graph_database import create_graph
 from readWord import *
 from query import *
+from readPDF import *
 
 from search import get_answer
 
@@ -61,7 +62,6 @@ output: structured file content as dict, with [sheet name] or [word file name] a
         "relations":[]
     }
 ]
-items will be embedded and added to vector db
 """
 @app.route("/processFile", methods=['POST'])
 def read_file():
@@ -85,59 +85,89 @@ def read_file():
     
     if file.filename.endswith(".xlsx") or file.filename.endswith(".xls"):
         file_path = os.path.join(app.config['UPLOAD_FOLDER'], file.filename)
-        file.save(file_path)
         json_path = os.path.splitext(file_path)[0] + ".json"
+        file.save(file_path)
 
+        # 处理xls格式为xlsx
         if(os.path.splitext(file_path)[1] == '.xls'):
             convert_xls_to_xlsx(file_path)
             os.remove(file_path)
             file_path +='x'
+
+        # 处理成json
         process_res = process_all_sheets(file_path)
-        with open(json_path, 'w', encoding='utf-8') as f:
-            json.dump(process_res, f, ensure_ascii=False, indent=4)
-
-        print("\nExcel Process Results:")
-        print(process_res)
-
+        
+        # 删除暂存文件
         if os.path.exists(file_path):
             os.remove(file_path)
-        response['payload'] = process_res
 
+        # 返回结果
+        with open(json_path, 'w', encoding='utf-8') as f:
+            json.dump(process_res, f, ensure_ascii=False, indent=4)
+        print("\nExcel Process Results:")
+        print(process_res)
+        response['payload'] = process_res
         return response
     elif file.filename.endswith(".docx"):
         file_path = os.path.join(app.config['UPLOAD_FOLDER'], file.filename)
-        file.save(file_path)
-
         excel_path = os.path.splitext(file_path)[0] + ".xlsx"
         json_path = os.path.splitext(file_path)[0] + ".json"
-        json_res = process_word_generate_excel(file_path, excel_path)
+        file.save(file_path)
 
-        with open(json_path, 'w', encoding='utf-8') as f:
-            json.dump(json_res, f, ensure_ascii=False, indent=4)
-
-        print("\nWord Process Results:")
-        print(json_res)
-
-        process_non_table_content = get_non_table_content(file_path)
-        process_json_table_content = get_table_content_to_json(file_path)
-
+        # 处理成json
+        table_json = process_word_generate_excel(file_path, excel_path)
+        # table_json = None#get_table_content_to_json(file_path) # todo:用哪种方法得到表格数据？
+        non_table_json = process_non_table_content(read_word_document(file_path), file_path)
+        # print(non_table_json)
+        combined_json = table_json + non_table_json
+        
+        # 删除暂存文件
         if os.path.exists(file_path):
             os.remove(file_path)
+        # if os.path.exists(excel_path):
+        #     os.remove(excel_path)
+        # if os.path.exists(json_path):
+        #     os.remove(json_path)
 
-        if os.path.exists(excel_path):
-            os.remove(excel_path)
-        if os.path.exists(json_path):
-            os.remove(json_path)
-
-        # todo
-        if process_json_table_content == None:
-            response['payload'] = json_res
-        else:
-            response['payload'] = {"word": [process_json_table_content]}
+        # 返回结果
+        with open(json_path, 'w', encoding='utf-8') as f:
+            json.dump(combined_json, f, ensure_ascii=False, indent=4)
+        print("\nWord Process Results:")
+        print(combined_json)
+        
+        response['payload'] = combined_json
         return response
+    elif file.filename.endswith(".pdf"):
+        file_path = os.path.join(app.config['UPLOAD_FOLDER'], file.filename)
+        excel_path = os.path.splitext(file_path)[0] + ".xlsx"
+        json_path = os.path.splitext(file_path)[0] + ".json"
+        file.save(file_path)
+
+        # 处理成json(todo)
+        table_json = [] #process_pdf_generate_excel(file_path, excel_path)
+        non_table_json = process_non_table_content(read_pdf(file_path), file_path)
+        combined_json = table_json + non_table_json
+
+        # 删除暂存文件
+        if os.path.exists(file_path):
+            os.remove(file_path)
+        # if os.path.exists(excel_path):
+        #     os.remove(excel_path)
+        # if os.path.exists(json_path):
+        #     os.remove(json_path)
+
+        # 返回结果
+        with open(json_path, 'w', encoding='utf-8') as f:
+            json.dump(combined_json, f, ensure_ascii=False, indent=4)
+        print("\PDF Process Results:")
+        print(combined_json)
+        
+        response['payload'] = combined_json
+        return response
+        
     else:
         response['status'] = 400
-        response['message'] = "Invalid file type. Currently we only support xlsx, xls, docx"
+        response['message'] = "Invalid file type. Currently we only support xlsx, xls, docx and pdf"
         return response
 
 
@@ -206,7 +236,7 @@ def create_embedding():
         return response
 
     json_contents = json.loads(contents)
-    file_name, file_path = json_contents[0]["file"]["name"], json_contents[0]["file"]["path"]
+    # file_name, file_path = json_contents[0]["file"]["name"], json_contents[0]["file"]["path"]
 
     create_graph(json_contents)
     embeddings = process_embedding(json_contents, 1)

@@ -65,6 +65,29 @@ def transform_product_info(product_list, product_type, file_name, sheet_name, fu
         transformed_data.append(transformed_product)
     return transformed_data
 
+
+def transform_non_table_info(paragraphs, file_name, sheet_name, full_path):
+    """
+    :param paragraphs: 包含纯文本的string列表。
+    :param file_name: 用于 'file' 部分和 'relations' 部分的文件名。
+    :return: 转换后的数据列表。
+    """
+    transformed_data = []
+
+    for paragraph in paragraphs:
+        # todo: 可能还要对paragraph作处理，比如提取summary
+
+        transformed_product = {
+            "file": { "name": file_name, "path": full_path},
+            "para": paragraph,
+            "nodes": [], # 提取不了实体的纯文本不存图数据库
+            "properties": [],
+            "relations": []
+        }
+
+        transformed_data.append(transformed_product)
+    return transformed_data
+
 def main_entity_json(file_name, full_path, json_data, sheet_name):
     """转化文件这一实体的json"""
     template = {

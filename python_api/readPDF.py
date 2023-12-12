@@ -55,14 +55,34 @@ def read_pdf(filepath):
             # 提取文本信息，排除表格内容
             text_blocks = page.extract_words(keep_blank_chars=True, use_text_flow=True)
             if text_blocks:
+                merged_paragraph = ""
+                last_bottom = 0
+                paragraph_gap = 15  # 段落间的垂直距离阈值
+
                 for word in text_blocks:
-                    if not any(is_inside_bbox(word, bbox) for bbox in table_bboxes):
-                        content_with_positions.append({
-                            "type": "text",
-                            "content": word["text"],
-                            "y0": word["top"],
-                            "y1": word['bottom']
-                        })
+                    text = word["text"].strip()
+                    if text and not any(is_inside_bbox(word, bbox) for bbox in table_bboxes):
+                        # 检查是否开始新段落
+                        if word["top"] - last_bottom > paragraph_gap and merged_paragraph:
+                            content_with_positions.append({
+                                "type": "text",
+                                "content": merged_paragraph,
+                                "y0": text_blocks[0]["top"],
+                                "y1": last_bottom
+                            })
+                            merged_paragraph = ""
+
+                        merged_paragraph += text + " "
+                        last_bottom = word['bottom']
+
+                # 添加最后一个段落
+                if merged_paragraph:
+                    content_with_positions.append({
+                        "type": "text",
+                        "content": merged_paragraph,
+                        "y0": text_blocks[0]["top"],
+                        "y1": last_bottom
+                    })
             
             
             # 按照位置（y0 坐标）排序所有内容
@@ -83,7 +103,7 @@ def read_pdf(filepath):
                     # 表格
                     table = content['content']
                     current_header = table[0]
-                    if last_type != "text" and [item for item in last_table_header if item] == [item for item in current_header if item]:
+                    if last_type != "text" and last_table_header != None and [item for item in last_table_header if item] == [item for item in current_header if item]:
                         # 跨页表格，合并数据
                         last_df = merge_two_tables([last_df, table])
                     else:
@@ -130,6 +150,11 @@ if __name__ == "__main__":
     excel_path = input_path.replace(".pdf", ".xlsx")
     json_path = input_path.replace(".pdf", ".json")
 
-    json_res = process_pdf_generate_excel(input_path, excel_path)
-    with open(json_path, "w") as file:
-        file.write(json_res)
+    # 处理成json(todo)
+    table_json = [] #process_pdf_generate_excel(input_path, excel_path)
+    non_table_json = process_non_table_content(read_pdf(input_path), input_path)
+    combined_json = table_json + non_table_json
+
+    # 返回结果
+    with open(json_path, 'w', encoding='utf-8') as f:
+        json.dump(combined_json, f, ensure_ascii=False, indent=4)

@@ -6,8 +6,8 @@ import pandas as pd
 import os
 
 global_api_key = "REMOVED_SECRET"
+#pinecone_api_key = "REMOVED_SECRET" # csx
 pinecone_api_key = "REMOVED_SECRET" # yyw
-#pinecone_api_key = "REMOVED_SECRET" # 可以用自己的
 # pinecone_api_key = "REMOVED_SECRET" # ywt
 pinecone_index_name = "filecopilot"
 

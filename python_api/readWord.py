@@ -83,3 +83,8 @@ def get_table_content_to_json(input_path):
         return table_content_structured
     except:
         return None
+
+def process_non_table_content(document_ordered_content, file_path):
+    non_table_content = [content for content in document_ordered_content if isinstance(content, str)]
+    transformed_json = transform_non_table_info(non_table_content, file_path, "", file_path)
+    return transformed_json
