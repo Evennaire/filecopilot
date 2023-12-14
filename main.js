@@ -1,7 +1,13 @@
 // Modules to control application life and create native browser window
 const { app, BrowserWindow, ipcMain, dialog } = require('electron')
 const path = require('path')
-const ioHook = require('iohook')
+const ioHook = require('iohook') 
+
+/* // 使用绝对路径构建模块路径
+const iohookPath = path.join(__dirname, 'node_modules', 'iohook', 'build', 'Release', 'iohook.node')
+// 引入 ioHook 模块
+const ioHook = require(iohookPath) */
+
 const { sendPostRequest } = require("./modules/utils")
 const { getElementInfoFromCursor } = require('./modules/uicontroller');
 const { getCurrentFilepath } = require('./modules/filecontroller')
@@ -11,7 +17,8 @@ let chatbotWindow = null;
 let filePathsDB = [];
 
 function createWindow () {
-    mainWindow = new BrowserWindow({
+    //暂时用不到浮窗的话先关了
+    /* mainWindow = new BrowserWindow({
         // width: 800,
         // height: 600,
         frame: false, // 隐藏窗口边框
@@ -21,12 +28,12 @@ function createWindow () {
             preload: path.join(__dirname, 'preload.js')
         }
     })
-    mainWindow.loadFile('index.html')
+    mainWindow.loadFile('index.html') */
     // mainWindow.webContents.openDevTools()
 
     chatbotWindow = new BrowserWindow({
       width: 1000,
-      height: 800,
+      height: 700,
       webPreferences: {
         nodeIntegration: true,
         preload: path.join(__dirname, 'preload.js')
@@ -49,6 +56,7 @@ app.whenReady().then(() => {
     ipcMain.handle('dialog:openFile', handleFileOpen)
     ipcMain.handle('dialog:chatBot', handleQuery)
     ipcMain.handle('init-db', hanleInitDB)
+    
     createWindow()
     app.on('activate', function () {
         // On macOS it's common to re-create a window in the app when the

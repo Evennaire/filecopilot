@@ -1,5 +1,6 @@
 var chatContainer = document.getElementById("chat-container");
 var userInput = document.getElementById("user-input");
+var sendButton = document.getElementById("send-button");
 
 userInput.addEventListener("keyup", async function(event) {
     if (event.key === "Enter") {
@@ -10,6 +11,21 @@ userInput.addEventListener("keyup", async function(event) {
         
         await window.electronAPI.chatBot(userMessage)
         
+    }
+});
+
+// 添加点击按钮时的事件处理
+sendButton.addEventListener("click", async function(event) {
+    // 获取输入框的文本
+    var userMessage = userInput.value;
+    console.log("send clicked!")
+    
+    if (userMessage.trim() !== "") {
+        // 如果输入框不为空，将用户输入的消息添加到对话容器中，并清空输入框
+        addMessage("You", userMessage);
+        userInput.value = "";
+        
+        await window.electronAPI.chatBot(userMessage);
     }
 });
 

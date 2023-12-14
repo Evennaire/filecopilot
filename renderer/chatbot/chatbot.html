@@ -181,6 +181,7 @@
 
             /*  border: 1px solid #ccc; */
             padding: 10px;
+            width: 630px;
             height: 46vh;
             overflow-y: auto;
             /* background-color: #fff; */
@@ -201,6 +202,7 @@
             height: 36px;
             /* 设置图标的高度 */
             margin-right: 20px;
+
             /* 设置图标与文本之间的右边距 */
         }
 
@@ -237,7 +239,7 @@
 
 
 
-        #send {
+        #send-button {
             height: 80%;
             float: right;
             margin: 4px;
@@ -270,9 +272,14 @@
             font-family: Mulish; 
             font-weight: 700; 
             word-wrap: break-word">欢迎来到FileMind，你的个人知识库助手。</div>
+            <div style="color: #666666; font-size: 14px; 
+            font-family: Mulish; 
+            font-weight: 400; 
+            word-wrap: break-word;
+            margin-bottom:20px">为了获得良好的使用体验，请先确认知识库获取权限范围：</div>
         <div id="button-container" style="display: flex; justify-content: space-between; align-items: center; /* background-color: #b8b8b8; */
             border-top:2px solid #dadada;">
-            <div id="file-section" style="text-align: left;">
+            <div id="file-section" style="text-align: left;padding-top: 0px;">
                 <button type="button" id="btn" class="grey-button">
                     <img src="./assets/icons/file-withdrawal.png" style="width:90%">
                 </button>
@@ -308,7 +315,7 @@
                 <img src="./assets/icons/setting.png" alt="Settings Icon"> 设置
             </div>
         </div>
-        <div class="bottom-icon">
+        <div class="bottom-icon" onclick="closeAndOpenFloating()">
             <!-- Your bottom icon here -->
             <img src="./assets/icons/off-screen.png" alt="Narrow Icon" style="width:30%">
         </div>
@@ -331,7 +338,7 @@
             <div id="chat-container">
                 <div class="message">
                     <img src="./assets/icons/bot_icon.png">
-                    你好！这是机器人。
+                    你好！我是FileMind聊天机器人，这是一段文字用来测试聊天框的自动换行宽度是否合适，因此这段文字需要足够长长到需要换行。
                 </div>
                 <div class="message">
                     <img src="./assets/icons/you_icon.png">
@@ -343,7 +350,8 @@
             <!-- 用户输入框 -->
             <div class="input-space">
                 <input type="text" id="user-input" placeholder="在这里输入消息">
-                <img src="./assets/icons/send.png" id="send">
+                <img src="./assets/icons/send.png" onclick="sendMessage()" id="send-button" style="cursor: pointer;">
+
             </div>
         </div>
 
@@ -366,7 +374,8 @@
             <!-- 文档内容 -->
             <div id="documents-content" class="sub-content">
                 <!-- 文档内容的 HTML 结构 -->
-                <table>
+                <p>还在开发中...</p>
+                <!-- <table>
                     <thead>
                         <tr>
                             <th>文件名</th>
@@ -406,9 +415,8 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <!-- 列表内容 -->
                     </tbody>
-                </table>
+                </table> -->
             </div>
         </div>
 
@@ -472,6 +480,15 @@
             if (contentToShow) {
                 contentToShow.style.display = "block";
             }
+        }
+
+        function closeAndOpenFloating() {
+            const { ipcRenderer } = require('electron');
+
+            // 发送消息给主进程，告知关闭当前窗口
+            ipcRenderer.send('close-chatbot-window');
+
+            // 在这里可以添加其他逻辑，例如打开 index.html 窗口
         }
 
 

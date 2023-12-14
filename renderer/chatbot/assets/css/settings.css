@@ -22,13 +22,13 @@
     background-color: #146FF9; /* Blue background */
     color: #ffffff; /* White text */
     border: none;
-    margin:10px;
-    padding: 2px;
+    margin:14px 0px;
+    padding: 0px;
     text-align: center;
     text-decoration: none;
     display: inline-block;
     font-size: 16px;
-    border-radius: 20px;
+    border-radius: 10px;
 }
 .blue-button:hover {
     cursor: pointer;
