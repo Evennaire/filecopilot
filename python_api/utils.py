@@ -15,9 +15,13 @@ pinecone_index_name = "filecopilot"
 # neo4j_uri = "neo4j+s://d27b9031.databases.neo4j.io:7687"
 # neo4j_auth = ("neo4j", "REMOVED_SECRET")
 
-# Project:
-neo4j_uri = "neo4j+ssc://558ee9c4.databases.neo4j.io"
+# By ywt:
+neo4j_uri = "neo4j+s://27a69d31.databases.neo4j.io:7687"
 neo4j_auth = ("neo4j", "REMOVED_SECRET")
+
+# Project:
+# neo4j_uri = "neo4j+ssc://558ee9c4.databases.neo4j.io"
+# neo4j_auth = ("neo4j", "REMOVED_SECRET")
 
 def construct_system(text):
     return construct_text("system", text)
