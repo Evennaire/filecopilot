@@ -115,40 +115,41 @@ def process_all_sheets(input_path):
             # 清洗数据并创建 DataFrame
             df = clean_and_create_dataframe(sheet_data)
 
-            if(len(df) < 21):  # 表格少于21行就直接丢进去
-                print(df)
-                # head_tail_json = turbo_api(f"对该文段进行关系提取，结果以json形式输出。不得省略任何信息", [construct_user(str(df))])
-                head_tail_json = gpt4_api(f"对该文段进行关系提取，结果以json形式输出（json最外是大括号）。不得省略任何信息", [construct_user(str(df))])
-                head_tail_json = json.loads(extract_bracket_content(head_tail_json))
-                print(head_tail_json)
-            else:
-                first_number, last_number = get_header_tail_number(df)
-                print(first_number, last_number)
+            # if(len(df) < 21):  # 表格少于21行就直接丢进去
+            #     print(df)
+            #     # head_tail_json = turbo_api(f"对该文段进行关系提取，结果以json形式输出。不得省略任何信息", [construct_user(str(df))])
+            #     head_tail_json = gpt4_api(f"对该文段进行关系提取，结果以json形式输出（json最外是大括号）。不得省略任何信息。", [construct_user(str(df))])
+            #     head_tail_json = json.loads(extract_bracket_content(head_tail_json))
+            #     print(head_tail_json)
+            # else:
+            first_number, last_number = get_header_tail_number(df)
+            print(first_number, last_number)
 
-                df_head_tail = str(df.head(first_number+1))+"\n"+str(df.tail(len(df)-last_number-1))
-                head_tail_json = gpt4_api(f"对该文段进行关系提取，结果以json形式输出（json最外是大括号）。不得省略任何信息。第{str(first_number)}行数据存在一个字典列表里", [construct_user(df_head_tail)])
-                head_tail_json = json.loads(extract_bracket_content(head_tail_json))
+            df_head_tail = str(df.head(first_number+1))+"\n"+str(df.tail(len(df)-last_number-1))
+            head_tail_json = gpt4_api(f"对该文段进行关系提取，结果以json形式输出（json最外是大括号）。不得省略任何信息，不需写出序号。第{str(first_number)}行数据存在一个字典列表里。如果某条数据存在缺失信息（比如某人的住址缺失），该键值对的值用null表示", [construct_user(df_head_tail)])
+            head_tail_json = json.loads(extract_bracket_content(head_tail_json))
 
-                key_names = df.iloc[first_number - 1].values
-                new_members = []
-                for i in range(first_number+1, min(last_number+1, len(df))):
-                    row_values = df.iloc[i].values
-                    new_member = dict(zip(key_names, row_values))
-                    new_members.append(new_member)
-                # 初始最大深度信息
-                max_depth_info = {'depth': -1, 'list': None}
-                # 查找并合并最深层的列表
-                find_and_merge_deepest_list(head_tail_json, new_members, 0, max_depth_info)
-                # 如果找到了最深层的列表，则合并
-                if max_depth_info['list'] is not None:
-                    max_depth_info['list'].extend(new_members)
+            key_names = df.iloc[first_number - 1].values
+            new_members = []
+            for i in range(first_number+1, min(last_number+1, len(df))):
+                row_values = df.iloc[i].values
+                new_member = dict(zip(key_names, row_values))
+                new_members.append(new_member)
+            # 初始最大深度信息
+            max_depth_info = {'depth': -1, 'list': None}
+            # 查找并合并最深层的列表
+            find_and_merge_deepest_list(head_tail_json, new_members, 0, max_depth_info)
+            # 如果找到了最深层的列表，则合并
+            if max_depth_info['list'] is not None:
+                max_depth_info['list'].extend(new_members)
 
-            transformed_json = json_transform(head_tail_json, input_path, input_path, sheet_name)
+            transformed_json = json_transform(head_tail_json, input_path, sheet_name)
             all_sheets_data = all_sheets_data + transformed_json
 
         except Exception as e:  # 处理工作表时出现异常
             print(f"Error processing sheet '{sheet_name}': {e}", file=sys.stderr)
             
+    convert_values_int_float(all_sheets_data)  # 把str转成float或者int
     # with open(f'{os.path.splitext(input_path)[0]}.json', 'w', encoding='utf-8') as file:
     #     json.dump(all_sheets_data, file, ensure_ascii=False, indent=4)
     return all_sheets_data
@@ -175,7 +176,6 @@ def read_all_sheets_without_gpt(input_path):
         df = clean_and_create_dataframe(sheet_data)
     return df
 
-
 '''
 if __name__ == "__main__":
     input_path = 'fujia\\发货联系单_2.xlsx'
@@ -184,5 +184,4 @@ if __name__ == "__main__":
         all_data = process_all_sheets(input_path+'x')
     else:
         all_data = process_all_sheets(input_path)
-# 字符串和int float值要统一
 '''
