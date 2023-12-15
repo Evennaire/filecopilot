@@ -42,7 +42,8 @@ def transform_product_info(product_list, product_type, sheet_name, full_path):
     :return: 转换后的数据列表。
     """
     transformed_data = []
-    file_name = os.path.basename(full_path)
+    file_name = os.path.basename(full_path)  # 获取文件名和扩展名
+    file_name = os.path.splitext(file_name)[0]  # 去除扩展名
 
     for product in product_list:
         first_key_value = next(iter(product.values()))
@@ -90,7 +91,8 @@ def transform_non_table_info(paragraphs, file_name, sheet_name, full_path):
     return transformed_data
 
 def main_entity_json(full_path, json_data, sheet_name):
-    file_name = os.path.basename(full_path)
+    file_name = os.path.basename(full_path)  # 获取文件名和扩展名
+    file_name = os.path.splitext(file_name)[0]  # 去除扩展名
     """转化文件这一实体的json"""
     template = {
         "file": {"name": file_name, "path": full_path},
