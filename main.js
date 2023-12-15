@@ -6,7 +6,7 @@ const ioHook = require('iohook')
 /* // 使用绝对路径构建模块路径
 const iohookPath = path.join(__dirname, 'node_modules', 'iohook', 'build', 'Release', 'iohook.node')
 // 引入 ioHook 模块
-const ioHook = require(iohookPath) */
+const ioHook = require(iohookPath)  */
 
 const { sendPostRequest } = require("./modules/utils")
 const { getElementInfoFromCursor } = require('./modules/uicontroller');
