@@ -5,48 +5,27 @@ import json
 
 LOG_FILE = 'api.log'
 
-def format_string(string):
-    if string and (type(string) == str):
-        string = string.replace(".", "")
-        string = string.replace(",", "")
-        string = string.replace("。", "")
-        string = string.replace("，", "")
-        string = string.replace("/", "")
-        string = string.replace("#", "")
-        string = string.replace("(", "")
-        string = string.replace(")", "")
-        string = string.replace("（", "")
-        string = string.replace("）", "")
-        string = string.replace("[", "")
-        string = string.replace("]", "")
-        string = string.replace("【", "")
-        string = string.replace("】", "")
-        string = string.replace(" ", "")
-    if type(string) == dict:
-        string = None
-    return string
-
-def format_list(string_list):
-    return [format_string(string) for string in string_list]
-
 def create_graph(content):
     nodes = []              # list of ["张三", "rdf:type", "学生"]
     properties = []         # list of ["张三", "学号", "20210101"]
     relations = []          # list of ["高一三班", "学生", "张三"]
     name_to_label = {}      # dict of {"张三": "学生"}
 
+    file_path = content[0]["file"]["path"]
+
     def check_node(name):
         if name not in name_to_label:
-            add_node("Default", name)
+            nodes = nodes + [[name, "rdf:type", "Default"]]
             name_to_label[name] = "Default"
+            add_node("Default", name)
 
     for sheet in content:
-        nodes = nodes + [format_list(string_list) for string_list in sheet["nodes"]]
-        properties = properties + [format_list(string_list) for string_list in sheet["properties"]]
-        relations = relations + [format_list(string_list) for string_list in sheet["relations"]]
+        nodes = nodes + sheet["nodes"]
+        properties = properties + sheet["properties"]
+        relations = relations + sheet["relations"]
 
     nodes = [node for node in nodes if node[0]]
-    properties = [n_property for n_property in properties if n_property[0]]
+    properties = [property for property in properties if property[0]]
     relations = [relation for relation in relations if relation[0] and relation[2]]
 
     print("Start creating graph...")
@@ -58,60 +37,65 @@ def create_graph(content):
         name_to_label[node[0]] = node[2]
         add_node(node[2], node[0])
 
-    for n_property in properties:
-        check_node(n_property[0])
-        add_property(name_to_label[n_property[0]], n_property[0], n_property[1], n_property[2])
+    for property in properties:
+        check_node(property[0])
+        add_property(name_to_label[property[0]], property[0], property[1], property[2])
 
     for relation in relations:
         check_node(relation[0])
         check_node(relation[2])
         add_relation(name_to_label[relation[0]], name_to_label[relation[2]], relation[0], relation[2], relation[1])
 
+    for node in nodes:
+        add_property(name_to_label[node[0]], node[0], "path", file_path)
+
 def add_node(label, name):
     try:
+        print("Add node: ", label, name)
         with GraphDatabase.driver(neo4j_uri, auth=neo4j_auth) as driver:
             driver.verify_connectivity()
             summary = driver.execute_query(
                 "MERGE (:{label} {{name: '{name}'}})".format(label=label, name=name),
                 database_="neo4j"
             ).summary
-
-            print("Created {nodes_created} nodes in {time} ms.".format(
+            print("Succesfully created {nodes_created} nodes in {time} ms.".format(
                 nodes_created=summary.counters.nodes_created,
                 time=summary.result_available_after
             ))
+
     except Exception as e:
+        print("Failed to create node.")
         with open(LOG_FILE, 'a', encoding='utf-8') as f:
             print(f"Error: {e}", file=f)
 
 
-def add_property(label, name, n_property, n_value):
+def add_property(label, name, property, value):
     try:
-        print("Add property: ", label, name, n_property, n_value)
+        print("Add property: ", label, name, property, value)
         with GraphDatabase.driver(neo4j_uri, auth=neo4j_auth) as driver:
             driver.verify_connectivity()
-            summary = driver.execute_query(
-                "MATCH (p:{label} {{name: '{name}'}}) SET p.{n_property} = '{n_value}'".format(
+            driver.execute_query(
+                "MATCH (p:{label} {{name: '{name}'}}) SET p.{property} = '{value}'".format(
                     label=label,
                     name=name,
-                    n_property=n_property,
-                    n_value=n_value
+                    property="`"+property+"`",
+                    value=value
                 ),
-                database_="neo4j"
-            ).summary
+                database_="neo4j",
+            )
+            print("Successfully added property.")
 
-            print("Set nodes in {time} ms.".format(
-                time=summary.result_available_after
-            ))
     except Exception as e:
+        print("Failed to add property.")
         with open(LOG_FILE, 'a', encoding='utf-8') as f:
             print(f"Error: {e}", file=f)
 
 def add_relation(label_from, label_to, name_from, name_to, relation):
     try:
+        print("Add relation: ", label_from, label_to, name_from, name_to, relation)
         with GraphDatabase.driver(neo4j_uri, auth=neo4j_auth) as driver:
             driver.verify_connectivity()
-            summary = driver.execute_query(
+            driver.execute_query(
                 "MATCH (p:{label_from} {{name: '{name_from}'}}), \
                 (q:{label_to} {{name: '{name_to}'}}) \
                 MERGE (p)-[:{relation}]->(q)".format(
@@ -119,15 +103,13 @@ def add_relation(label_from, label_to, name_from, name_to, relation):
                     label_to=label_to,
                     name_from=name_from,
                     name_to=name_to,
-                    relation=relation
+                    relation="`"+relation+"`"
                 ),
                 database_="neo4j"
-            ).summary
-
-            print("Added relationships in {time} ms.".format(
-                time=summary.result_available_after
-            ))
+            )
+            print("Successfully added relationship.")
     except Exception as e:
+        print("Failed to add relationship.")
         with open(LOG_FILE, 'a', encoding='utf-8') as f:
             print(f"Error: {e}", file=f)
 
@@ -220,6 +202,9 @@ def exec_query(cypher_query):
         return records
 
 if __name__ == "__main__":
+    with open("发货联系单.json", 'r', encoding='utf-8') as f:
+        content = json.load(f)
+    create_graph(content)
     # add_node("Alice", "phone", "1888")
     # get_all_nodes()
-    get_ontology()
+    # get_ontology()
