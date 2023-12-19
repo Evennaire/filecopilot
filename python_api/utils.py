@@ -12,12 +12,12 @@ pinecone_api_key = "REMOVED_SECRET" # yyw
 pinecone_index_name = "filecopilot"
 
 # By csx:
-neo4j_uri = "bolt://localhost:7687"
-neo4j_auth = ("neo4j", "REMOVED_SECRET")
+# neo4j_uri = "bolt://localhost:7687"
+# neo4j_auth = ("neo4j", "REMOVED_SECRET")
 
 # Project:
-# neo4j_uri = "neo4j+ssc://558ee9c4.databases.neo4j.io"
-# neo4j_auth = ("neo4j", "REMOVED_SECRET")
+neo4j_uri = "neo4j+ssc://558ee9c4.databases.neo4j.io"
+neo4j_auth = ("neo4j", "REMOVED_SECRET")
 
 def construct_system(text):
     return construct_text("system", text)
