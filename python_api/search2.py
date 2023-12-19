@@ -61,7 +61,7 @@ template1b = """一个组织的知识存储在一个图数据库中。同时，�
 2. 参考这些三元组信息，生成cypher查询语句，在图数据库执行精确查询
 3. 整合1和2的结果，作为最终的回答
 
-用户会输入他想要查询的内容。根据用户输入和知识图谱的ontology，请你{}回答查询哪些三元组可能对回单问题有帮助，用json给我你的答案，未知的元素用"..."代替，格式为：
+用户会输入他想要查询的内容。根据用户输入和知识图谱的ontology，请你{}回答查询哪些三元组可能对回答问题有帮助，用json给我你的答案，未知的元素用"..."代替，格式为：
 
 {{
     "triples": [
@@ -85,8 +85,10 @@ template2 = """现在有一个组织知识库中的聊天机器人，它主要�
 
 假设现在这个问题可以在知识图谱数据库中使用cypher语句精确查询，请你给出知识图谱的cypher查询语句。遵守下列规则进行回答：
 1. ontology已经展示了完整的图结构，不要另外使用未提供的节点、关系和属性
-2. 向量数据结果中的所有值都是固定的，不要修改
-3. 用json给出CQL查询语句，格式为：{{"CQL": <cypher_query>}}
+2. 属性名以图数据库ontology为准，属性值以向量数据为准
+3. CQL语句中，属性名要用`符号包裹
+4. 判断一下是否需要通过关系间接查询
+5. 用json给出CQL查询语句，格式为：{{"CQL": <cypher_query>}}
 """
 # 还是总是把发货联系单xlsx 改成 发货联系单.xlsx
 
@@ -104,7 +106,6 @@ def get_answer2(query):
     '''
     对外 API
     '''
-
     # with open("search_dev/transformed_data.json", "r", encoding="utf-8") as f:
     #     data = json.load(f)
     # schema = get_schema_from_json(data)
@@ -116,43 +117,66 @@ def get_answer2(query):
 
 
 def search(query, schema) -> str:
+    start_time = time.time()
+    # STEP 1.1: 识别带查询三元组
     strategy = get_strategy(query, schema)
-    
-    graph_answer = graph_search(query, schema, strategy)
+    start_time = log_step_time(start_time, "get_strategy")
+
+    # STEP 1.2: 查询向量数据库
+    contexts, context_contents = get_contexts(query, strategy)
+    start_time = log_step_time(start_time, "get_contexts")
+    # STEP 2.1: 生成CQL
+    CQL = generate_CQL(query, schema, contexts)
+    start_time = log_step_time(start_time, "generate_CQL")
+
+    # STEP 2.2: 查询图数据库
+    # graph_answer = graph_search(query, schema, strategy)
+    if CQL is None:
+        graph_answer = "未生成CQL"
+    graph_answer = exec_query(CQL)
+    if len(graph_answer) == 0:
+        graph_answer = "对不起，没有查询到相关信息"
+
     print("graph_answer: ", graph_answer)
-    # system_str = template3                              # TODO TODO Use GPT to generate the final answer，需要把中间过程都在search函数中展开
-    # answer = gpt4_api(system_str, [construct_user(query)])
-    # return answer
-    return graph_answer
+    start_time = log_step_time(start_time, "graph_search")
+
+    # STEP 3: 总结得到最终答案
+    # template3 需要contexts, CQL, graph_answer
+    system_str = template3.format(context_contents, CQL, graph_answer)               # TODO TODO Use GPT to generate the final answer，需要把中间过程都在search函数中展开
+
+    answer = turbo_api(system_str, [construct_user(query)], "gpt-3.5-turbo-1106")
+    start_time = log_step_time(start_time, "get final answer")
+    return answer
+    # return "图数据库检索结果：" + str(graph_answer)
 
 
-def generate_CQL(query, schema, strategy):
-    contexts = get_contexts(query, strategy)
+def generate_CQL(query, schema, contexts):
     sys_prompt = template2.format(schema, contexts)
     raw_answer = gpt4_api(sys_prompt, [construct_user("你好"), construct_assistant("你好，需要查询什么信息？"), construct_user(query)])
     CQL = extract_json_key(raw_answer, r'{\s*"CQL":.*}')
     try:
-        print("CQL: ", CQL)
         return CQL["CQL"]
     except:
         print("Cannot find CQL")
         return CQL
     
 
-def graph_search(query, schema, strategy):
-    CQL = generate_CQL(query, schema, strategy)
-    if CQL is None:
-        return "未生成CQL"
-    res = exec_query(CQL)
-    if len(res) == 0:
-        return "对不起，没有查询到相关信息"
-    return res
+# def graph_search(query, schema, strategy):
+#     CQL = generate_CQL(query, schema, strategy)
+#     if CQL is None:
+#         return "未生成CQL"
+    
 
-def vector_search(query, strategy):
-    contexts = get_contexts(query, strategy)
-    system_str = "请你扮演一个知识管理系统中的聊天机器人，根据这些从知识库中检索出来的信息条目，简洁清晰地回答用户的任何问题。" + "\n\n".join(contexts)
-    answer = gpt4_api(system_str, [construct_user(query)])
-    return answer
+#     res = exec_query(CQL)
+#     if len(res) == 0:
+#         return "对不起，没有查询到相关信息"
+#     return res
+
+# def vector_search(query, strategy):
+#     contexts = get_contexts(query, strategy)
+#     system_str = "请你扮演一个知识管理系统中的聊天机器人，根据这些从知识库中检索出来的信息条目，简洁清晰地回答用户的任何问题。" + "\n\n".join(contexts)
+#     answer = gpt4_api(system_str, [construct_user(query)])
+#     return answer
 
 # def get_contexts(query, strategy):
 #     filter = {}
@@ -209,6 +233,8 @@ def get_contexts(query, strategy):
     
     results = query_pinecone(query, 5)
     contexts = [str(item['metadata']) for item in results]
+    # 只要metadata中的content
+    context_contents = [item['metadata']['content'] for item in results]
     top_k = min(8, 16 // len(triples)) # 控制总结果数不要太多
     for triple in triples:
         # embedding = process_embedding(query, 2)
@@ -221,11 +247,15 @@ def get_contexts(query, strategy):
 
         print("results: ", results)
         new_contexts = [str(item['metadata']) for item in results]
+        new_context_contents = [item['metadata']['content'] for item in results]
         contexts += new_contexts
+        context_contents += new_context_contents
     # 用set去重
     print("Number of contexts before deduplication: ", len(contexts))
     contexts = list(set(contexts))
     print("Number of contexts after deduplication: ", len(contexts))
+
+    context_contents = list(set(context_contents))
     # if(len(results["matches"]) == 0):
     #     print("Didn't find any results, try again without filter")
     #     results = index.query(
@@ -233,12 +263,15 @@ def get_contexts(query, strategy):
     #         vector=embedding,
     #         include_metadata=True,
     #     )
-    return contexts
+    # 返回字符串
+    contexts = "\n".join(contexts)
+    context_contents = "\n".join(context_contents)
+    return contexts, context_contents
 
 
 
 def get_strategy(query, schema, reasoning=False):
-    sys_prompt = template1b.format(schema, "简短分析一下，并" if reasoning else "")
+    sys_prompt = template1b.format(schema, "简短分析一下，并" if reasoning else "不输出额外内容，直接")
     raw_strategy = gpt4_api(sys_prompt, [construct_user("你好"), construct_assistant("你好，需要查询什么信息？"), construct_user(query)])
     # print("raw_answer: ", raw_answer)
     # 贪婪匹配开头为"need_query"的json
@@ -251,6 +284,10 @@ def get_strategy(query, schema, reasoning=False):
         strategy = raw_strategy
         
     return strategy
+
+def log_step_time(start_time, step_name):
+    print(f"[Time Used]: [{step_name}] {time.time() - start_time}s")
+    return time.time()
 
 def extract_json_key(raw_str, pattern):
     match = re.search(pattern, raw_str, re.S)
@@ -265,13 +302,10 @@ def extract_json_key(raw_str, pattern):
         print("未找到匹配json")
     return None
 
-# def gen_final_prompt(query):
-#     prompt = ""
-#     return prompt
 
 if __name__ == "__main__":
     start_time = time.time()
     #  单号是1858-2的吸尘器定了多少箱，谁发的货？
     # print(get_answer2("查一下表格“发货联系单xlsx”的货物信息，我想知道编号是1858-2的吸尘器的数量"))
-    print(get_answer2("我想知道在杨琰审批的表格里，PO编号是20080625的吸尘器的数量"))
-    print("[Time Used]: ", time.time() - start_time, "s")
+    print(get_answer2("查一下在杨某审批的表格里，型号编号是WS642AE的吸尘器的重量"))
+    print("[Total Time Used]: ", time.time() - start_time, "s")

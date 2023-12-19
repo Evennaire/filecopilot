@@ -8,7 +8,8 @@ import os
 global_api_key = "REMOVED_SECRET"
 #pinecone_api_key = "REMOVED_SECRET" # csx
 # pinecone_api_key = "REMOVED_SECRET" # yyw
-pinecone_api_key = "REMOVED_SECRET" # ywt
+# pinecone_api_key = "REMOVED_SECRET" # ywt
+pinecone_api_key = "REMOVED_SECRET" # ywt2
 pinecone_index_name = "filecopilot"
 
 # By csx:
@@ -35,14 +36,14 @@ def construct_user(text):
 def construct_assistant(text):
     return construct_text("assistant", text)
 
-def gpt4_api(system, history):
+def gpt4_api(system, history, model="gpt-4-1106-preview"):
     """ 返回str，参数为str,List """
     # api_key = os.getenv('OPENAI_API_KEY')
     openai.api_key = global_api_key
 
     try:  # gpt-4-1106-preview: Returns a maximum of 4,096 output tokens. CONTEXT WINDOW 128,000 tokens
         print("calling gpt4... " + str([construct_system(system), *history]))
-        response = openai.ChatCompletion.create(model="gpt-4-1106-preview", messages=[construct_system(system), *history])
+        response = openai.ChatCompletion.create(model=model, messages=[construct_system(system), *history])
         print("response from gpt4: " + str(response['choices'][0]['message']['content']))
         return response['choices'][0]['message']['content']
     except openai.error.ServiceUnavailableError:
@@ -52,13 +53,13 @@ def gpt4_api(system, history):
         print(f'Unexpected error occurred: {e}')
         return None
     
-def turbo_api(system, history):
+def turbo_api(system, history, model="gpt-3.5-turbo-16k-0613"):
     """ 返回str，参数为str,List """
     openai.api_key = global_api_key
 
     try:
         print("calling gpt3.5... " + str([construct_system(system), *history]))
-        response = openai.ChatCompletion.create(model="gpt-3.5-turbo-16k-0613", messages=[construct_system(system), *history])
+        response = openai.ChatCompletion.create(model=model, messages=[construct_system(system), *history])
         print("response from gpt3.5: " + str(response['choices'][0]['message']['content']))
         return response['choices'][0]['message']['content']
     except openai.error.ServiceUnavailableError:
