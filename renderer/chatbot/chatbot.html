@@ -5,12 +5,17 @@
     <meta charset="UTF-8">
     <title>File Copilot</title>
     <style>
+        . {
+            margin: 0;
+            padding: 0;
+        }
+
         body {
             font-family: Arial, sans-serif;
             display: flex;
             height: 100vh;
             margin: 0;
-            background-color: rgba(235, 237, 241, 0.6);
+            background-color: #f9fafc;
             /* 半透明的背景颜色 */
             -webkit-app-region: drag;
             /* 可拖动 */
@@ -61,7 +66,7 @@
         .tabs-container {
             width: 95%;
             margin: 20px auto;
-            margin-top: 60px;
+            margin-top: 30px;
 
             /* margin-left: 10px; */
         }
@@ -108,7 +113,7 @@
 
 
         .tab:hover {
-            background-color: #fff;
+            background-color: #eef3fe;
             /* Change the color on hover */
         }
 
@@ -129,7 +134,7 @@
             padding: 20px;
             margin: 10px;
             box-sizing: border-box;
-            border-radius: 20px;
+            border-radius: 6px;
             background-color: rgba(255, 255, 255, .6);
 
         }
@@ -161,7 +166,7 @@
         }
 
         #upload-label img {
-            width: 6%;
+            width: 10%;
             margin: 10px;
         }
 
@@ -176,6 +181,7 @@
 
             /*  border: 1px solid #ccc; */
             padding: 10px;
+            width: 630px;
             height: 46vh;
             overflow-y: auto;
             /* background-color: #fff; */
@@ -196,6 +202,7 @@
             height: 36px;
             /* 设置图标的高度 */
             margin-right: 20px;
+
             /* 设置图标与文本之间的右边距 */
         }
 
@@ -232,23 +239,69 @@
 
 
 
-        #send {
+        #send-button {
             height: 80%;
             float: right;
             margin: 4px;
 
         }
     </style>
+    <link rel="stylesheet" href="./assets/css/starter.css">
     <link rel="stylesheet" href="./assets/css/history.css">
     <link rel="stylesheet" href="./assets/css/settings.css">
 
 </head>
 
 <body>
+    <!-- 弹出框容器 -->
+    <div class="popup-container">
+        <!-- 新增关闭按钮 -->
+        <button class="close-button" onclick="closePopup()">
+            <img src="./assets/icons/Close.png" style="width:30%;">
+        </button>
+        <!-- 弹出框内容 -->
+        <div>
+            <span style="color: #757575; font-size: 14px;
+            font-family: Mulish; font-weight: 400;
+             word-wrap: break-word">Hello!</span>
+            <span style="color: #333333; font-size: 14px; 
+             font-family: Mulish; font-weight: 400; word-wrap: break-word"> 👋
+            </span>
+        </div>
+        <div style="color: #333333; font-size: 18px; 
+            font-family: Mulish; 
+            font-weight: 700; 
+            word-wrap: break-word">欢迎来到FileMind，你的个人知识库助手。</div>
+            <div style="color: #666666; font-size: 14px; 
+            font-family: Mulish; 
+            font-weight: 400; 
+            word-wrap: break-word;
+            margin-bottom:20px">为了获得良好的使用体验，请先确认知识库获取权限范围：</div>
+        <div id="button-container" style="display: flex; justify-content: space-between; align-items: center; /* background-color: #b8b8b8; */
+            border-top:1px solid #dadada;">
+            <div id="file-section" style="text-align: left;padding-top: 0px;">
+                <button type="button" id="btn" class="grey-button">
+                    <img src="./assets/icons/file-withdrawal.png" style="width:90%">
+                </button>
+                文件链接:
+                <p id="filePath"></p>
+            </div>
+            <div id="init-section" style="text-align: right;">
+                <button type="button" id="btn_init" class="blue-button">
+                    <p id="initStatus">加载数据库</p>
+                </button>
+                <p id="initStatus"></p> <!-- 新增一个元素用于显示初始化状态 -->
+            </div>
+        </div>
+
+    </div>
+
+    <!-- 遮罩层 -->
+    <div class="overlay" onclick="closePopup()"></div>
     <div id="sidebar">
         <div class="logo-container">
             <img src="./assets/icons/logo.png" alt="Logo">
-            <p>FileMind</p>
+            <h3>FileMind</h3>
         </div>
         <div class="tabs-container">
             <!-- Your three tabs here -->
@@ -262,7 +315,7 @@
                 <img src="./assets/icons/setting.png" alt="Settings Icon"> 设置
             </div>
         </div>
-        <div class="bottom-icon">
+        <div class="bottom-icon" onclick="closeAndOpenFloating()">
             <!-- Your bottom icon here -->
             <img src="./assets/icons/off-screen.png" alt="Narrow Icon" style="width:30%">
         </div>
@@ -275,7 +328,7 @@
             <div id="upload-area" ondrop="dropHandler(event)" ondragover="dragOverHandler(event)">
                 <label for="file-input" id="upload-label">
                     <img src="./assets/icons/upload.png" alt="Upload Logo">
-                    <p>Drag and drop files here or click to select files</p>
+                    <p>拖放文件到此处或者点击上传</p>
                 </label>
                 <input type="file" id="file-input" style="display: none;" onchange="fileSelected(this)">
 
@@ -285,7 +338,7 @@
             <div id="chat-container">
                 <div class="message">
                     <img src="./assets/icons/bot_icon.png">
-                    你好！这是机器人。
+                    你好！我是FileMind聊天机器人，这是一段文字用来测试聊天框的自动换行宽度是否合适，因此这段文字需要足够长长到需要换行。
                 </div>
                 <div class="message">
                     <img src="./assets/icons/you_icon.png">
@@ -297,7 +350,8 @@
             <!-- 用户输入框 -->
             <div class="input-space">
                 <input type="text" id="user-input" placeholder="在这里输入消息">
-                <img src="./assets/icons/send.png" id="send">
+                <img src="./assets/icons/send.png" onclick="sendMessage()" id="send-button" style="cursor: pointer;">
+
             </div>
         </div>
 
@@ -305,8 +359,10 @@
         <div id="history-content" class="content" style="display: none;">
             <!-- 两个按钮，文档历史和历史对话 -->
             <div class="buttons-container">
-                <button id="document-button" onclick="showDocumentHistory()">文档历史</button>
-                <button onclick="showChatHistory()">历史对话</button>
+                <button id="document-button" onclick="showDocumentHistory()"
+                    style="border-top-right-radius: 2px; border-bottom-right-radius: 2px;margin-right: 0;">文档历史</button>
+                <button onclick="showChatHistory()"
+                    style="border-top-left-radius: 2px; border-bottom-left-radius: 2px;margin-left: 0;">历史对话</button>
             </div>
 
             <!-- 右侧有一个search框 -->
@@ -318,7 +374,8 @@
             <!-- 文档内容 -->
             <div id="documents-content" class="sub-content">
                 <!-- 文档内容的 HTML 结构 -->
-                <table>
+                <p>还在开发中...</p>
+                <!-- <table>
                     <thead>
                         <tr>
                             <th>文件名</th>
@@ -358,9 +415,8 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <!-- 列表内容 -->
                     </tbody>
-                </table>
+                </table> -->
             </div>
         </div>
 
@@ -369,15 +425,28 @@
         <!-- 3 Settings 内容 -->
         <div id="settings-content" class="content" style="display: none;">
             <!-- Settings 内容的 HTML 结构 -->
-            <div id="file-section" style="text-align: left;">
-                <button type="button" id="btn" class="grey-button">选择要加入数据库的文件</button>
-                File path:
-                <p id="filePath"></p>
-            </div>
-            <div id="init-section" style="text-align: right;">
-                <button type="button" id="btn_init" class="blue-button">初始化数据库</button>
+            <h3 style="text-align: left;">设置</h3>
+            <div id="button-container" style="display: flex; justify-content: space-between; align-items: center; /* background-color: #b8b8b8; */
+    border-top:1px solid #dadada;">
+                <div id="file-section" style="text-align: left;">
+                    <button type="button" id="btn" class="grey-button">
+                        <img src="./assets/icons/file-withdrawal.png" style="width:90%">
+                    </button>
+                    文件链接:
+                    <p id="filePath"></p>
+                </div>
+                <div id="init-section" style="text-align: right;">
+                    <button type="button" id="btn_init" class="blue-button">
+                        <p id="initStatus">加载数据库</p>
+                    </button>
+                    <p id="initStatus"></p> <!-- 新增一个元素用于显示初始化状态 -->
+                </div>
             </div>
         </div>
+
+
+
+
 
     </div>
 
@@ -413,9 +482,19 @@
             }
         }
 
+        function closeAndOpenFloating() {
+            const { ipcRenderer } = require('electron');
+
+            // 发送消息给主进程，告知关闭当前窗口
+            ipcRenderer.send('close-chatbot-window');
+
+            // 在这里可以添加其他逻辑，例如打开 index.html 窗口
+        }
+
 
     </script>
     <script src="./assets/js/fileupload.js"></script>
+    <script src="./assets/js/starter.js"></script>
     <script src="./assets/js/history.js"></script>
     <script src="./assets/js/chat.js"></script>
     <script src="./assets/js/initdb.js"></script>

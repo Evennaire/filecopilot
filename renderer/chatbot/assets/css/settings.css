@@ -1,23 +1,40 @@
 .grey-button {
-    background-color: #e2e2e2; /* Grey background */
+    
     color: #ffffff; /* White text */
     border: none;
-    padding: 10px 20px;
+    width: 40px;
+    height: 40px;
+    padding: 10px;
     text-align: center;
     text-decoration: none;
     display: inline-block;
     font-size: 16px;
-    border-radius: 5px;
+    border-radius: 20px;
+    transition: ;
+}
+.grey-button:hover {
+    background-color: #e2e2e2; /* Grey background */
+    cursor: pointer;
+
 }
 
 .blue-button {
     background-color: #146FF9; /* Blue background */
     color: #ffffff; /* White text */
     border: none;
-    padding: 10px 20px;
+    margin:14px 0px;
+    padding: 0px;
     text-align: center;
     text-decoration: none;
     display: inline-block;
     font-size: 16px;
-    border-radius: 5px;
+    border-radius: 10px;
 }
+.blue-button:hover {
+    cursor: pointer;
+}
+
+#initStatus {
+    margin: 10px;
+}
+

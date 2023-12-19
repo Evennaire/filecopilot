@@ -1,5 +1,6 @@
 {
     "entities": [
+<<<<<<< HEAD
         "商品信息",
         "表格名称",
         "产品详情",
@@ -41,6 +42,42 @@
             "公司"
         ],
         "产品详情": [
+=======
+        "shipment_details",
+        "表格名称",
+        "产品列表",
+        "产品信息"
+    ],
+    "properties": {
+        "shipment_details": [
+            "spare_parts_color_box",
+            "备件彩盒",
+            "quantity_units",
+            "specification",
+            "规格型号",
+            "重量KGS",
+            "体积CBM",
+            "gross_weight_kgs",
+            "name",
+            "description_en",
+            "中文品名英文品名",
+            "description_cn",
+            "PO",
+            "生产单号",
+            "volume_cbm",
+            "数量台",
+            "production_order_number",
+            "purchase_order_number",
+            "箱数CTNS",
+            "number_of_cartons"
+        ],
+        "表格名称": [
+            "name",
+            "title",
+            "document_number"
+        ],
+        "产品列表": [
+>>>>>>> master
             "name",
             "生产单号",
             "PO",
@@ -53,6 +90,7 @@
             "品名",
             "净重"
         ],
+<<<<<<< HEAD
         "产品情况": [
             "name"
         ]
@@ -64,4 +102,21 @@
             "o": "商品信息"
         }
     ]
+=======
+        "产品信息": [
+            "name",
+            "生产单号",
+            "PO",
+            "规格型号",
+            "数量台",
+            "箱数CTNS",
+            "重量KGS",
+            "体积CBM",
+            "备件彩盒",
+            "品名",
+            "净重"
+        ]
+    },
+    "relationships": []
+>>>>>>> master
 }

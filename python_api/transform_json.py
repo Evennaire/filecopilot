@@ -1,5 +1,6 @@
-import json
 import copy
+from collections import deque
+import os
 
 def find_deepest_dict_list_and_remove(obj):
     def recurse(item, depth=0, path=None):
@@ -33,7 +34,7 @@ def find_deepest_dict_list_and_remove(obj):
         parent.pop(deepest_path[-1], None)
     return deepest_path[-1] if deepest_path else None, deepest_lists, modified_obj
 
-def transform_product_info(product_list, product_type, file_name, sheet_name, full_path):
+def transform_product_info(product_list, product_type, sheet_name, full_path):
     """
     :param product_list: 包含产品信息的字典列表。
     :param product_type: 用于 'rdf:type' 的类型名称。
@@ -41,6 +42,8 @@ def transform_product_info(product_list, product_type, file_name, sheet_name, fu
     :return: 转换后的数据列表。
     """
     transformed_data = []
+    file_name = os.path.basename(full_path)  # 获取文件名和扩展名
+    file_name = os.path.splitext(file_name)[0]  # 去除扩展名
 
     for product in product_list:
         first_key_value = next(iter(product.values()))
@@ -65,7 +68,6 @@ def transform_product_info(product_list, product_type, file_name, sheet_name, fu
         transformed_data.append(transformed_product)
     return transformed_data
 
-
 def transform_non_table_info(paragraphs, file_name, sheet_name, full_path):
     """
     :param paragraphs: 包含纯文本的string列表。
@@ -88,7 +90,9 @@ def transform_non_table_info(paragraphs, file_name, sheet_name, full_path):
         transformed_data.append(transformed_product)
     return transformed_data
 
-def main_entity_json(file_name, full_path, json_data, sheet_name):
+def main_entity_json(full_path, json_data, sheet_name):
+    file_name = os.path.basename(full_path)  # 获取文件名和扩展名
+    file_name = os.path.splitext(file_name)[0]  # 去除扩展名
     """转化文件这一实体的json"""
     template = {
         "file": {"name": file_name, "path": full_path},
@@ -116,12 +120,42 @@ def main_entity_json(file_name, full_path, json_data, sheet_name):
     process_nested_json(json_data)
     return template
 
-def json_transform(data, excel_name, full_path, sheet_name):
+def json_transform(data, full_path, sheet_name):
     # 查找最深的字典列表和对应的key
     deepest_key, deepest_lists, modified_data = find_deepest_dict_list_and_remove(data)
     # 检查 deepest_lists 是否为 None，即没有成员信息或者具体的商品信息
     if deepest_lists is None:
         raise ValueError("No suitable list found in JSON data")
-    transformed = transform_product_info(deepest_lists, deepest_key, excel_name, sheet_name, full_path)
-    transformed.append(main_entity_json(excel_name, full_path, modified_data, sheet_name))
+    transformed = transform_product_info(deepest_lists, deepest_key, sheet_name, full_path)
+    transformed.append(main_entity_json(full_path, modified_data, sheet_name))
     return transformed
+
+def try_convert_int_float(value):
+    """尝试将字符串转换为int或float。如果是None，则保持不变。"""
+    if value is None:
+        return value
+    try:
+        return int(value)
+    except ValueError:
+        try:
+            return float(value)
+        except ValueError:
+            return value
+
+def convert_values_int_float(data):
+    """使用迭代方法遍历和转换数据。"""
+    queue = deque([(None, None, data)])
+    while queue:
+        parent, key, current = queue.pop()
+        if isinstance(current, dict):
+            for k, v in current.items():
+                if isinstance(v, (dict, list)):
+                    queue.append((current, k, v))
+                else:
+                    current[k] = try_convert_int_float(v)
+        elif isinstance(current, list):
+            for i in range(len(current)):
+                if isinstance(current[i], (dict, list)):
+                    queue.append((current, i, current[i]))
+                else:
+                    current[i] = try_convert_int_float(current[i])
