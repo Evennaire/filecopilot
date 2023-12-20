@@ -56,12 +56,13 @@ template1b = """一个组织的知识存储在一个图数据库中。同时，�
 
 {}
 
-我们设计了三步的检索流程：
-1. 在向量数据库中检索一些三元组信息
-2. 参考这些三元组信息，生成cypher查询语句，在图数据库执行精确查询
-3. 整合1和2的结果，作为最终的回答
-
-用户会输入他想要查询的内容。根据用户输入和知识图谱的ontology，请你{}回答查询哪些三元组可能对回答问题有帮助，用json给我你的答案，未知的元素用"..."代替，格式为：
+用户会输入他想要查询的内容。先请你进行用户意图的分类：
+a.如果用户的问题只是单纯聊天，无需查询数据库，那么请你直接给出回复，给予用户解答和陪伴。用string格式额外给出回复。
+b.如果用户的问题需要查询数据库。我们设计了三步的检索流程：
+    1. 在向量数据库中检索一些三元组信息
+    2. 参考这些三元组信息，生成cypher查询语句，在图数据库执行精确查询
+    3. 整合1和2的结果，作为最终的回答
+根据用户输入和知识图谱的ontology，请你{}回答查询哪些三元组可能对回答问题有帮助，用json额外给出你的答案，未知的元素用"..."代替，格式为：
 
 {{
     "triples": [
@@ -73,6 +74,8 @@ template1b = """一个组织的知识存储在一个图数据库中。同时，�
         ...
     ]
 }}
+
+输出时，用户意图（a或b）和额外内容以两个英文冒号分隔，例如：b::{{"triples": [{{ ... }}, ...] }}
 """
 
 template2 = """现在有一个组织知识库中的聊天机器人，它主要依靠语义在知识库中检索相关信息，回答用户的问题。这是现在的知识图数据库当前的ontology定义：
@@ -88,8 +91,8 @@ template2 = """现在有一个组织知识库中的聊天机器人，它主要�
 2. 属性名以图数据库ontology为准，属性值以向量数据为准
 3. CQL语句中，属性名要用`符号包裹
 4. 判断一下是否需要通过关系间接查询
-5. 用json给出CQL查询语句，格式为：{{"CQL": <cypher_query>}}
-"""
+5. 【不输出额外内容】，直接用json给出CQL查询语句，格式为：{{"CQL": <cypher_query>}}
+""" # 暂时不输出额外内容，以减少时间，否则很容易超过20s
 # 还是总是把发货联系单xlsx 改成 发货联系单.xlsx
 
 template3 = """请你扮演一个知识管理系统中的聊天机器人，根据这些从知识库中检索出来的信息条目，简洁清晰地回答用户的任何问题。
@@ -106,27 +109,28 @@ def get_answer2(query):
     '''
     对外 API
     '''
+
+    start_time = time.time()
     # with open("search_dev/transformed_data.json", "r", encoding="utf-8") as f:
     #     data = json.load(f)
     # schema = get_schema_from_json(data)
-
+    # STEP 0: 读取schema
     schema = get_ontology()
+    start_time = log_step_time(start_time, "get_onotology")
     
-    answer = search(query, schema)
-    return answer
-
-
-def search(query, schema) -> str:
-    start_time = time.time()
     # STEP 1.1: 识别带查询三元组
-    strategy = get_strategy(query, schema)
+    intention, strategy = get_strategy(query, schema)
     start_time = log_step_time(start_time, "get_strategy")
 
+    if intention == "a":
+        return strategy # 纯聊天
+    
     # STEP 1.2: 查询向量数据库
     contexts, context_contents = get_contexts(query, strategy)
     start_time = log_step_time(start_time, "get_contexts")
     # STEP 2.1: 生成CQL
-    CQL = generate_CQL(query, schema, contexts)
+    # CQL = generate_CQL(query, schema, contexts)
+    CQL = generate_CQL(query, schema, context_contents)
     start_time = log_step_time(start_time, "generate_CQL")
 
     # STEP 2.2: 查询图数据库
@@ -141,8 +145,7 @@ def search(query, schema) -> str:
     start_time = log_step_time(start_time, "graph_search")
 
     # STEP 3: 总结得到最终答案
-    # template3 需要contexts, CQL, graph_answer
-    system_str = template3.format(context_contents, CQL, graph_answer)               # TODO TODO Use GPT to generate the final answer，需要把中间过程都在search函数中展开
+    system_str = template3.format(context_contents, CQL, graph_answer) 
 
     answer = turbo_api(system_str, [construct_user(query)], "gpt-3.5-turbo-1106")
     start_time = log_step_time(start_time, "get final answer")
@@ -229,12 +232,12 @@ def get_contexts(query, strategy):
         if strategy is not None:
             triples = strategy["triples"]
     except:
-        pass
+        return "", ""
     
     results = query_pinecone(query, 5)
     contexts = [str(item['metadata']) for item in results]
-    # 只要metadata中的content
-    context_contents = [item['metadata']['content'] for item in results]
+    # 只要metadata中的content(data)
+    context_contents = [item['metadata']['data'] for item in results]
     top_k = min(8, 16 // len(triples)) # 控制总结果数不要太多
     for triple in triples:
         # embedding = process_embedding(query, 2)
@@ -245,9 +248,9 @@ def get_contexts(query, strategy):
         results = query_pinecone(triple_str, top_k)
 
 
-        print("results: ", results)
+        # print("results: ", results)
         new_contexts = [str(item['metadata']) for item in results]
-        new_context_contents = [item['metadata']['content'] for item in results]
+        new_context_contents = [item['metadata']['data'] for item in results]
         contexts += new_contexts
         context_contents += new_context_contents
     # 用set去重
@@ -272,18 +275,17 @@ def get_contexts(query, strategy):
 
 def get_strategy(query, schema, reasoning=False):
     sys_prompt = template1b.format(schema, "简短分析一下，并" if reasoning else "不输出额外内容，直接")
-    raw_strategy = gpt4_api(sys_prompt, [construct_user("你好"), construct_assistant("你好，需要查询什么信息？"), construct_user(query)])
+    raw_answer = gpt4_api(sys_prompt, [construct_user("你好"), construct_assistant("你好，需要查询什么信息？"), construct_user(query)])
     # print("raw_answer: ", raw_answer)
-    # 贪婪匹配开头为"need_query"的json
-
-    pattern = r'{\s*"triples":.*}'  # 这里注意，要triples还是match
-    match = extract_json_key(raw_strategy, pattern)
-    if match:
-        strategy = match
-    else:
-        strategy = raw_strategy
+    intention = raw_answer.split("::")[0][-1] # 取最后一个字符
+    strategy = raw_answer.split("::")[1]
+    if intention == "b":
+        pattern = r'{\s*"triples":.*}'  # 这里注意，要triples还是match
+        match = extract_json_key(strategy, pattern)
+        if match:
+            strategy = match
         
-    return strategy
+    return intention, strategy
 
 def log_step_time(start_time, step_name):
     print(f"[Time Used]: [{step_name}] {time.time() - start_time}s")

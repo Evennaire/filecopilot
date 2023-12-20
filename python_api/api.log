@@ -239,3 +239,12 @@ Error: Unable to retrieve routing information
 Error: Unable to retrieve routing information
 Error: Unable to retrieve routing information
 Error: Unable to retrieve routing information
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '、': expected "." or "=" (line 1, column 42 (offset: 41))
+"MATCH (p:表格名称 {name: '发货联系单'}) SET p.生产单号、PO、型号、数量、箱数、体积数据来源于K3毛重按实际称重 = 'None'"
+                                          ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '、': expected "." or "=" (line 1, column 40 (offset: 39))
+"MATCH (p:表格名称 {name: '发货联系单'}) SET p.柜型、提单号来源于货代邮件放舱信息 = 'None'"
+                                        ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '.7Point': expected "IS" (line 1, column 37 (offset: 36))
+"MATCH (p:表格名称 {name: '发货联系单'}) SET p.7Point = 'None'"
+                                     ^}
