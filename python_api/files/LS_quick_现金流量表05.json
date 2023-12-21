@@ -1,0 +1,93 @@
+{
+    "table_title": "现金流量表",
+    "table_extra_info": [
+        [
+            "补充资料",
+            null,
+            41,
+            1,
+            -1,
+            -1
+        ]
+    ],
+    "subtables": [
+        {
+            "table_title": "一、经营活动产生的现金流量",
+            "table_extra_info": [],
+            "table_content": [
+                3,
+                13,
+                1,
+                5,
+                "horizontal",
+                2,
+                1
+            ]
+        },
+        {
+            "table_title": "二、投资活动产生的现金流量",
+            "table_extra_info": [],
+            "table_content": [
+                14,
+                26,
+                1,
+                5,
+                "horizontal",
+                2,
+                1
+            ]
+        },
+        {
+            "table_title": "三、筹资活动产生的现金流量",
+            "table_extra_info": [],
+            "table_content": [
+                27,
+                36,
+                1,
+                5,
+                "horizontal",
+                2,
+                1
+            ]
+        },
+        {
+            "table_title": "四、汇率变动对现金的影响",
+            "table_extra_info": [],
+            "table_content": [
+                37,
+                37,
+                1,
+                5,
+                "horizontal",
+                2,
+                1
+            ]
+        },
+        {
+            "table_title": "五、现金及现金等价物净增加额",
+            "table_extra_info": [],
+            "table_content": [
+                38,
+                40,
+                1,
+                5,
+                "horizontal",
+                2,
+                1
+            ]
+        },
+        {
+            "table_title": "现金流量附表项目",
+            "table_extra_info": [],
+            "table_content": [
+                42,
+                70,
+                1,
+                5,
+                "horizontal",
+                2,
+                1
+            ]
+        }
+    ]
+}

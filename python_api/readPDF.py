@@ -142,7 +142,7 @@ def process_pdf_generate_excel(input_path, output_path):
         print(f"Error processing file:'{input_path}': {e}", file=sys.stderr)
         
     return all_sheets_data
-    
+
 
 
 if __name__ == "__main__":

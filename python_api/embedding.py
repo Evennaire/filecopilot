@@ -75,6 +75,7 @@ def process_embedding(text, mode: int, model: str ="text-embedding-ada-002") -> 
             else:
                 raise ValueError("No data returned")
         except Exception as e:
+            print(print(f"Error: {e}"))
             with open(LOG_FILE, 'a', encoding='utf-8') as f:
                 print(f"Error: {e}", file=f)
 
