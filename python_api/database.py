@@ -42,13 +42,19 @@ def store_to_db(embeddings: Dict[str, List]) -> int:
             "values": embedding,
             "metadata": {"data": content, **metadatas[i]}
         })
+    
+    BATCH_SIZE = 200  # 根据需要调整批处理的大小
 
     # 将 embedding 存入 Pinecone index
     try:
-        response = index.upsert(inputs)
-        count += int(response["upserted_count"])
-        print(f"文件名: {file_name}, 文件路径: {file_path}, 插入数据库：{len(inputs)}条, 实际插入{int(response['upserted_count'])}条.")
+        for batch_start in range(0, len(inputs), BATCH_SIZE):
+            batch_end = min(batch_start + BATCH_SIZE, len(inputs))
+            batch_inputs = inputs[batch_start:batch_end]
+            response = index.upsert(batch_inputs)
+            count += int(response["upserted_count"])
+            print(f"批次 {batch_start} - {batch_end}, 插入数据库：{len(batch_inputs)}条, 实际插入{int(response['upserted_count'])}条.")
     except Exception as e:
+        print(f"Error: {e}")
         with open(LOG_FILE, 'a', encoding='utf-8') as f:
             print(f"Error: {e}", file=f)
     return count

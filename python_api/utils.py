@@ -6,18 +6,23 @@ import pandas as pd
 import os
 
 global_api_key = "REMOVED_SECRET"
+
+
 #pinecone_api_key = "REMOVED_SECRET" # csx
-pinecone_api_key = "REMOVED_SECRET" # yyw
+pinecone_api_key = "REMOVED_SECRET" # 英诺yyw
+# pinecone_api_key = "REMOVED_SECRET" # Project
 # pinecone_api_key = "REMOVED_SECRET" # ywt
 pinecone_index_name = "filecopilot"
 
 # By csx:
 # neo4j_uri = "neo4j+s://d27b9031.databases.neo4j.io:7687"
 # neo4j_auth = ("neo4j", "REMOVED_SECRET")
-
-# Project:
-neo4j_uri = "neo4j+ssc://558ee9c4.databases.neo4j.io"
+# 英诺yyw:
+neo4j_uri = "neo4j+ssc://c3fd6c18.databases.neo4j.io"
 neo4j_auth = ("neo4j", "REMOVED_SECRET")
+# Project:
+# neo4j_uri = "neo4j+ssc://558ee9c4.databases.neo4j.io"
+# neo4j_auth = ("neo4j", "REMOVED_SECRET")
 
 def construct_system(text):
     return construct_text("system", text)
@@ -31,15 +36,20 @@ def construct_user(text):
 def construct_assistant(text):
     return construct_text("assistant", text)
 
-def gpt4_api(system, history):
+def gpt4_api(system, history, temperature=0.2, top_p=0.2):
     """ 返回str，参数为str,List """
     # api_key = os.getenv('OPENAI_API_KEY')
     openai.api_key = global_api_key
 
     try:  # gpt-4-1106-preview: Returns a maximum of 4,096 output tokens. CONTEXT WINDOW 128,000 tokens
-        print("calling gpt4... " + str([construct_system(system), *history]))
-        response = openai.ChatCompletion.create(model="gpt-4-1106-preview", messages=[construct_system(system), *history])
-        print("response from gpt4: " + str(response['choices'][0]['message']['content']))
+        print("calling gpt4... " + str([construct_system(system), *history])[:50])
+        response = openai.ChatCompletion.create(
+            model="gpt-4-1106-preview", 
+            messages=[construct_system(system), *history],
+            temperature=temperature,
+            top_p=top_p
+        )
+        print("response from gpt4: " + str(response['choices'][0]['message']['content'])[:50])
         return response['choices'][0]['message']['content']
     except openai.error.ServiceUnavailableError:
         print('The server is overloaded or not ready yet. Please try again later.')
@@ -53,9 +63,9 @@ def turbo_api(system, history):
     openai.api_key = global_api_key
 
     try:
-        print("calling gpt3.5... " + str([construct_system(system), *history]))
+        print("calling gpt3.5... " + str([construct_system(system), *history])[:50])
         response = openai.ChatCompletion.create(model="gpt-3.5-turbo-16k-0613", messages=[construct_system(system), *history])
-        print("response from gpt3.5: " + str(response['choices'][0]['message']['content']))
+        print("response from gpt3.5: " + str(response['choices'][0]['message']['content'])[:50])
         return response['choices'][0]['message']['content']
     except openai.error.ServiceUnavailableError:
         print('The server is overloaded or not ready yet. Please try again later.')

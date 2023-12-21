@@ -189,3 +189,78 @@ Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '�
 Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '.7Point': expected ":" (line 1, column 42 (offset: 41))
 "MATCH (p:表格名称 {name: '\发货联系单xlsx'}) SET p.7Point = 'True'"
                                           ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '本年累计': expected
+  "!="
+  "%"
+  "*"
+  "+"
+  ","
+  "-"
+  "/"
+  "::"
+  "<"
+  "<="
+  "<>"
+  "="
+  "=~"
+  ">"
+  ">="
+  "AND"
+  "CALL"
+  "CONTAINS"
+  "CREATE"
+  "DELETE"
+  "DETACH"
+  "ENDS"
+  "FOREACH"
+  "IN"
+  "IS"
+  "LOAD"
+  "MATCH"
+  "MERGE"
+  "NODETACH"
+  "OPTIONAL"
+  "OR"
+  "REMOVE"
+  "RETURN"
+  "SET"
+  "STARTS"
+  "UNION"
+  "UNWIND"
+  "USE"
+  "WITH"
+  "XOR"
+  "^"
+  <EOF> (line 1, column 46 (offset: 45))
+"MATCH (p:表格名称 {name: 'LS'}) SET p.内容明细 = '[{'本年累计': 94643, '本期金额': 24752, '项目': '一、营业收入'}, {'                项    目': '    减：营业成本                        ', '本年累计': 59172, '本期金额': 0}, {'                项    目': '        税金及附加             ', '本年累计': 14, '本期金额': 0}, {'                项    目': '        销售费用', '本年累计': 61898, '本期金额': 1964}, {'                项    目': '        管理费用', '本年累计': 1536670, '本期金额': 244994}, {'                项    目': '        研发费用', '本年累计': 1638498, '本期金额': 295011}, {'                项    目': '        财务费用', '本年累计': 7697, '本期金额': 3652}, {'                项    目': '          其中：利息费用', '本年累计': 6983, '本期金额': 3491}, {'                项    目': '                利息收入', '本年累计': -322, '本期金额': 0}, {'                项    目': '    加：其他收益', '本年累计': 564260, '本期金额': 0}, {'                项    目': '        投资收益（损失以“－”号填列）    ', '本年累计': 39545, '本期金额': 0}, {'                项    目': '          其中：对联营企业和合营企业的投资收益', '本年累计': None, '本期金额': None}, {'                项    目': '        公允价值变动收益（损失以“-”号填列）', '本年累计': 0, '本期金额': 0}, {'                项    目': '        资产减值损失（损失以“-”号填列）', '本年累计': 0, '本期金额': 0}, {'                项    目': '        资产处置收益（损失以“-”号填列）', '本年累计': 0, '本期金额': 0}, {'                项    目': '二、营业利润（亏损以“－”号填列）    ', '本年累计': -2605503, '本期金额': -520871}, {'                项    目': '    加：营业外收入', '本年累计': 256773, '本期金额': 0}, {'                项    目': '    减：营业外支出                        ', '本年累计': 0, '本期金额': 0}, {'                项    目': '三、利润总额（亏损总额以“－”号填列）    ', '本年累计': -2348730, '本期金额': -520871}, {'                项    目': '    减：所得税费用                            ', '本年累计': 0, '本期金额': 0}, {'                项    目': '四、净利润（净亏损以“－”号填列）        ', '本年累计': -2348730, '本期金额': -520871}, {'                项    目': '   （一）持续经营净利润（净亏损以“-”号填列）', '本年累计': None, '本期金额': None}, {'                项    目': '   （二）终止经营净利润（净亏损以“-”号填列）', '本年累计': -2348730, '本期金额': -520871}, {'                项    目': '五、其他综合收益的税后净额', '本年累计': None, '本期金额': None}, {'                项    目': '   （一）不能重分类进损益的其他综合收益', '本年累计': None, '本期金额': None}, {'                项    目': '       1．重新计量设定受益计划变动额', '本年累计': None, '本期金额': None}, {'                项    目': '       2．权益法下不能转损益的其他综合收益', '本年累计': None, '本期金额': None}, {'                项    目': '   （二）将重分类进损益的其他综合收益', '本年累计': None, '本期金额': None}, {'                项    目': '       1．权益法下可转损益的其他综合收益', '本年累计': None, '本期金额': None}, {'                项    目': '       2．可供出售金融资产公允价值变动损益', '本年累计': None, '本期金额': None}, {'                项    目': '       3．持有至到期投资重分类为可供出售金融资产损益', '本年累计': None, '本期金额': None}, {'                项    目': '       4．现金流量套期损益的有效部分', '本年累计': None, '本期金额': None}, {'                项    目': '       5．外币财务报表折算差额', '本年累计': None, '本期金额': None}, {'                项    目': '六、综合收益总额', '本年累计': -2348730, '本期金额': -520871}]'"
+                                              ^}
+Error: (404)
+Reason: Not Found
+HTTP response headers: HTTPHeaderDict({'Content-Length': '15', 'content-type': 'text/plain', 'date': 'Thu, 21 Dec 2023 07:21:30 GMT', 'server': 'envoy', 'Via': '1.1 google', 'Alt-Svc': 'h3=":443"; ma=2592000,h3-29=":443"; ma=2592000', 'Connection': 'close'})
+HTTP response body: Index not found
+
+Error: (404)
+Reason: Not Found
+HTTP response headers: HTTPHeaderDict({'Content-Length': '15', 'content-type': 'text/plain', 'date': 'Thu, 21 Dec 2023 13:57:26 GMT', 'server': 'envoy', 'Via': '1.1 google', 'Alt-Svc': 'h3=":443"; ma=2592000,h3-29=":443"; ma=2592000', 'Connection': 'close'})
+HTTP response body: Index not found
+
+Error: (404)
+Reason: Not Found
+HTTP response headers: HTTPHeaderDict({'Content-Length': '15', 'content-type': 'text/plain', 'date': 'Thu, 21 Dec 2023 14:00:50 GMT', 'server': 'envoy', 'Via': '1.1 google', 'Alt-Svc': 'h3=":443"; ma=2592000,h3-29=":443"; ma=2592000', 'Connection': 'close'})
+HTTP response body: Index not found
+
+Error: (404)
+Reason: Not Found
+HTTP response headers: HTTPHeaderDict({'Content-Length': '15', 'content-type': 'text/plain', 'date': 'Thu, 21 Dec 2023 14:03:03 GMT', 'server': 'envoy', 'Via': '1.1 google', 'Alt-Svc': 'h3=":443"; ma=2592000,h3-29=":443"; ma=2592000', 'Connection': 'close'})
+HTTP response body: Index not found
+
+Error: (404)
+Reason: Not Found
+HTTP response headers: HTTPHeaderDict({'Content-Length': '15', 'content-type': 'text/plain', 'date': 'Thu, 21 Dec 2023 14:05:52 GMT', 'server': 'envoy', 'Via': '1.1 google', 'Alt-Svc': 'h3=":443"; ma=2592000,h3-29=":443"; ma=2592000', 'Connection': 'close'})
+HTTP response body: Index not found
+
+Error: (400)
+Reason: Bad Request
+HTTP response headers: HTTPHeaderDict({'content-type': 'application/json', 'Content-Length': '118', 'x-pinecone-request-latency-ms': '34795', 'date': 'Thu, 21 Dec 2023 14:11:38 GMT', 'x-envoy-upstream-service-time': '0', 'server': 'envoy', 'Via': '1.1 google', 'Alt-Svc': 'h3=":443"; ma=2592000,h3-29=":443"; ma=2592000'})
+HTTP response body: {"code":11,"message":"Error, message length too large: found 5912973 bytes, the limit is: 4194304 bytes","details":[]}
+

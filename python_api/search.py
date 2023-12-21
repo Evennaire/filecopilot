@@ -148,4 +148,5 @@ def get_strategy(query, schema, reasoning=False):
 #     return prompt
 
 if __name__ == "__main__":
-    print(get_answer("单号是1858-2的吸尘器定了多少箱，谁发的货？"))
+    # print(get_answer("单号是1858-2的吸尘器定了多少箱，谁发的货？"))
+    print(get_answer("吸尘器有哪些"))

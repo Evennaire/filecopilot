@@ -95,10 +95,18 @@ def process_all_sheets(input_path):
     wb = openpyxl.load_workbook(input_path, data_only=True)  # 防止读取公式而不是数值
     all_sheets_data = []
     head_tail_json = {}
-
+    
     for sheet_name in wb.sheetnames:
         try:
             ws = wb[sheet_name]
+
+            # 判断是否是隐藏工作表
+            if ws.sheet_state == 'hidden':
+                print("skip hidden sheet: " + sheet_name)
+                continue
+
+            print("reading sheet: " + sheet_name)
+
             sheet_data = []
 
             for row in ws.iter_rows():
@@ -129,11 +137,14 @@ def process_all_sheets(input_path):
             head_tail_json = gpt4_api(f"对该文段进行关系提取，结果以json形式输出（json最外是大括号）。不得省略任何信息，不需写出序号。第{str(first_number)}行数据存在一个字典列表里。如果某条数据存在缺失信息（比如某人的住址缺失），该键值对的值用null表示", [construct_user(df_head_tail)])
             head_tail_json = json.loads(extract_bracket_content(head_tail_json))
 
+            print("head_tail_json before transformed: " + str(head_tail_json))
             key_names = df.iloc[first_number - 1].values
+            print(key_names)
             new_members = []
             for i in range(first_number+1, min(last_number+1, len(df))):
                 row_values = df.iloc[i].values
                 new_member = dict(zip(key_names, row_values))
+                print(new_member)
                 new_members.append(new_member)
             # 初始最大深度信息
             max_depth_info = {'depth': -1, 'list': None}
@@ -142,7 +153,9 @@ def process_all_sheets(input_path):
             # 如果找到了最深层的列表，则合并
             if max_depth_info['list'] is not None:
                 max_depth_info['list'].extend(new_members)
-
+            print(max_depth_info)
+            
+            print("head_tail_json " + str(head_tail_json))
             transformed_json = json_transform(head_tail_json, input_path, sheet_name)
             all_sheets_data = all_sheets_data + transformed_json
 
@@ -154,27 +167,6 @@ def process_all_sheets(input_path):
     #     json.dump(all_sheets_data, file, ensure_ascii=False, indent=4)
     return all_sheets_data
 
-def read_all_sheets_without_gpt(input_path):
-    wb = openpyxl.load_workbook(input_path, data_only=True)  # 防止读取公式而不是数值
-
-    for sheet_name in wb.sheetnames:
-        ws = wb[sheet_name]
-        sheet_data = []
-
-        for row in ws.iter_rows():
-            row_data = []
-            for cell in row:
-                cell_value = cell.value
-                if isinstance(cell_value, (int, float)):  # Check if cell value is a number
-                    cell_value = excel_date_to_formatted_string(cell_value)
-                    if cell_value == 'num':
-                        cell_value = cell.value
-                row_data.append(cell_value)
-            sheet_data.append(row_data)
-
-        # 清洗数据并创建 DataFrame
-        df = clean_and_create_dataframe(sheet_data)
-    return df
 
 '''
 if __name__ == "__main__":

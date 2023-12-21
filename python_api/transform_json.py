@@ -148,6 +148,13 @@ def convert_values_int_float(data):
     while queue:
         parent, key, current = queue.pop()
         if isinstance(current, dict):
+            null_cnt = 0
+            for k, v in current.items():
+                if k == None:
+                    print(k, v)
+                    k = "null-" + str(null_cnt)
+                    null_cnt += 1
+
             for k, v in current.items():
                 if isinstance(v, (dict, list)):
                     queue.append((current, k, v))
