@@ -291,6 +291,11 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick):
             if row == header_row:
                 continue
             row_data = df.iloc[row-1, start_col-1:end_col].tolist()
+
+            # 过滤所有行都是空的情况
+            if all(item is None for item in row_data):
+                continue
+
             data_dict = dict(zip(header, row_data))
             print(data_dict)
             
@@ -355,8 +360,8 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick):
 
 if __name__ == "__main__":
     # file_path = "./files/发货联系单.xlsx"
-    # file_path = "./files/被投企业财务信息搜集表.xlsx"
-    file_path = "./files/LS.xlsx"
+    file_path = "./files/被投企业财务信息搜集表.xlsx"
+    # file_path = "./files/LS.xlsx"
 
     if(os.path.splitext(file_path)[1] == '.xls'):
         convert_xls_to_xlsx(file_path)
