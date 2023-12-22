@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 Error: Failed to connect; did you specify the correct index name?
 Error: Failed to connect; did you specify the correct index name?
 Error: Failed to connect; did you specify the correct index name?
@@ -264,3 +265,5 @@ Reason: Bad Request
 HTTP response headers: HTTPHeaderDict({'content-type': 'application/json', 'Content-Length': '118', 'x-pinecone-request-latency-ms': '34795', 'date': 'Thu, 21 Dec 2023 14:11:38 GMT', 'x-envoy-upstream-service-time': '0', 'server': 'envoy', 'Via': '1.1 google', 'Alt-Svc': 'h3=":443"; ma=2592000,h3-29=":443"; ma=2592000'})
 HTTP response body: {"code":11,"message":"Error, message length too large: found 5912973 bytes, the limit is: 4194304 bytes","details":[]}
 
+=======
+>>>>>>> csx

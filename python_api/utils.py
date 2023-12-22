@@ -15,7 +15,7 @@ pinecone_api_key = "REMOVED_SECRET" # 英诺yyw
 pinecone_index_name = "filecopilot"
 
 # By csx:
-# neo4j_uri = "neo4j+s://d27b9031.databases.neo4j.io:7687"
+# neo4j_uri = "bolt://localhost:7687"
 # neo4j_auth = ("neo4j", "REMOVED_SECRET")
 # 英诺yyw:
 neo4j_uri = "neo4j+ssc://c3fd6c18.databases.neo4j.io"
