@@ -5,14 +5,10 @@ import time
 from database import store_to_db, load_from_db, clear_db
 from embedding import process_embedding
 from readExcel import process_all_sheets
-from json_to_triple import convert_json_file_to_triples
 from graph_database import create_graph
 from readWord import *
 from query import *
 from readPDF import *
-
-from search import get_answer
-
 from form_fill import process_excel
 
 app = Flask(__name__)

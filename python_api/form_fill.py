@@ -1,6 +1,4 @@
 from readExcel import *
-from search import *
-import shutil
 import time
 
 # input: file path
