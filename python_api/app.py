@@ -192,11 +192,16 @@ def create_embedding():
     json_contents = json.loads(contents)
     # file_name, file_path = json_contents[0]["file"]["name"], json_contents[0]["file"]["path"]
 
-    #create_graph(json_contents)
+    t0 = time.time()
+    create_graph(json_contents)
     embeddings = process_embedding(json_contents, 1)
     print(f"len of embeddings: {len(embeddings)}")
+    t1 = time.time()
+    print(f"time of create embedding: {t1 - t0}")
     embedding_cnt = store_to_db(embeddings)
     print("Processed Embedding Count: ", embedding_cnt)
+    t2 = time.time()
+    print(f"time of store to db: {t2 - t1}")
     response['payload'] = {
         "count": embedding_cnt
     }

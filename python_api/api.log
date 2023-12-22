@@ -1,269 +1,977 @@
-<<<<<<< HEAD
-Error: Failed to connect; did you specify the correct index name?
-Error: Failed to connect; did you specify the correct index name?
-Error: Failed to connect; did you specify the correct index name?
-Error: The server had an error processing your request. Sorry about that! You can retry your request, or contact us through our help center at help.openai.com if you keep seeing this error. (Please include the request ID ac9acd2fa04fe81af9a94edf070324c1 in your email.) {
-  "error": {
-    "message": "The server had an error processing your request. Sorry about that! You can retry your request, or contact us through our help center at help.openai.com if you keep seeing this error. (Please include the request ID ac9acd2fa04fe81af9a94edf070324c1 in your email.)",
-    "type": "server_error",
-    "param": null,
-    "code": null
-  }
-}
- 500 {'error': {'message': 'The server had an error processing your request. Sorry about that! You can retry your request, or contact us through our help center at help.openai.com if you keep seeing this error. (Please include the request ID ac9acd2fa04fe81af9a94edf070324c1 in your email.)', 'type': 'server_error', 'param': None, 'code': None}} {'Date': 'Thu, 09 Nov 2023 10:37:13 GMT', 'Content-Type': 'application/json', 'Content-Length': '366', 'Connection': 'keep-alive', 'access-control-allow-origin': '*', 'openai-organization': 'pcg-m0at1e', 'openai-processing-ms': '42', 'openai-version': '2020-10-01', 'strict-transport-security': 'max-age=15724800; includeSubDomains', 'x-ratelimit-limit-requests': '10000', 'x-ratelimit-limit-tokens': '10000000', 'x-ratelimit-remaining-requests': '9999', 'x-ratelimit-remaining-tokens': '9999784', 'x-ratelimit-reset-requests': '6ms', 'x-ratelimit-reset-tokens': '1ms', 'x-request-id': 'ac9acd2fa04fe81af9a94edf070324c1', 'CF-Cache-Status': 'DYNAMIC', 'Set-Cookie': '__cf_bm=_mLA9qmadr05d6LmARsle9Y1Y4oWgUsUGBpMs7b0wGY-1699526233-0-AajIBjSXsswNX9LoLYhFXuek5BLi6fJYALLaPyNL88vJpFAaojYyIsRGxW8E6kWcRYZ05PIeEcebLMmgcMJqirs=; path=/; expires=Thu, 09-Nov-23 11:07:13 GMT; domain=.api.openai.com; HttpOnly; Secure; SameSite=None', 'Server': 'cloudflare', 'CF-RAY': '82356b4ffa752f70-LAX', 'alt-svc': 'h3=":443"; ma=86400'}
-Error: The server is overloaded or not ready yet.
-Error: The server is overloaded or not ready yet.
-Error: '$.input' is invalid. Please check the API reference: https://platform.openai.com/docs/api-reference.
-Error: (400)
-Reason: Bad Request
-HTTP response headers: HTTPHeaderDict({'content-type': 'application/json', 'Content-Length': '104', 'date': 'Fri, 24 Nov 2023 05:52:07 GMT', 'x-envoy-upstream-service-time': '26', 'server': 'envoy', 'Via': '1.1 google', 'Alt-Svc': 'h3=":443"; ma=2592000,h3-29=":443"; ma=2592000'})
-HTTP response body: {"code":3,"message":"Vector dimension 1536 does not match the dimension of the index 1533","details":[]}
-
-Error: (400)
-Reason: Bad Request
-HTTP response headers: HTTPHeaderDict({'content-type': 'application/json', 'Content-Length': '104', 'date': 'Fri, 24 Nov 2023 05:52:12 GMT', 'x-envoy-upstream-service-time': '28', 'server': 'envoy', 'Via': '1.1 google', 'Alt-Svc': 'h3=":443"; ma=2592000,h3-29=":443"; ma=2592000'})
-HTTP response body: {"code":3,"message":"Vector dimension 1536 does not match the dimension of the index 1533","details":[]}
-
-Error: (400)
-Reason: Bad Request
-HTTP response headers: HTTPHeaderDict({'content-type': 'application/json', 'Content-Length': '104', 'date': 'Fri, 24 Nov 2023 05:52:41 GMT', 'x-envoy-upstream-service-time': '24', 'server': 'envoy', 'Via': '1.1 google', 'Alt-Svc': 'h3=":443"; ma=2592000,h3-29=":443"; ma=2592000'})
-HTTP response body: {"code":3,"message":"Vector dimension 1536 does not match the dimension of the index 1533","details":[]}
-
-Error: (400)
-Reason: Bad Request
-HTTP response headers: HTTPHeaderDict({'content-type': 'application/json', 'Content-Length': '104', 'date': 'Fri, 24 Nov 2023 05:52:50 GMT', 'x-envoy-upstream-service-time': '32', 'server': 'envoy', 'Via': '1.1 google', 'Alt-Svc': 'h3=":443"; ma=2592000,h3-29=":443"; ma=2592000'})
-HTTP response body: {"code":3,"message":"Vector dimension 1536 does not match the dimension of the index 1533","details":[]}
-
-Error: '$.input' is invalid. Please check the API reference: https://platform.openai.com/docs/api-reference.
-Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '中文品名根据海关监管方式不同来区分': expected
-  "!="
-  "%"
-  "*"
-  "+"
-  ","
-  "-"
-  "/"
-  "::"
-  "<"
-  "<="
-  "<>"
-  "="
-  "=~"
-  ">"
-  ">="
-  "AND"
-  "CALL"
-  "CONTAINS"
-  "CREATE"
-  "DELETE"
-  "DETACH"
-  "ENDS"
-  "FOREACH"
-  "IN"
-  "IS"
-  "LOAD"
-  "MATCH"
-  "MERGE"
-  "NODETACH"
-  "OPTIONAL"
-  "OR"
-  "REMOVE"
-  "RETURN"
-  "SET"
-  "STARTS"
-  "UNION"
-  "UNWIND"
-  "USE"
-  "WITH"
-  "XOR"
-  "^"
-  <EOF> (line 1, column 54 (offset: 53))
-"MATCH (p:表格名称 {name: '\发货联系单xlsx'}) SET p.Notes = '['中文品名根据海关监管方式不同来区分，英文品名根据客户（邮件）要求来', '生产单号、PO、型号、数量、箱数、体积数据来源于K3,毛重按实际称重。', '发票号根据报关可以自己从生产单号中选择', '柜型、提单号来源于货代邮件放舱信息', '港口来源于客户的SRM系统']'"
-                                                      ^}
-Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '11': expected
-  "!="
-  "%"
-  "*"
-  "+"
-  ","
-  "-"
-  "/"
-  "::"
-  "<"
-  "<="
-  "<>"
-  "="
-  "=~"
-  ">"
-  ">="
-  "AND"
-  "CALL"
-  "CONTAINS"
-  "CREATE"
-  "DELETE"
-  "DETACH"
-  "ENDS"
-  "FOREACH"
-  "IN"
-  "IS"
-  "LOAD"
-  "MATCH"
-  "MERGE"
-  "NODETACH"
-  "OPTIONAL"
-  "OR"
-  "REMOVE"
-  "RETURN"
-  "SET"
-  "STARTS"
-  "UNION"
-  "UNWIND"
-  "USE"
-  "WITH"
-  "XOR"
-  "^"
-  <EOF> (line 1, column 52 (offset: 51))
-"MATCH (p:表格名称 {name: '\发货联系单xlsx'}) SET p.ETD = '['11-7', '2023-11-05 00:00:00', {'PO#': None, '体积(CBM)': 69.219, '净重': 8839.6, '品名': None, '备件彩盒': None, '数量（台）': None, '生产单号': None, '箱数（CTNS)': 1148, '规格型号': None, '重量(KGS)': 9987.6}]'"
-                                                    ^}
-Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '.7Point': expected ":" (line 1, column 42 (offset: 41))
-"MATCH (p:表格名称 {name: '\发货联系单xlsx'}) SET p.7Point = 'None'"
-                                          ^}
-Error: (400)
-Reason: Bad Request
-HTTP response headers: HTTPHeaderDict({'content-type': 'application/json', 'Content-Length': '149', 'x-pinecone-request-latency-ms': '4337', 'date': 'Fri, 08 Dec 2023 05:28:06 GMT', 'x-envoy-upstream-service-time': '34', 'server': 'envoy', 'Via': '1.1 google', 'Alt-Svc': 'h3=":443"; ma=2592000,h3-29=":443"; ma=2592000'})
-HTTP response body: {"code":3,"message":"Metadata value must be a string, number, boolean or list of strings, got '[\"11-7\",\"2023-11...' for field 'ETD'","details":[]}
-
-Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '中文品名根据海关监管方式不同来区分': expected
-  "!="
-  "%"
-  "*"
-  "+"
-  ","
-  "-"
-  "/"
-  "::"
-  "<"
-  "<="
-  "<>"
-  "="
-  "=~"
-  ">"
-  ">="
-  "AND"
-  "CALL"
-  "CONTAINS"
-  "CREATE"
-  "DELETE"
-  "DETACH"
-  "ENDS"
-  "FOREACH"
-  "IN"
-  "IS"
-  "LOAD"
-  "MATCH"
-  "MERGE"
-  "NODETACH"
-  "OPTIONAL"
-  "OR"
-  "REMOVE"
-  "RETURN"
-  "SET"
-  "STARTS"
-  "UNION"
-  "UNWIND"
-  "USE"
-  "WITH"
-  "XOR"
-  "^"
-  <EOF> (line 1, column 51 (offset: 50))
-"MATCH (p:表格名称 {name: '\发货联系单xlsx'}) SET p.备注 = '['中文品名根据海关监管方式不同来区分，英文品名根据客户（邮件）要求来', '生产单号、PO、型号、数量、箱数、体积数据来源于K3,毛重按实际称重。', '发票号根据报关可以自己从生产单号中选择', '柜型、提单号来源于货代邮件放舱信息', '港口来源于客户的SRM系统']'"
-                                                   ^}
-Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '.7Point': expected ":" (line 1, column 42 (offset: 41))
-"MATCH (p:表格名称 {name: '\发货联系单xlsx'}) SET p.7Point = 'None'"
-                                          ^}
-Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '、': expected "." or "=" (line 1, column 47 (offset: 46))
-"MATCH (p:表格名称 {name: '\发货联系单xlsx'}) SET p.生产单号、PO、型号、数量、箱数、体积 = '数据来源于K3毛重按实际称重'"
-                                               ^}
-Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '、': expected "." or "=" (line 1, column 45 (offset: 44))
-"MATCH (p:表格名称 {name: '\发货联系单xlsx'}) SET p.柜型、提单号 = '来源于货代邮件放舱信息'"
-                                             ^}
-Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '.7Point': expected ":" (line 1, column 42 (offset: 41))
-"MATCH (p:表格名称 {name: '\发货联系单xlsx'}) SET p.7Point = 'True'"
-                                          ^}
-Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '本年累计': expected
-  "!="
-  "%"
-  "*"
-  "+"
-  ","
-  "-"
-  "/"
-  "::"
-  "<"
-  "<="
-  "<>"
-  "="
-  "=~"
-  ">"
-  ">="
-  "AND"
-  "CALL"
-  "CONTAINS"
-  "CREATE"
-  "DELETE"
-  "DETACH"
-  "ENDS"
-  "FOREACH"
-  "IN"
-  "IS"
-  "LOAD"
-  "MATCH"
-  "MERGE"
-  "NODETACH"
-  "OPTIONAL"
-  "OR"
-  "REMOVE"
-  "RETURN"
-  "SET"
-  "STARTS"
-  "UNION"
-  "UNWIND"
-  "USE"
-  "WITH"
-  "XOR"
-  "^"
-  <EOF> (line 1, column 46 (offset: 45))
-"MATCH (p:表格名称 {name: 'LS'}) SET p.内容明细 = '[{'本年累计': 94643, '本期金额': 24752, '项目': '一、营业收入'}, {'                项    目': '    减：营业成本                        ', '本年累计': 59172, '本期金额': 0}, {'                项    目': '        税金及附加             ', '本年累计': 14, '本期金额': 0}, {'                项    目': '        销售费用', '本年累计': 61898, '本期金额': 1964}, {'                项    目': '        管理费用', '本年累计': 1536670, '本期金额': 244994}, {'                项    目': '        研发费用', '本年累计': 1638498, '本期金额': 295011}, {'                项    目': '        财务费用', '本年累计': 7697, '本期金额': 3652}, {'                项    目': '          其中：利息费用', '本年累计': 6983, '本期金额': 3491}, {'                项    目': '                利息收入', '本年累计': -322, '本期金额': 0}, {'                项    目': '    加：其他收益', '本年累计': 564260, '本期金额': 0}, {'                项    目': '        投资收益（损失以“－”号填列）    ', '本年累计': 39545, '本期金额': 0}, {'                项    目': '          其中：对联营企业和合营企业的投资收益', '本年累计': None, '本期金额': None}, {'                项    目': '        公允价值变动收益（损失以“-”号填列）', '本年累计': 0, '本期金额': 0}, {'                项    目': '        资产减值损失（损失以“-”号填列）', '本年累计': 0, '本期金额': 0}, {'                项    目': '        资产处置收益（损失以“-”号填列）', '本年累计': 0, '本期金额': 0}, {'                项    目': '二、营业利润（亏损以“－”号填列）    ', '本年累计': -2605503, '本期金额': -520871}, {'                项    目': '    加：营业外收入', '本年累计': 256773, '本期金额': 0}, {'                项    目': '    减：营业外支出                        ', '本年累计': 0, '本期金额': 0}, {'                项    目': '三、利润总额（亏损总额以“－”号填列）    ', '本年累计': -2348730, '本期金额': -520871}, {'                项    目': '    减：所得税费用                            ', '本年累计': 0, '本期金额': 0}, {'                项    目': '四、净利润（净亏损以“－”号填列）        ', '本年累计': -2348730, '本期金额': -520871}, {'                项    目': '   （一）持续经营净利润（净亏损以“-”号填列）', '本年累计': None, '本期金额': None}, {'                项    目': '   （二）终止经营净利润（净亏损以“-”号填列）', '本年累计': -2348730, '本期金额': -520871}, {'                项    目': '五、其他综合收益的税后净额', '本年累计': None, '本期金额': None}, {'                项    目': '   （一）不能重分类进损益的其他综合收益', '本年累计': None, '本期金额': None}, {'                项    目': '       1．重新计量设定受益计划变动额', '本年累计': None, '本期金额': None}, {'                项    目': '       2．权益法下不能转损益的其他综合收益', '本年累计': None, '本期金额': None}, {'                项    目': '   （二）将重分类进损益的其他综合收益', '本年累计': None, '本期金额': None}, {'                项    目': '       1．权益法下可转损益的其他综合收益', '本年累计': None, '本期金额': None}, {'                项    目': '       2．可供出售金融资产公允价值变动损益', '本年累计': None, '本期金额': None}, {'                项    目': '       3．持有至到期投资重分类为可供出售金融资产损益', '本年累计': None, '本期金额': None}, {'                项    目': '       4．现金流量套期损益的有效部分', '本年累计': None, '本期金额': None}, {'                项    目': '       5．外币财务报表折算差额', '本年累计': None, '本期金额': None}, {'                项    目': '六、综合收益总额', '本年累计': -2348730, '本期金额': -520871}]'"
-                                              ^}
-Error: (404)
-Reason: Not Found
-HTTP response headers: HTTPHeaderDict({'Content-Length': '15', 'content-type': 'text/plain', 'date': 'Thu, 21 Dec 2023 07:21:30 GMT', 'server': 'envoy', 'Via': '1.1 google', 'Alt-Svc': 'h3=":443"; ma=2592000,h3-29=":443"; ma=2592000', 'Connection': 'close'})
-HTTP response body: Index not found
-
-Error: (404)
-Reason: Not Found
-HTTP response headers: HTTPHeaderDict({'Content-Length': '15', 'content-type': 'text/plain', 'date': 'Thu, 21 Dec 2023 13:57:26 GMT', 'server': 'envoy', 'Via': '1.1 google', 'Alt-Svc': 'h3=":443"; ma=2592000,h3-29=":443"; ma=2592000', 'Connection': 'close'})
-HTTP response body: Index not found
-
-Error: (404)
-Reason: Not Found
-HTTP response headers: HTTPHeaderDict({'Content-Length': '15', 'content-type': 'text/plain', 'date': 'Thu, 21 Dec 2023 14:00:50 GMT', 'server': 'envoy', 'Via': '1.1 google', 'Alt-Svc': 'h3=":443"; ma=2592000,h3-29=":443"; ma=2592000', 'Connection': 'close'})
-HTTP response body: Index not found
-
-Error: (404)
-Reason: Not Found
-HTTP response headers: HTTPHeaderDict({'Content-Length': '15', 'content-type': 'text/plain', 'date': 'Thu, 21 Dec 2023 14:03:03 GMT', 'server': 'envoy', 'Via': '1.1 google', 'Alt-Svc': 'h3=":443"; ma=2592000,h3-29=":443"; ma=2592000', 'Connection': 'close'})
-HTTP response body: Index not found
-
-Error: (404)
-Reason: Not Found
-HTTP response headers: HTTPHeaderDict({'Content-Length': '15', 'content-type': 'text/plain', 'date': 'Thu, 21 Dec 2023 14:05:52 GMT', 'server': 'envoy', 'Via': '1.1 google', 'Alt-Svc': 'h3=":443"; ma=2592000,h3-29=":443"; ma=2592000', 'Connection': 'close'})
-HTTP response body: Index not found
-
-Error: (400)
-Reason: Bad Request
-HTTP response headers: HTTPHeaderDict({'content-type': 'application/json', 'Content-Length': '118', 'x-pinecone-request-latency-ms': '34795', 'date': 'Thu, 21 Dec 2023 14:11:38 GMT', 'x-envoy-upstream-service-time': '0', 'server': 'envoy', 'Via': '1.1 google', 'Alt-Svc': 'h3=":443"; ma=2592000,h3-29=":443"; ma=2592000'})
-HTTP response body: {"code":11,"message":"Error, message length too large: found 5912973 bytes, the limit is: 4194304 bytes","details":[]}
-
-=======
->>>>>>> csx
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 17 (offset: 16))
+"MERGE (:负债和所有者权益(或股东权益) {name: '流动负债：'})"
+                 ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 17 (offset: 16))
+"MERGE (:负债和所有者权益(或股东权益) {name: '短期借款'})"
+                 ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 17 (offset: 16))
+"MERGE (:负债和所有者权益(或股东权益) {name: '以公允价值计量且其变动计入_x000D_ 当期损益的金融负债'})"
+                 ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 17 (offset: 16))
+"MERGE (:负债和所有者权益(或股东权益) {name: '衍生金融负债'})"
+                 ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 17 (offset: 16))
+"MERGE (:负债和所有者权益(或股东权益) {name: '应付票据'})"
+                 ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Variable `流动负债：` not defined (line 1, column 34 (offset: 33))
+"MERGE (:`负债和所有者权益(或股东权益)` {name: `流动负债：`})"
+                                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Variable `短期借款` not defined (line 1, column 34 (offset: 33))
+"MERGE (:`负债和所有者权益(或股东权益)` {name: `短期借款`})"
+                                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Variable `以公允价值计量且其变动计入_x000D_ 当期损益的金融负债` not defined (line 1, column 34 (offset: 33))
+"MERGE (:`负债和所有者权益(或股东权益)` {name: `以公允价值计量且其变动计入_x000D_ 当期损益的金融负债`})"
+                                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Variable `衍生金融负债` not defined (line 1, column 34 (offset: 33))
+"MERGE (:`负债和所有者权益(或股东权益)` {name: `衍生金融负债`})"
+                                  ^}
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '流动负债：'}) SET p.`期末余额` = 'None'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '流动负债：'}) SET p.`上年年末余额` = 'None'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '短期借款'}) SET p.`期末余额` = '2460760'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '短期借款'}) SET p.`上年年末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '以公允价值计量且其变动计入_x000D_ 当期损益的金融负债'}) SET p.`期末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '以公允价值计量且其变动计入_x000D_ 当期损益的金融负债'}) SET p.`上年年末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '衍生金融负债'}) SET p.`期末余额` = 'None'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '衍生金融负债'}) SET p.`上年年末余额` = 'None'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '应付票据'}) SET p.`期末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '应付票据'}) SET p.`上年年末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '应付账款'}) SET p.`期末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '应付账款'}) SET p.`上年年末余额` = '7736'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '预收款项'}) SET p.`期末余额` = '200000'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '预收款项'}) SET p.`上年年末余额` = '27627.96'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '应付职工薪酬'}) SET p.`期末余额` = '268441.77'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '应付职工薪酬'}) SET p.`上年年末余额` = '273568.44'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '应交税费'}) SET p.`期末余额` = '247.53'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '应交税费'}) SET p.`上年年末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '其他应付款'}) SET p.`期末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '其他应付款'}) SET p.`上年年末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '持有待售负债'}) SET p.`期末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '持有待售负债'}) SET p.`上年年末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '一年内到期的非流动负债'}) SET p.`期末余额` = 'None'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '一年内到期的非流动负债'}) SET p.`上年年末余额` = 'None'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '其他流动负债'}) SET p.`期末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '其他流动负债'}) SET p.`上年年末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '流动负债合计'}) SET p.`期末余额` = '2929449.3'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '流动负债合计'}) SET p.`上年年末余额` = '308932.4'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '非流动负债：'}) SET p.`期末余额` = 'None'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '非流动负债：'}) SET p.`上年年末余额` = 'None'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '长期借款'}) SET p.`期末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '长期借款'}) SET p.`上年年末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '应付债券'}) SET p.`期末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '应付债券'}) SET p.`上年年末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '其中：优先股'}) SET p.`期末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '其中：优先股'}) SET p.`上年年末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '永续债'}) SET p.`期末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '永续债'}) SET p.`上年年末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '长期应付款'}) SET p.`期末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '长期应付款'}) SET p.`上年年末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '预计负债'}) SET p.`期末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '预计负债'}) SET p.`上年年末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '递延收益'}) SET p.`期末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '递延收益'}) SET p.`上年年末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '递延所得税负债'}) SET p.`期末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '递延所得税负债'}) SET p.`上年年末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '其他非流动负债'}) SET p.`期末余额` = 'None'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '其他非流动负债'}) SET p.`上年年末余额` = 'None'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '非流动负债合计'}) SET p.`期末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '非流动负债合计'}) SET p.`上年年末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '负债合计'}) SET p.`期末余额` = '2929449.3'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '负债合计'}) SET p.`上年年末余额` = '308932.4'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '所有者权益（或股东权益）：'}) SET p.`期末余额` = 'None'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '所有者权益（或股东权益）：'}) SET p.`上年年末余额` = 'None'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '实收资本（或股本）'}) SET p.`期末余额` = '262473'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '实收资本（或股本）'}) SET p.`上年年末余额` = '262473'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '其他权益工具'}) SET p.`期末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '其他权益工具'}) SET p.`上年年末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '其中：优先股'}) SET p.`期末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '其中：优先股'}) SET p.`上年年末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '永续债'}) SET p.`期末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '永续债'}) SET p.`上年年末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '资本公积'}) SET p.`期末余额` = '12237527'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '资本公积'}) SET p.`上年年末余额` = '12237527'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '减：库存股'}) SET p.`期末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '减：库存股'}) SET p.`上年年末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '其他综合收益'}) SET p.`期末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '其他综合收益'}) SET p.`上年年末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '专项储备'}) SET p.`期末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '专项储备'}) SET p.`上年年末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '盈余公积'}) SET p.`期末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '盈余公积'}) SET p.`上年年末余额` = '0'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '未分配利润'}) SET p.`期末余额` = '-10584351.89'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '未分配利润'}) SET p.`上年年末余额` = '-8235621.83'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '所有者权益(或股东权益)合计'}) SET p.`期末余额` = '1915648.11'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '所有者权益(或股东权益)合计'}) SET p.`上年年末余额` = '4264378.17'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '负债和所有者权益(或股东权益)总计'}) SET p.`期末余额` = '4845097.41'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 18 (offset: 17))
+"MATCH (p:负债和所有者权益(或股东权益) {name: '负债和所有者权益(或股东权益)总计'}) SET p.`上年年末余额` = '4573310.57'"
+                  ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '流动资产：'}) SET p.`期末余额` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '流动资产：'}) SET p.`上年年末余额` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '货币资金'}) SET p.`期末余额` = '1775770.69'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '货币资金'}) SET p.`上年年末余额` = '455724.23'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '以公允价值计量且其变动计入当期损益的金融资产'}) SET p.`期末余额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '以公允价值计量且其变动计入当期损益的金融资产'}) SET p.`上年年末余额` = '1502126.42'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '衍生金融资产'}) SET p.`期末余额` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '衍生金融资产'}) SET p.`上年年末余额` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '应收票据'}) SET p.`期末余额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '应收票据'}) SET p.`上年年末余额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '应收账款'}) SET p.`期末余额` = '445000'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '应收账款'}) SET p.`上年年末余额` = '445000'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '预付款项'}) SET p.`期末余额` = '518489.13'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '预付款项'}) SET p.`上年年末余额` = '574436.83'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '其他应收款'}) SET p.`期末余额` = '246712.72'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '其他应收款'}) SET p.`上年年末余额` = '154916.37'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '存货'}) SET p.`期末余额` = '405398.77'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '存货'}) SET p.`上年年末余额` = '10208.2'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '持有待售资产'}) SET p.`期末余额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '持有待售资产'}) SET p.`上年年末余额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '一年内到期的非流动资产'}) SET p.`期末余额` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '一年内到期的非流动资产'}) SET p.`上年年末余额` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '其他流动资产'}) SET p.`期末余额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '其他流动资产'}) SET p.`上年年末余额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '流动资产合计'}) SET p.`期末余额` = '3391371.31'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '流动资产合计'}) SET p.`上年年末余额` = '3142412.05'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '非流动资产：'}) SET p.`期末余额` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '非流动资产：'}) SET p.`上年年末余额` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '可供出售金融资产'}) SET p.`期末余额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '可供出售金融资产'}) SET p.`上年年末余额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '持有至到期投资'}) SET p.`期末余额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '持有至到期投资'}) SET p.`上年年末余额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '长期应收款'}) SET p.`期末余额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '长期应收款'}) SET p.`上年年末余额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '长期股权投资'}) SET p.`期末余额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '长期股权投资'}) SET p.`上年年末余额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '投资性房地产'}) SET p.`期末余额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '投资性房地产'}) SET p.`上年年末余额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '固定资产'}) SET p.`期末余额` = '576809.43'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '固定资产'}) SET p.`上年年末余额` = '502688.2'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '在建工程'}) SET p.`期末余额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '在建工程'}) SET p.`上年年末余额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '生产性生物资产'}) SET p.`期末余额` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '生产性生物资产'}) SET p.`上年年末余额` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '油气资产'}) SET p.`期末余额` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '油气资产'}) SET p.`上年年末余额` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '无形资产'}) SET p.`期末余额` = '876916.67'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '无形资产'}) SET p.`上年年末余额` = '928210.32'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '开发支出'}) SET p.`期末余额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '开发支出'}) SET p.`上年年末余额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '商誉'}) SET p.`期末余额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '商誉'}) SET p.`上年年末余额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '长期待摊费用'}) SET p.`期末余额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '长期待摊费用'}) SET p.`上年年末余额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '递延所得税资产'}) SET p.`期末余额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '递延所得税资产'}) SET p.`上年年末余额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '其他非流动资产'}) SET p.`期末余额` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '其他非流动资产'}) SET p.`上年年末余额` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '非流动资产合计'}) SET p.`期末余额` = '1453726.1'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '非流动资产合计'}) SET p.`上年年末余额` = '1430898.52'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '资产总计'}) SET p.`期末余额` = '4845097.41'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:资 产 {name: '资产总计'}) SET p.`上年年末余额` = '4573310.57'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '一、营业收入'}) SET p.`本期金额` = '24752.47'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '一、营业收入'}) SET p.`本年累计` = '94643'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '减：营业成本'}) SET p.`本期金额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '减：营业成本'}) SET p.`本年累计` = '59172.48'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '税金及附加'}) SET p.`本期金额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '税金及附加'}) SET p.`本年累计` = '14.79'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '销售费用'}) SET p.`本期金额` = '1964.27'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '销售费用'}) SET p.`本年累计` = '61898.66'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '管理费用'}) SET p.`本期金额` = '244994.82'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '管理费用'}) SET p.`本年累计` = '1536670.41'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '研发费用'}) SET p.`本期金额` = '295011.94'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '研发费用'}) SET p.`本年累计` = '1638498.66'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '其中：利息费用'}) SET p.`本期金额` = '3491.67'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '其中：利息费用'}) SET p.`本年累计` = '6983.33'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '利息收入'}) SET p.`本期金额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '利息收入'}) SET p.`本年累计` = '-322.52'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '加：其他收益'}) SET p.`本期金额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '加：其他收益'}) SET p.`本年累计` = '564260.02'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '投资收益（损失以“－”号填列）'}) SET p.`本期金额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '投资收益（损失以“－”号填列）'}) SET p.`本年累计` = '39545.93'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '其中：对联营企业和合营企业的投资收益'}) SET p.`本期金额` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '其中：对联营企业和合营企业的投资收益'}) SET p.`本年累计` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '公允价值变动收益（损失以“-”号填列）'}) SET p.`本期金额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '公允价值变动收益（损失以“-”号填列）'}) SET p.`本年累计` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '资产减值损失（损失以“-”号填列）'}) SET p.`本期金额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '资产减值损失（损失以“-”号填列）'}) SET p.`本年累计` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '资产处置收益（损失以“-”号填列）'}) SET p.`本期金额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '资产处置收益（损失以“-”号填列）'}) SET p.`本年累计` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '二、营业利润（亏损以“－”号填列）'}) SET p.`本期金额` = '-520871.41'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '二、营业利润（亏损以“－”号填列）'}) SET p.`本年累计` = '-2605503.14'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '加：营业外收入'}) SET p.`本期金额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '加：营业外收入'}) SET p.`本年累计` = '256773.08'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '减：营业外支出'}) SET p.`本期金额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '减：营业外支出'}) SET p.`本年累计` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '三、利润总额（亏损总额以“－”号填列）'}) SET p.`本期金额` = '-520871.41'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '三、利润总额（亏损总额以“－”号填列）'}) SET p.`本年累计` = '-2348730.06'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '减：所得税费用'}) SET p.`本期金额` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '减：所得税费用'}) SET p.`本年累计` = '0'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '四、净利润（净亏损以“－”号填列）'}) SET p.`本期金额` = '-520871.41'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '四、净利润（净亏损以“－”号填列）'}) SET p.`本年累计` = '-2348730.06'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '（一）持续经营净利润（净亏损以“-”号填列）'}) SET p.`本期金额` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '（一）持续经营净利润（净亏损以“-”号填列）'}) SET p.`本年累计` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '（二）终止经营净利润（净亏损以“-”号填列）'}) SET p.`本期金额` = '-520871.41'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '（二）终止经营净利润（净亏损以“-”号填列）'}) SET p.`本年累计` = '-2348730.06'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '五、其他综合收益的税后净额'}) SET p.`本期金额` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '五、其他综合收益的税后净额'}) SET p.`本年累计` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '（一）不能重分类进损益的其他综合收益'}) SET p.`本期金额` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '（一）不能重分类进损益的其他综合收益'}) SET p.`本年累计` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '1．重新计量设定受益计划变动额'}) SET p.`本期金额` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '1．重新计量设定受益计划变动额'}) SET p.`本年累计` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '2．权益法下不能转损益的其他综合收益'}) SET p.`本期金额` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '2．权益法下不能转损益的其他综合收益'}) SET p.`本年累计` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '（二）将重分类进损益的其他综合收益'}) SET p.`本期金额` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '（二）将重分类进损益的其他综合收益'}) SET p.`本年累计` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '1．权益法下可转损益的其他综合收益'}) SET p.`本期金额` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '1．权益法下可转损益的其他综合收益'}) SET p.`本年累计` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '2．可供出售金融资产公允价值变动损益'}) SET p.`本期金额` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '2．可供出售金融资产公允价值变动损益'}) SET p.`本年累计` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '3．持有至到期投资重分类为可供出售金融资产损益'}) SET p.`本期金额` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '3．持有至到期投资重分类为可供出售金融资产损益'}) SET p.`本年累计` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '4．现金流量套期损益的有效部分'}) SET p.`本期金额` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '4．现金流量套期损益的有效部分'}) SET p.`本年累计` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '5．外币财务报表折算差额'}) SET p.`本期金额` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '5．外币财务报表折算差额'}) SET p.`本年累计` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '六、综合收益总额'}) SET p.`本期金额` = '-520871.41'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '六、综合收益总额'}) SET p.`本年累计` = '-2348730.06'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '七、每股收益：'}) SET p.`本期金额` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '七、每股收益：'}) SET p.`本年累计` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '（一）基本每股收益'}) SET p.`本期金额` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '（一）基本每股收益'}) SET p.`本年累计` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '（二）稀释每股收益'}) SET p.`本期金额` = 'None'"
+            ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '目': expected ")", "WHERE", "{" or a parameter (line 1, column 12 (offset: 11))
+"MATCH (p:项 目 {name: '（二）稀释每股收益'}) SET p.`本年累计` = 'None'"
+            ^}
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: Unable to retrieve routing information
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '流动负债：'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '短期借款'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '以公允价值计量且其变动计入_x000D_ 当期损益的金融负债'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '衍生金融负债'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '应付票据'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '应付账款'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '预收款项'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '应付职工薪酬'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '应交税费'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '其他应付款'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '持有待售负债'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '一年内到期的非流动负债'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '其他流动负债'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '流动负债合计'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '非流动负债：'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '长期借款'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '应付债券'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '其中：优先股'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '永续债'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '长期应付款'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '预计负债'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '递延收益'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '递延所得税负债'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '其他非流动负债'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '非流动负债合计'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '负债合计'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '所有者权益（或股东权益）：'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '实收资本（或股本）'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '其他权益工具'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '其中：优先股'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '永续债'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '资本公积'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '减：库存股'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '其他综合收益'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '专项储备'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '盈余公积'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '未分配利润'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '所有者权益(或股东权益)合计'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '(': expected ")", "WHERE", "{" or a parameter (line 1, column 55 (offset: 54))
+"MATCH (p:表格 {name: 'LS'}),                 (q:负债和所有者权益(或股东权益) {name: '负债和所有者权益(或股东权益)总计'})                 MERGE (p)-[:`负债和所有者权益(或股东权益)`]->(q)"
+                                                       ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 49 (offset: 48))
+"MATCH (p:表格 {name: 'LS'}),                 (q:资 产 {name: '流动资产：'})                 MERGE (p)-[:`资 产`]->(q)"
+                                                 ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 49 (offset: 48))
+"MATCH (p:表格 {name: 'LS'}),                 (q:资 产 {name: '货币资金'})                 MERGE (p)-[:`资 产`]->(q)"
+                                                 ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 49 (offset: 48))
+"MATCH (p:表格 {name: 'LS'}),                 (q:资 产 {name: '以公允价值计量且其变动计入当期损益的金融资产'})                 MERGE (p)-[:`资 产`]->(q)"
+                                                 ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 49 (offset: 48))
+"MATCH (p:表格 {name: 'LS'}),                 (q:资 产 {name: '衍生金融资产'})                 MERGE (p)-[:`资 产`]->(q)"
+                                                 ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 49 (offset: 48))
+"MATCH (p:表格 {name: 'LS'}),                 (q:资 产 {name: '应收票据'})                 MERGE (p)-[:`资 产`]->(q)"
+                                                 ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 49 (offset: 48))
+"MATCH (p:表格 {name: 'LS'}),                 (q:资 产 {name: '应收账款'})                 MERGE (p)-[:`资 产`]->(q)"
+                                                 ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 49 (offset: 48))
+"MATCH (p:表格 {name: 'LS'}),                 (q:资 产 {name: '预付款项'})                 MERGE (p)-[:`资 产`]->(q)"
+                                                 ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 49 (offset: 48))
+"MATCH (p:表格 {name: 'LS'}),                 (q:资 产 {name: '其他应收款'})                 MERGE (p)-[:`资 产`]->(q)"
+                                                 ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 49 (offset: 48))
+"MATCH (p:表格 {name: 'LS'}),                 (q:资 产 {name: '存货'})                 MERGE (p)-[:`资 产`]->(q)"
+                                                 ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 49 (offset: 48))
+"MATCH (p:表格 {name: 'LS'}),                 (q:资 产 {name: '持有待售资产'})                 MERGE (p)-[:`资 产`]->(q)"
+                                                 ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 49 (offset: 48))
+"MATCH (p:表格 {name: 'LS'}),                 (q:资 产 {name: '一年内到期的非流动资产'})                 MERGE (p)-[:`资 产`]->(q)"
+                                                 ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 49 (offset: 48))
+"MATCH (p:表格 {name: 'LS'}),                 (q:资 产 {name: '其他流动资产'})                 MERGE (p)-[:`资 产`]->(q)"
+                                                 ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 49 (offset: 48))
+"MATCH (p:表格 {name: 'LS'}),                 (q:资 产 {name: '流动资产合计'})                 MERGE (p)-[:`资 产`]->(q)"
+                                                 ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 49 (offset: 48))
+"MATCH (p:表格 {name: 'LS'}),                 (q:资 产 {name: '非流动资产：'})                 MERGE (p)-[:`资 产`]->(q)"
+                                                 ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 49 (offset: 48))
+"MATCH (p:表格 {name: 'LS'}),                 (q:资 产 {name: '可供出售金融资产'})                 MERGE (p)-[:`资 产`]->(q)"
+                                                 ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 49 (offset: 48))
+"MATCH (p:表格 {name: 'LS'}),                 (q:资 产 {name: '持有至到期投资'})                 MERGE (p)-[:`资 产`]->(q)"
+                                                 ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 49 (offset: 48))
+"MATCH (p:表格 {name: 'LS'}),                 (q:资 产 {name: '长期应收款'})                 MERGE (p)-[:`资 产`]->(q)"
+                                                 ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 49 (offset: 48))
+"MATCH (p:表格 {name: 'LS'}),                 (q:资 产 {name: '长期股权投资'})                 MERGE (p)-[:`资 产`]->(q)"
+                                                 ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '产': expected ")", "WHERE", "{" or a parameter (line 1, column 49 (offset: 48))
+"MATCH (p:表格 {name: 'LS'}),                 (q:资 产 {name: '投资性房地产'})                 MERGE (p)-[:`资 产`]->(q)"
+                                                 ^}

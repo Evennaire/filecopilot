@@ -55,7 +55,7 @@ def add_node(label, name):
         with GraphDatabase.driver(neo4j_uri, auth=neo4j_auth) as driver:
             driver.verify_connectivity()
             summary = driver.execute_query(
-                "MERGE (:{label} {{name: '{name}'}})".format(label=label, name=name),
+                "MERGE (:`{label}` {{name: '{name}'}})".format(label=label, name=name),
                 database_="neo4j"
             ).summary
             print("Succesfully created {nodes_created} nodes in {time} ms.".format(
@@ -64,7 +64,7 @@ def add_node(label, name):
             ))
 
     except Exception as e:
-        print("Failed to create node.")
+        print("Failed to create node. " + str(e))
         with open(LOG_FILE, 'a', encoding='utf-8') as f:
             print(f"Error: {e}", file=f)
 
@@ -75,7 +75,7 @@ def add_property(label, name, property, value):
         with GraphDatabase.driver(neo4j_uri, auth=neo4j_auth) as driver:
             driver.verify_connectivity()
             driver.execute_query(
-                "MATCH (p:{label} {{name: '{name}'}}) SET p.{property} = '{value}'".format(
+                "MATCH (p:`{label}` {{name: '{name}'}}) SET p.{property} = '{value}'".format(
                     label=label,
                     name=name,
                     property="`"+property+"`",
@@ -96,8 +96,8 @@ def add_relation(label_from, label_to, name_from, name_to, relation):
         with GraphDatabase.driver(neo4j_uri, auth=neo4j_auth) as driver:
             driver.verify_connectivity()
             driver.execute_query(
-                "MATCH (p:{label_from} {{name: '{name_from}'}}), \
-                (q:{label_to} {{name: '{name_to}'}}) \
+                "MATCH (p:`{label_from}` {{name: '{name_from}'}}), \
+                (q:`{label_to}` {{name: '{name_to}'}}) \
                 MERGE (p)-[:{relation}]->(q)".format(
                     label_from=label_from,
                     label_to=label_to,

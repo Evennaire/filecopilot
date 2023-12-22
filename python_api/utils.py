@@ -18,7 +18,7 @@ pinecone_index_name = "filecopilot"
 # neo4j_uri = "bolt://localhost:7687"
 # neo4j_auth = ("neo4j", "REMOVED_SECRET")
 # 英诺yyw:
-neo4j_uri = "neo4j+ssc://c3fd6c18.databases.neo4j.io"
+neo4j_uri = "neo4j+s://c3fd6c18.databases.neo4j.io:7687"
 neo4j_auth = ("neo4j", "REMOVED_SECRET")
 # Project:
 # neo4j_uri = "neo4j+ssc://558ee9c4.databases.neo4j.io"
@@ -36,7 +36,7 @@ def construct_user(text):
 def construct_assistant(text):
     return construct_text("assistant", text)
 
-def gpt4_api(system, history, temperature=0.2, top_p=0.2):
+def gpt4_api(system, history, temperature=0.2, top_p=0.1):
     """ 返回str，参数为str,List """
     # api_key = os.getenv('OPENAI_API_KEY')
     openai.api_key = global_api_key

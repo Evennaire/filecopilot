@@ -1,12 +1,14 @@
 from readExcel import *
 from search import *
 import shutil
+import time
 
 # input: file path
 # output: all sheets json
 def process_excel(input_path):
     wb = openpyxl.load_workbook(input_path, data_only=True)  # 防止读取公式而不是数值
     all_sheets_data = []
+    t0 = time.time()
 
     for sheet_name in wb.sheetnames:
         ws = wb[sheet_name]
@@ -15,6 +17,7 @@ def process_excel(input_path):
             print("skip hidden sheet: " + sheet_name)
             continue
         
+        t1 = time.time()
         # 1. 读取数据
         df = read_sheet(ws)
 
@@ -22,22 +25,29 @@ def process_excel(input_path):
         df.index = df.index+1
         df.columns = range(1, len(df.columns)+1)
 
+        t2 = time.time()
+        print(f"1 read sheet {sheet_name} time: {t2-t1}")
         # 2. 读取表格结构
-        # table_json_quick = get_table_quick(df.to_string())
-        # print(table_json_quick)
+        table_json_quick = get_table_quick(df.to_string())
+        print(table_json_quick)
 
         json_path = input_path.replace(".xlsx", f"_quick_{sheet_name}.json")
-        # with open(json_path, 'w', encoding='utf-8') as f:
-        #     json.dump(table_json_quick, f, ensure_ascii=False, indent=4)
+        with open(json_path, 'w', encoding='utf-8') as f:
+            json.dump(table_json_quick, f, ensure_ascii=False, indent=4)
         
-        with open(json_path, 'r', encoding='utf-8') as f:
-            table_json_quick = json.load(f)
+        # with open(json_path, 'r', encoding='utf-8') as f:
+        #     table_json_quick = json.load(f)
 
+        t3 = time.time()
+        print(f"2 get sheet {sheet_name} quick table time: {t3-t2}")
         # 3. 从表格结构转化为完整数据
         table_json_all = get_table_from_quick(input_path, sheet_name, df, table_json_quick)
 
+        t4 = time.time()
+        print(f"3 get sheet {sheet_name} all table time: {t4-t3}")
         all_sheets_data += table_json_all
 
+    print(f"get all sheets data: {time.time() - t0}")
     return all_sheets_data
         
 
@@ -120,15 +130,14 @@ def read_sheet(ws):
 def get_table_quick(df_string):
     print(df_string)
     prompt = """
-        你是一个优秀的表格读取员，拥有对表格内容的语义理解能力。
+        你是一个专业的表格读取员，拥有对表格内容的强大的语义理解能力。
         以下是一张excel总表，表格中许多项可能为空，表示数据缺失，请用null表示。
-        总表里可能含有额外的补充信息，也可能包含多个表头不同的分表，这些分表可能同行并排排列，也可能相隔几行排列，但不可能重合。每个分表可能含有额外的补充信息，也可能包含一个二维表格。请注意:
+        总表里可能包含多个分表，这些分表可能同行并排排列，也可能相隔几行排列，但不会重合。总表也可能含有该表的属性信息。每个分表可能包含一个二维表格，也可能含有该表的属性信息。请注意:
         1. 总表或分表有一个表格标题，用table_title字段表示
-        2. 分表的二维表格，用table_content字段表示，可认为是一个包括表头在内的矩形，包含开始行、结束行、开始列、结束列四个位置参数。表头有横向/纵向两个方向：(1)如果是横向表头，则除表头外的每一行都是一个数据项，代表一个实体的所有属性信息，表头分别是它的属性名，其中有一列指示了该实体的名字。(2)如果是纵向表头，则每一列都是一个数据项，代表一个实体的所有属性信息，表头分别是它的属性名，其中有一行指示了该实体的名字。
-        一般来说，代表实体名字的列或行中的数据应该都不是缺失的，且没有重复项。
+        2. 分表的二维表格，用table_content字段表示，可认为是一个矩形，包含开始行、结束行、开始列、结束列四个位置参数。每个分表有一个表头，表头有横向/纵向两个方向：(1)如果是横向表头，则除表头外的每一行都是一个数据项，代表一个实体的所有属性信息，表头分别是它的属性名，其中有一列指示了该实体的名字。(2)如果是纵向表头，则每一列都是一个数据项，代表一个实体的所有属性信息，表头分别是它的属性名，其中有一行指示了该实体的名字。
+        一般来说，代表实体名字的列或行中的数据应该都不是缺失的，且没有重复项；几个分表可能共用一个表头，表头所在行或列中的数据也应该都不是缺失的，且一般不会是浮点数。
         你需要输出表格的四个位置参数，根据【表头能否作为同行或同列数据的属性名】来判断表头是横向（或纵向），并输出表头的行号（或列号），同时判断实体名字的列号（或行号），示例格式如下：[start_row, end_row, start_col, end_col, vertical/horizontal, header_row, entity_col]
-        请注意，矩形一般包含header_row
-        3. 总表或分表的补充信息为一些键值对，用table_extra_info字段表示，一个value可能有多个key，请选择最重要的一个，也可能没有key，请自行补充最可能的key。如果value或key能在表格中定位到单元格，请输出单元格的行号和列号,否则用-1表示。示例格式如下：[key, value, key_row, key_col, value_row, value_col]
+        3. 总表或分表的属性信息一般位于二维表格的前面或后面，是一些key-value对，用table_extra_info字段表示。一个value可能有多个key，请选择最重要的一个，也可能没有key，请自行补充最可能的key，即该值所代表的属性名称。如果value或key能在表格中定位到单元格，请输出单元格的行号和列号,否则用-1表示。示例格式如下：[key, value, key_row, key_col, value_row, value_col]
         其中，所有行号/列号都是从1开始的。
 
         现在请输出一个表示总表和其中分表的json，格式大致如下：
@@ -153,7 +162,7 @@ def get_table_quick(df_string):
         请仔细考虑key、表头这些信息的语义后给出完整json，不要有多余字符。
 
     """
-    res = gpt4_api(prompt, [construct_user(df_string)], temperature=0)
+    res = gpt4_api(prompt, [construct_user(df_string)], temperature=0.1, top_p=0.1)
     pattern = r'\{.*\}'
     match = re.search(pattern, res, re.S)
     if match:
