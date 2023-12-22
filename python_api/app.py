@@ -7,7 +7,7 @@ from embedding import process_embedding
 from readExcel import process_all_sheets
 from graph_database import create_graph
 from readWord import *
-from query import *
+from search import *
 from readPDF import *
 from form_fill import process_excel
 

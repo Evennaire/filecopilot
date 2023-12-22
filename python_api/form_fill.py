@@ -1,4 +1,6 @@
+import shutil
 from readExcel import *
+from search import *
 import time
 
 # input: file path
@@ -130,7 +132,7 @@ def get_table_quick(df_string):
     prompt = """
         你是一个专业的表格读取员，拥有对表格内容的强大的语义理解能力。
         以下是一张excel总表，表格中许多项可能为空，表示数据缺失，请用null表示。
-        总表里可能包含多个分表，这些分表可能同行并排排列，也可能相隔几行排列，但不会重合。总表也可能含有该表的属性信息。每个分表可能包含一个二维表格，也可能含有该表的属性信息。请注意:
+        总表里可能包含多个分表，这些分表可能同行并排排列，也可能相隔几行排列，但不会重合。总表也可能含有该表的属性信息。每个分表可能包含一个二维表格，也可能含有该表的属性信息。分表中不会再嵌套分表。请注意:
         1. 总表或分表有一个表格标题，用table_title字段表示
         2. 分表的二维表格，用table_content字段表示，可认为是一个矩形，包含开始行、结束行、开始列、结束列四个位置参数。每个分表有一个表头，表头有横向/纵向两个方向：(1)如果是横向表头，则除表头外的每一行都是一个数据项，代表一个实体的所有属性信息，表头分别是它的属性名，其中有一列指示了该实体的名字。(2)如果是纵向表头，则每一列都是一个数据项，代表一个实体的所有属性信息，表头分别是它的属性名，其中有一行指示了该实体的名字。
         一般来说，代表实体名字的列或行中的数据应该都不是缺失的，且没有重复项；几个分表可能共用一个表头，表头所在行或列中的数据也应该都不是缺失的，且一般不会是浮点数。
@@ -192,30 +194,6 @@ def get_entity_pos(headers):
     
     return entity_pos
 
-
-def fill_table(table_json):
-    to_fill_data = {}
-    for table in table_json:
-        table_info = table["table_info"]
-        for kv_1D in table["table_extra_info"]:
-            pass
-        
-        for items in table["table_2D"]:
-            known_info = {k:v for k, v, _, _, _, _ in items if v != None}
-            for kv_2D in items:
-                k, v, key_row, key_col, value_row, value_col = kv_2D
-                if v == None:
-                    query = f"""
-                    在 {table_info,} 中，已知以下字段：{known_info}
-                    填写该字段：{str(k)} :
-                    """
-                    print(query)
-                    ans = "replace"#get_answer(query)
-                    print(ans)
-
-                    to_fill_data[transform_pos_to_dataitem(value_row, value_col)] = ans
-                    
-    return to_fill_data    
     
 def transform_pos_to_dataitem(row, col):
     # input: 1, 2
@@ -258,6 +236,10 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick):
         subtable_title = subtable["table_title"]
         subtable_extra_info = subtable["table_extra_info"]
         table_extra_info.extend(subtable_extra_info)
+
+        if "table_content" not in subtable:
+            print("未找到table_content")
+            continue
 
         start_row, end_row, start_col, end_col, direction, header_row, entity_col = subtable["table_content"]
 
@@ -356,6 +338,183 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick):
     return results
 
 
+def fill_table(table_json):
+    to_fill_data = {}
+    for table in table_json:
+        table_info = table["table_info"]
+        for kv_1D in table["table_extra_info"]:
+            pass
+        
+        for items in table["table_2D"]:
+            known_info = {k:v for k, v, _, _, _, _ in items if v != None}
+            for kv_2D in items:
+                k, v, key_row, key_col, value_row, value_col = kv_2D
+                if v == None:
+                    query = f"""
+                    在 {table_info,} 中，已知以下字段：{known_info}
+                    填写该字段：{str(k)} :
+                    """
+                    print(query)
+                    ans = "replace"#get_answer(query)
+                    print(ans)
+
+                    to_fill_data[transform_pos_to_dataitem(value_row, value_col)] = ans
+                    
+    return to_fill_data
+
+
+# 按sheet填写
+def fill_table_from_quick(file_path, sheet_name, df, table_json_quick):
+    print(file_path)
+
+    main_table_title = os.path.split(file_path)[-1]
+    print(main_table_title)
+
+    table_extra_info = table_json_quick["table_extra_info"]
+    properties = []
+    for item in table_extra_info:
+        key, value, key_row, key_col, value_row, value_col = item
+
+
+    to_fill_data = {}
+    # 分表，每张分表query一次
+    subtables = table_json_quick["subtables"]
+    for subtable in subtables:
+        queries = []
+
+        subtable_title = subtable["table_title"]
+        subtable_extra_info = subtable["table_extra_info"]
+
+        start_row, end_row, start_col, end_col, direction, header_row, entity_col = subtable["table_content"]
+
+        # todo: 根据direction翻转表格
+
+        # 检查分表是否正确:如果只有一行或一列则不算表格
+        if start_row == end_row or start_col == end_col:
+            continue
+        
+        # 如果entity超出范围，默认设置为第一列
+        if entity_col > end_col or entity_col < start_col:
+            entity_col = start_col
+
+        header = df.iloc[header_row-1, start_col-1:end_col].tolist()
+        print()
+        # todo: 如果header是数字则出错了
+        header = [str(i) for i in header]
+        print(header)
+        print()
+
+        row_entity_col = entity_col - start_col
+        # 用gpt重新判断一遍
+        gpt_row_entity_col = get_entity_pos(header)
+        if gpt_row_entity_col != None:
+            row_entity_col = gpt_row_entity_col
+
+        # 遍历子表格的每一行
+        for row in range(start_row, end_row+1):
+            if row == header_row:
+                continue
+            row_data = df.iloc[row-1, start_col-1:end_col].tolist()
+            entity = row_data[row_entity_col]
+            data_row_index = [row] * (end_col - start_col + 1)
+            data_col_index = list(range(start_col, end_col+1))
+
+            # 过滤所有行都是空的情况
+            if all(item is None for item in row_data):
+                continue
+
+            data_dict = dict(zip(header, row_data))
+            info_dict = {k:v for k,v in data_dict.items() if v != None and k != None}
+
+            # print(info_dict)
+            # print(row_data)
+            # print(data_col_index)
+            # print(data_row_index)
+
+            query_list = []
+            for i in range(len(row_data)):
+                if row_data[i] == None:
+                    query_list.append([header[i], data_row_index[i], data_col_index[i]])
+
+            queries.append([subtable_title, subtable_extra_info, info_dict, query_list])
+
+
+        table_extra_info_for_subtable = {k:v for k,v, _,_,_,_ in table_extra_info+subtable_extra_info}
+        query_all = f"在 {main_table_title} {table_extra_info_for_subtable} 中填写字段：\n"
+        grid_query_num = 0
+        for query in queries:
+            subtable_title, subtable_extra_info, info_dict, query_list = query
+            query_index = list(range(grid_query_num+1, grid_query_num + len(query_list) + 1))
+            query_index_strs = [f'[{i}]' for i in query_index]
+            to_fill_str = {header:query_index_str for query_index_str, [header, row, col] in zip(query_index_strs, query_list)}
+            query_all += f"已知字段：{info_dict}，待填字段：{to_fill_str}\n"
+            grid_query_num += len(query_list)
+
+        query_all += "带序号的方括号内为待填内容。结果以key从1到grid_query_num的JSON返回，例如：{'1': '22', '2':'张三'}。不要有额外信息。\n"
+        
+        print(query_all)
+
+        # todo
+        ans = 'replace' #get_answer(query)
+        print(ans)
+
+        # to_fill_data[transform_pos_to_dataitem(?, ?)] = ans
+    
+    return to_fill_data
+
+ 
+
+# input: file to be filled
+# fill all sheets
+# return: filled file
+def fill_excel(input_path):
+
+    base_name, extension = os.path.splitext(input_path)
+    file_path_cp = base_name + '-copy' + extension
+    shutil.copyfile(input_path, file_path_cp)
+
+    wb = openpyxl.load_workbook(input_path, data_only=True)  # 防止读取公式而不是数值
+
+    t0 = time.time()
+
+    for sheet_name in wb.sheetnames:
+        ws = wb[sheet_name]
+        # 跳过隐藏工作表
+        if ws.sheet_state == 'hidden':
+            print("skip hidden sheet: " + sheet_name)
+            continue
+        
+        # 1. 读取数据
+        df = read_sheet(ws)
+
+        # 重设行列index，使其从1开始
+        df.index = df.index+1
+        df.columns = range(1, len(df.columns)+1)
+
+        # 2. 读取表格结构
+        json_path = input_path.replace(".xlsx", f"_quick_{sheet_name}.json")
+
+        # table_json_quick = get_table_quick(df.to_string())
+        # print(table_json_quick)
+        # with open(json_path, 'w', encoding='utf-8') as f:
+        #     json.dump(table_json_quick, f, ensure_ascii=False, indent=4)
+        
+        with open(json_path, 'r', encoding='utf-8') as f:
+            table_json_quick = json.load(f)
+
+        # 3. 从表格结构转化为完整数据
+        to_fill_data = fill_table_from_quick(input_path, sheet_name, df, table_json_quick)
+
+        wb = openpyxl.load_workbook(file_path_cp)
+        sheet = wb[sheet_name]
+        for cell, value in to_fill_data.items():
+            sheet[cell] = value
+        wb.save(file_path_cp)
+
+    print(f"fill all sheets: {time.time() - t0}")
+    
+
+
 if __name__ == "__main__":
     # file_path = "./files/发货联系单.xlsx"
     file_path = "./files/被投企业财务信息搜集表.xlsx"
@@ -366,13 +525,14 @@ if __name__ == "__main__":
         os.remove(file_path)
         file_path +='x'
 
-    json_path = file_path.replace(".xlsx", ".json")
-
-    res = process_excel(file_path)
-
-    with open(json_path, 'w', encoding='utf-8') as f:
-        json.dump(res, f, ensure_ascii=False, indent=4)
+    # json_path = file_path.replace(".xlsx", ".json")
+    # res = process_excel(file_path)
+    # with open(json_path, 'w', encoding='utf-8') as f:
+    #     json.dump(res, f, ensure_ascii=False, indent=4)
     
+    # 填表
+    fill_excel(file_path)
+
 
     # get_entity_pos(['中文品名/英文品名', '生产单号', 'PO#', '规格型号', '数量（台）', '箱数（CTNS)', '重量(KGS)', '体积(CBM)', '备件彩盒'])
         
@@ -384,13 +544,3 @@ if __name__ == "__main__":
 
     # print(to_fill_data)
 
-
-    # base_name, extension = os.path.splitext(file_path)
-    # file_path_cp = base_name + '-copy' + extension
-    # shutil.copyfile(file_path, file_path_cp)
-
-    # wb = openpyxl.load_workbook(file_path_cp)
-    # sheet = wb.active
-    # for cell, value in to_fill_data.items():
-    #     sheet[cell] = value
-    # wb.save(file_path_cp)
