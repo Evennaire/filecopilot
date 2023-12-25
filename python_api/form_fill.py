@@ -446,6 +446,7 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick):
     # 分表，每张分表query一次
     subtables = table_json_quick["subtables"]
     for subtable in subtables:
+        print("==============================================================================")
         queries = []
 
         subtable_title = subtable["table_title"]
@@ -508,32 +509,58 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick):
         table_extra_info_for_subtable = {k:v for k,v, _,_,_,_ in table_extra_info+subtable_extra_info}
         query_all = f"在 {main_table_title} {table_extra_info_for_subtable} 中填写字段：\n"
         grid_query_num = 0
+        to_fill_grid = []
         for query in queries:
             subtable_title, subtable_extra_info, info_dict, query_list = query
+
             query_index = list(range(grid_query_num+1, grid_query_num + len(query_list) + 1))
-            query_index_strs = [f'[{i}]' for i in query_index]
+            query_index_strs = [f'[ans{i}]' for i in query_index]
             to_fill_str = {header:query_index_str for query_index_str, [header, row, col] in zip(query_index_strs, query_list)}
+
+            to_fill_grid.extend([[row, col] for [header, row, col] in query_list])
+
             query_row = f"已知字段：{info_dict}，待填字段：{to_fill_str}\n"
 
-            print(f"query_row: {query_all + query_row}")
-            ans = get_answer2(query_row) 
-            print(ans)
-            return {}
+            # print(f"query_row: {query_all + query_row}")
+            # ans = get_answer2(query_row) 
+            # print(ans)
+            # return {}
 
             query_all += query_row
             grid_query_num += len(query_list)
 
-        query_all += "带序号的方括号内为待填内容。结果以key从1到grid_query_num的JSON返回，例如：{'1': '22', '2':'张三'}。不要有额外信息。\n"
+        query_all += """\n带序号的方括号内为待填内容。结果以key从1到grid_query_num的JSON返回，例如：{"ans1": "22", "ans2":"张三"}。不要有额外信息。\n"""
         
-        # print(query_all)
+        print("query_all: " + query_all)
 
         # todo
         # ans = 'replace' 
-        # ans = get_answer(query_all)
-        # print(ans)
+        ans = get_answer2(query_all)
+        print(ans)
 
-        # to_fill_data[transform_pos_to_dataitem(?, ?)] = ans
-    
+        pattern = r'\{.*\}'
+        match = re.search(pattern, ans, re.S)
+        if match:
+            json_str = match.group()
+            try:
+                ans_json = json.loads(json_str)
+
+                for i in range(grid_query_num):
+                    key = "ans"+str(i+1)
+                    value = ans_json[key] if key in ans_json else "No Answer"
+                    to_fill_data[transform_pos_to_dataitem(to_fill_grid[i][0], to_fill_grid[i][1])] = value
+
+            except json.JSONDecodeError as e:
+                print(f"JSON 解析失败：{e}")
+                print("解析失败的返回结果：" + ans)
+        else:
+            print("未找到匹配json")
+        
+        print()
+        
+
+        
+    print("to_fill_data: "+str(to_fill_data))
     return to_fill_data
 
  

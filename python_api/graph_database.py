@@ -205,13 +205,17 @@ def get_ontology():
         return ontology
 
 def exec_query(cypher_query):
-    with GraphDatabase.driver(neo4j_uri, auth=neo4j_auth) as driver:
-        driver.verify_connectivity()
-        records, summary, keys = driver.execute_query(
-            cypher_query,
-            database_="neo4j",
-        )
-        return records
+    try:
+        with GraphDatabase.driver(neo4j_uri, auth=neo4j_auth) as driver:
+            driver.verify_connectivity()
+            records, summary, keys = driver.execute_query(
+                cypher_query,
+                database_="neo4j",
+            )
+            return records
+    except Exception as e:
+        print("exec cypher error: "+e)
+        return None
 
 if __name__ == "__main__":
     # with open("发货联系单.json", 'r', encoding='utf-8') as f:

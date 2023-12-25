@@ -91,7 +91,7 @@ template2 = """现在有一个组织知识库中的聊天机器人，它主要�
 2. 属性名以图数据库ontology为准，属性值以向量数据为准
 3. CQL语句中，属性名要用`符号包裹
 4. 判断一下是否需要通过关系间接查询
-5. 【不输出额外内容】，直接用json给出CQL查询语句，格式为：{{"CQL": <cypher_query>}}
+5. 【不输出额外内容】，直接用json给出CQL查询语句，格式为：{{"CQL": <cypher_query>}};如果有多条语句，以列表形式返回，格式为：{{"CQL": [<cypher_query1>, <cypher_query2>, ...]}}
 """ # 暂时不输出额外内容，以减少时间，否则很容易超过20s
 # 还是总是把发货联系单xlsx 改成 发货联系单.xlsx
 
@@ -127,6 +127,7 @@ def get_answer2(query):
     
     # STEP 1.2: 查询向量数据库
     contexts, context_contents = get_contexts(query, strategy)
+    print(context_contents)
     start_time = log_step_time(start_time, "get_contexts")
     # STEP 2.1: 生成CQL
     # CQL = generate_CQL(query, schema, contexts)
@@ -137,7 +138,22 @@ def get_answer2(query):
     # graph_answer = graph_search(query, schema, strategy)
     if CQL is None:
         graph_answer = "未生成CQL"
-    graph_answer = exec_query(CQL)
+    print(CQL)
+    if isinstance(CQL, (list)):
+        graph_answer = []
+        for cql_item in CQL:
+            graph_answer_item = exec_query(cql_item)
+            if graph_answer_item == None:
+                graph_answer_item = cql_item # todo: 没有生成pypher语句，直接生成了答案
+            elif len(graph_answer_item) == 0:
+                graph_answer_item = ""
+            graph_answer.append(graph_answer_item)
+        graph_answer = str(graph_answer)
+    else:
+        graph_answer = exec_query(CQL)
+        if graph_answer == None:
+            graph_answer = CQL  # todo: 没有生成pypher语句，直接生成了答案
+
     if len(graph_answer) == 0:
         graph_answer = "对不起，没有查询到相关信息"
 
@@ -300,8 +316,10 @@ def extract_json_key(raw_str, pattern):
             return json.loads(json_str)
         except json.JSONDecodeError as e:
             print(f"JSON 解析失败：{e}")
+            print("解析失败的返回结果：" + json_str)
     else:
         print("未找到匹配json")
+        print("raw_str: "+raw_str)
     return None
 
 
