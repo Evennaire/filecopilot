@@ -28,10 +28,10 @@ def process_excel(input_path):
         t2 = time.time()
         print(f"1 read sheet {sheet_name} time: {t2-t1}")
         # 2. 读取表格结构
+        json_path = input_path.replace(".xlsx", f"_quick_{sheet_name}.json")
         table_json_quick = get_table_quick(df.to_string())
         print(table_json_quick)
 
-        json_path = input_path.replace(".xlsx", f"_quick_{sheet_name}.json")
         with open(json_path, 'w', encoding='utf-8') as f:
             json.dump(table_json_quick, f, ensure_ascii=False, indent=4)
         
@@ -215,12 +215,42 @@ def transform_pos_to_dataitem(row, col):
     # 合并行号和列字母
     return get_column_letter(col) + str(row_number)
 
+def should_merge(old_entity, new_entity):
+    """
+    比较两个实体的关键属性，决定是否应该合并它们。
+
+    :param entity1: 第一个实体的属性字典。
+    :param entity2: 第二个实体的属性字典。
+    :param key_attributes: 用于比较的关键属性列表。
+    :return: 如果应该合并这两个实体，则为True；否则为False。
+    """
+    # 全都不应该合并
+    return False
+
+    excluded = ["path", "name"]
+
+    for attr in new_entity:
+        if attr in excluded:
+            continue
+        # 如果任一关键属性不存在于两个实体中，跳过比较
+        if attr not in old_entity:
+            continue
+
+        # 如果关键属性值不同，不合并
+        if new_entity[attr] != old_entity[attr]:
+            return False
+
+    # 所有关键属性都匹配，合并
+    return True
+
 
 # 返回正式json，无gpt
 def get_table_from_quick(file_path, sheet_name, df, table_json_quick):
     print(file_path)
     print(table_json_quick)
     # 分表只是表格划分，不单独作为实体
+
+    all_nodes_data = get_all_nodes_with_attributes()
 
     results = []
 
@@ -277,17 +307,52 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick):
                 continue
 
             data_dict = dict(zip(header, row_data))
+            print()
             print(data_dict)
+            data_dict_with_label = {header[i]: row_data[i] for i in range(len(header)) if i != row_entity_col}
+            data_dict_with_label["label"] = [header[row_entity_col]]
             
             # print(row_data)
 
-            entity = row_data[row_entity_col]
-            print("entity: " + str(entity))
-            print("type: " + str(header[row_entity_col]))
+            entity = str(row_data[row_entity_col])
+            print(f"entity: {str(entity)} type: {str(header[row_entity_col])}")
+            origin_name = entity
+
+            # entity name去重
+            # 查询，并（根据已有属性是否冲突来判断是否合并）
+            # node包括label
+            nodes = all_nodes_data[origin_name] if origin_name in all_nodes_data else []
+            # print("重名节点：" + str(nodes))
+            merged = False
+            for node in nodes:
+                # 匹配是同一个实体则合并
+                if should_merge(node, data_dict):
+                    merged = True
+                    print("与节点合并: "+ str(node))
+                    entity = node["name"]
+                    break
+
+            if not merged and len(nodes) > 0:
+                # 如果已有重名但都不匹配
+                old_numbers = []
+                for node in nodes:
+                    match = re.search(r'(_\d+)$', node['name'])
+                    if match:
+                        #underscore_number = 
+                        old_numbers.append(int(match.group(1).lstrip('_')))
+                
+                # 从1开始，old_numbers里缺少的最小值
+                new_number = 1
+                while new_number in old_numbers:
+                    new_number += 1
+            
+                entity += f'_{new_number}'
+                print("entity new_name: "+ entity)
  
             # 构建实体、属性和关系
             nodes = [[entity, "rdf:type", header[row_entity_col]]]
             properties = [[entity, header[i], row_data[i]] for i in range(len(header)) if i != row_entity_col]
+            properties.append([entity, "origin_name", origin_name])
             relations = []  # 根据需要构建关系
 
             # 构建结果字典
@@ -300,8 +365,8 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick):
                 "relations": relations
             }
             # print(json.dumps(result, indent=4, ensure_ascii=False))
-            print(result)
-            print()
+            # print(result)
+            # print()
             results.append(result)
 
             # 记录entity
@@ -320,6 +385,9 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick):
     for item in table_extra_info:
         key, value, key_row, key_col, value_row, value_col = item
         properties.append([table_entity, key, value])
+    
+    # todo: 表格name去重
+    properties.append([table_entity, "origin_name", table_entity])
 
     for entity in all_entity:
         entity_name, rdf_type, type = entity
@@ -447,7 +515,14 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick):
             query_index = list(range(grid_query_num+1, grid_query_num + len(query_list) + 1))
             query_index_strs = [f'[{i}]' for i in query_index]
             to_fill_str = {header:query_index_str for query_index_str, [header, row, col] in zip(query_index_strs, query_list)}
-            query_all += f"已知字段：{info_dict}，待填字段：{to_fill_str}\n"
+            query_row = f"已知字段：{info_dict}，待填字段：{to_fill_str}\n"
+
+            print(f"query_row: {query_all + query_row}")
+            ans = get_answer(query_row) 
+            print(ans)
+            return {}
+
+            query_all += query_row
             grid_query_num += len(query_list)
 
         query_all += "带序号的方括号内为待填内容。结果以key从1到grid_query_num的JSON返回，例如：{'1': '22', '2':'张三'}。不要有额外信息。\n"
@@ -455,7 +530,8 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick):
         print(query_all)
 
         # todo
-        ans = 'replace' #get_answer(query)
+        ans = 'replace' 
+        ans = get_answer(query_all)
         print(ans)
 
         # to_fill_data[transform_pos_to_dataitem(?, ?)] = ans
@@ -517,8 +593,9 @@ def fill_excel(input_path):
 
 if __name__ == "__main__":
     # file_path = "./files/发货联系单.xlsx"
+    # file_path = "./files/YKY.xlsx"
+    # file_path = "./files/高一二班学生信息统计表.xlsx"
     file_path = "./files/被投企业财务信息搜集表.xlsx"
-    # file_path = "./files/LS.xlsx"
 
     if(os.path.splitext(file_path)[1] == '.xls'):
         convert_xls_to_xlsx(file_path)

@@ -113,21 +113,33 @@ def add_relation(label_from, label_to, name_from, name_to, relation):
         with open(LOG_FILE, 'a', encoding='utf-8') as f:
             print(f"Error: {e}", file=f)
 
-def get_all_nodes():
+
+# 返回：origin_name为key，列表为value的node字典
+def get_all_nodes_with_attributes():
     with GraphDatabase.driver(neo4j_uri, auth=neo4j_auth) as driver:
         driver.verify_connectivity()
         records, summary, keys = driver.execute_query(
-            "MATCH (p:Person) RETURN p.name AS name",
+            "MATCH (n) RETURN n",
             database_="neo4j",
         )
-        # Loop through results and do something with them
-        for record in records:  
-            print(record.data())  # obtain record as dict
+        nodes_data = {}  # 使用字典，origin_name为key
+        for record in records:
+            if record['n'] is not None:  # 确保名称不是空的
+                node_data = dict(record['n'])
+                node_data["label"] = list(record['n'].labels)
+                origin_name = node_data["origin_name"] if "origin_name" in node_data else "None"
+                if origin_name in nodes_data:
+                    nodes_data[origin_name].append(node_data)
+                else:
+                    nodes_data[origin_name] = [node_data]
         # Summary information  
         print("The query `{query}` returned {records_count} records in {time} ms.".format(
             query=summary.query, records_count=len(records),
             time=summary.result_available_after
         ))
+
+        return nodes_data
+
 
 def get_ontology():
     with GraphDatabase.driver(neo4j_uri, auth=neo4j_auth) as driver:
@@ -202,9 +214,11 @@ def exec_query(cypher_query):
         return records
 
 if __name__ == "__main__":
-    with open("发货联系单.json", 'r', encoding='utf-8') as f:
-        content = json.load(f)
-    create_graph(content)
+    # with open("发货联系单.json", 'r', encoding='utf-8') as f:
+    #     content = json.load(f)
+    # create_graph(content)
+    # print(get_node_by_origin_name("资产总计"))
     # add_node("Alice", "phone", "1888")
     # get_all_nodes()
     # get_ontology()
+    pass
