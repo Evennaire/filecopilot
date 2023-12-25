@@ -10,6 +10,8 @@ from readWord import *
 from search import *
 from readPDF import *
 from form_fill import process_excel
+from search import get_answer
+from search2 import get_answer2
 
 app = Flask(__name__)
 
@@ -222,7 +224,7 @@ def query_agent():
     # answer = answer_query(content)
 
     start_time = time.time()
-    answer = get_answer(content)
+    answer = get_answer2(content)
     print(f"Query time: {time.time() - start_time} s")
 
 

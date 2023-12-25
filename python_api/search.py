@@ -27,10 +27,10 @@ template1 = """
   b.可以直接在知识图谱数据库中使用cypher语句精确查询。这要求你对要查询的实体和类型有很高的置信度，认为它们可以被精确匹配。否则，使用c策略
   c.需要在知识图谱数据库中语义匹配出相似的三元组后经过处理给出回答
     
-请输出查询策略类别。随后：
+{}输出查询策略类别。随后：
 如果是a，请你扮演一个知识管理系统中的聊天机器人，给予用户解答和陪伴，用string格式额外给出回复;
 如果是b，用string格式额外给出知识图谱的cypher查询语句;
-如果是c，请你判断：有没有什么字段需要使用用户提供的值精确匹配检索？是否要检索节点关系？有什么字段的值是需要返回的？{}用json给我你的答案，格式为：
+如果是c，请你判断：有没有什么字段需要使用用户提供的值精确匹配检索？是否要检索节点关系？有什么字段的值是需要返回的？用json给我你的答案，格式为：
 {{
   "match": {{
     "entities": {{
@@ -100,10 +100,20 @@ def vector_search(query, strategy):
     return answer
 
 def get_contexts(query, strategy):
+    filter = {}
     try:
-        nodes = strategy["match"]["nodes"]
-        # relations = strategy["match"]["relations"]
-        ret = strategy["return"]
+        if strategy is not None:
+            nodes = strategy["match"]["entities"]
+            # relations = strategy["match"]["relations"]
+            ret = strategy["return"]
+
+            # TODO 还是可能有误判，如果筛选后没有结果，去掉filter再查
+            feature_list = [] # 可能会有误判，用或的关系避免都筛掉
+            for node_type, properties_dict in nodes.items():
+                for property, value in properties_dict["properties"].items():
+                    feature_list.append({property: value})
+            filter["$or"] = feature_list
+            print("filter: ", filter)
     except:
         pass
 
@@ -111,20 +121,28 @@ def get_contexts(query, strategy):
     results = index.query(
         top_k=10, 
         vector=embedding,
-        include_metadata=True
+        include_metadata=True,
+        filter=filter
     )
-    # print(results["matches"])
+    if(len(results["matches"]) == 0):
+        print("Didn't find any results, try again without filter")
+        results = index.query(
+            top_k=10, 
+            vector=embedding,
+            include_metadata=True,
+        )
+    print(results["matches"])
     contexts = [str(item['metadata']) for item in results['matches']]
     
     return contexts
 
 
-def get_strategy(query, schema, reasoning=False):
+def get_strategy(query, schema, reasoning=True):
     sys_prompt = template1.format(schema, "简短分析一下，并" if reasoning else "")
     raw_answer = gpt4_api(sys_prompt, [construct_user("你好"), construct_assistant("a::你好，需要查询什么信息？"), construct_user(query)])
     # print("raw_answer: ", raw_answer)
     # 贪婪匹配开头为"need_query"的json
-    intention = raw_answer.split("::")[0]
+    intention = raw_answer.split("::")[0][-1] # 取最后一个字符
     raw_strategy = raw_answer.split("::")[1]
     strategy = raw_strategy
 

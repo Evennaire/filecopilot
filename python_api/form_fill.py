@@ -1,6 +1,6 @@
 import shutil
 from readExcel import *
-from search import *
+from search2 import *
 import time
 
 # input: file path
@@ -404,29 +404,29 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick):
     return results
 
 
-def fill_table(table_json):
-    to_fill_data = {}
-    for table in table_json:
-        table_info = table["table_info"]
-        for kv_1D in table["table_extra_info"]:
-            pass
+# def fill_table(table_json):
+#     to_fill_data = {}
+#     for table in table_json:
+#         table_info = table["table_info"]
+#         for kv_1D in table["table_extra_info"]:
+#             pass
         
-        for items in table["table_2D"]:
-            known_info = {k:v for k, v, _, _, _, _ in items if v != None}
-            for kv_2D in items:
-                k, v, key_row, key_col, value_row, value_col = kv_2D
-                if v == None:
-                    query = f"""
-                    在 {table_info,} 中，已知以下字段：{known_info}
-                    填写该字段：{str(k)} :
-                    """
-                    print(query)
-                    ans = "replace"#get_answer(query)
-                    print(ans)
+#         for items in table["table_2D"]:
+#             known_info = {k:v for k, v, _, _, _, _ in items if v != None}
+#             for kv_2D in items:
+#                 k, v, key_row, key_col, value_row, value_col = kv_2D
+#                 if v == None:
+#                     query = f"""
+#                     在 {table_info,} 中，已知以下字段：{known_info}
+#                     填写该字段：{str(k)} :
+#                     """
+#                     print(query)
+#                     ans = "replace"#get_answer(query)
+#                     print(ans)
 
-                    to_fill_data[transform_pos_to_dataitem(value_row, value_col)] = ans
+#                     to_fill_data[transform_pos_to_dataitem(value_row, value_col)] = ans
                     
-    return to_fill_data
+#     return to_fill_data
 
 
 # 按sheet填写
@@ -516,7 +516,7 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick):
             query_row = f"已知字段：{info_dict}，待填字段：{to_fill_str}\n"
 
             print(f"query_row: {query_all + query_row}")
-            ans = get_answer(query_row) 
+            ans = get_answer2(query_row) 
             print(ans)
             return {}
 
@@ -525,12 +525,12 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick):
 
         query_all += "带序号的方括号内为待填内容。结果以key从1到grid_query_num的JSON返回，例如：{'1': '22', '2':'张三'}。不要有额外信息。\n"
         
-        print(query_all)
+        # print(query_all)
 
         # todo
-        ans = 'replace' 
-        ans = get_answer(query_all)
-        print(ans)
+        # ans = 'replace' 
+        # ans = get_answer(query_all)
+        # print(ans)
 
         # to_fill_data[transform_pos_to_dataitem(?, ?)] = ans
     
