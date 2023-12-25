@@ -2,10 +2,12 @@ from neo4j import GraphDatabase
 
 from utils import *
 import json
+from app import *
 
 LOG_FILE = 'api.log'
 
 def create_graph(content):
+    # name是唯一的
     nodes = []              # list of ["张三", "rdf:type", "学生"]
     properties = []         # list of ["张三", "学号", "20210101"]
     relations = []          # list of ["高一三班", "学生", "张三"]
@@ -28,86 +30,116 @@ def create_graph(content):
     properties = [property for property in properties if property[0]]
     relations = [relation for relation in relations if relation[0] and relation[2]]
 
-    print("Start creating graph...")
-    print("Nodes:\n", nodes)
-    print("Properties:\n", properties)
-    print("Relations:\n", relations)
-
-    for node in nodes:
-        name_to_label[node[0]] = node[2]
-        add_node(node[2], node[0])
-
+    properties_dict = {}
     for property in properties:
-        check_node(property[0])
-        add_property(name_to_label[property[0]], property[0], property[1], property[2])
+        entity, key, value = property
+        if entity in properties_dict:
+            properties_dict[entity][key] = value
+        else:
+            properties_dict[entity] = {key: value, "path": file_path}
 
-    for relation in relations:
-        check_node(relation[0])
-        check_node(relation[2])
-        add_relation(name_to_label[relation[0]], name_to_label[relation[2]], relation[0], relation[2], relation[1])
+    print("Start creating graph...")
+    # print("Nodes:\n", nodes)
+    # print("Properties:\n", properties)
+    # print("Relations:\n", relations)
 
-    for node in nodes:
-        add_property(name_to_label[node[0]], node[0], "path", file_path)
+    with GraphDatabase.driver(neo4j_uri, auth=neo4j_auth) as driver:
+        driver.verify_connectivity()
 
-def add_node(label, name):
+        for node in nodes:
+            name_to_label[node[0]] = node[2]
+            add_node_with_property(driver, node[2], node[0], properties_dict[node[0]])
+
+        # for property in properties:
+        #     check_node(property[0])
+        #     add_property(driver, name_to_label[property[0]], property[0], property[1], property[2])
+
+        for relation in relations:
+            check_node(relation[0])
+            check_node(relation[2])
+            add_relation(driver, name_to_label[relation[0]], name_to_label[relation[2]], relation[0], relation[2], relation[1])
+
+        # for node in nodes:
+        #     add_property(driver, name_to_label[node[0]], node[0], "path", file_path)
+
+
+def add_node(driver, label, name):
     try:
         print("Add node: ", label, name)
-        with GraphDatabase.driver(neo4j_uri, auth=neo4j_auth) as driver:
-            driver.verify_connectivity()
-            summary = driver.execute_query(
-                "MERGE (:`{label}` {{name: '{name}'}})".format(label=label, name=name),
-                database_="neo4j"
-            ).summary
-            print("Succesfully created {nodes_created} nodes in {time} ms.".format(
-                nodes_created=summary.counters.nodes_created,
-                time=summary.result_available_after
-            ))
+        
+        summary = driver.execute_query(
+            "MERGE (:`{label}` {{name: '{name}'}})".format(label=label, name=name),
+            database_="neo4j"
+        ).summary
+        print("Succesfully created {nodes_created} nodes in {time} ms.".format(
+            nodes_created=summary.counters.nodes_created,
+            time=summary.result_available_after
+        ))
 
     except Exception as e:
         print("Failed to create node. " + str(e))
         with open(LOG_FILE, 'a', encoding='utf-8') as f:
             print(f"Error: {e}", file=f)
 
+def add_node_with_property(driver, label, name, props):
+    try:
+        print("Add node: ", label, name, props)
+        
+        summary = driver.execute_query(
+            "MERGE (:`{label}` {{name: '{name}', {props_string}}})".format(
+                label=label, 
+                name=name, 
+                props_string=', '.join(f"`{key}`: '{value}'" for key, value in props.items())
+            ),
+            database_="neo4j"
+        ).summary
+        print("Succesfully created {nodes_created} nodes in {time} ms.".format(
+            nodes_created=summary.counters.nodes_created,
+            time=summary.result_available_after
+        ))
 
-def add_property(label, name, property, value):
+    except Exception as e:
+        print("Failed to create node. " + str(e))
+        with open(LOG_FILE, 'a', encoding='utf-8') as f:
+            print(f"Error: {e}", file=f)
+
+def add_property(driver, label, name, property, value):
     try:
         print("Add property: ", label, name, property, value)
-        with GraphDatabase.driver(neo4j_uri, auth=neo4j_auth) as driver:
-            driver.verify_connectivity()
-            driver.execute_query(
-                "MATCH (p:`{label}` {{name: '{name}'}}) SET p.{property} = '{value}'".format(
-                    label=label,
-                    name=name,
-                    property="`"+property+"`",
-                    value=value
-                ),
-                database_="neo4j",
-            )
-            print("Successfully added property.")
+
+        driver.execute_query(
+            "MATCH (p:`{label}` {{name: '{name}'}}) SET p.{property} = '{value}'".format(
+                label=label,
+                name=name,
+                property="`"+property+"`",
+                value=value
+            ),
+            database_="neo4j",
+        )
+        print("Successfully added property.")
 
     except Exception as e:
         print("Failed to add property.")
         with open(LOG_FILE, 'a', encoding='utf-8') as f:
             print(f"Error: {e}", file=f)
 
-def add_relation(label_from, label_to, name_from, name_to, relation):
+def add_relation(driver, label_from, label_to, name_from, name_to, relation):
     try:
         print("Add relation: ", label_from, label_to, name_from, name_to, relation)
-        with GraphDatabase.driver(neo4j_uri, auth=neo4j_auth) as driver:
-            driver.verify_connectivity()
-            driver.execute_query(
-                "MATCH (p:`{label_from}` {{name: '{name_from}'}}), \
-                (q:`{label_to}` {{name: '{name_to}'}}) \
-                MERGE (p)-[:{relation}]->(q)".format(
-                    label_from=label_from,
-                    label_to=label_to,
-                    name_from=name_from,
-                    name_to=name_to,
-                    relation="`"+relation+"`"
-                ),
-                database_="neo4j"
-            )
-            print("Successfully added relationship.")
+       
+        driver.execute_query(
+            "MATCH (p:`{label_from}` {{name: '{name_from}'}}), \
+            (q:`{label_to}` {{name: '{name_to}'}}) \
+            MERGE (p)-[:{relation}]->(q)".format(
+                label_from=label_from,
+                label_to=label_to,
+                name_from=name_from,
+                name_to=name_to,
+                relation="`"+relation+"`"
+            ),
+            database_="neo4j"
+        )
+        print("Successfully added relationship.")
     except Exception as e:
         print("Failed to add relationship.")
         with open(LOG_FILE, 'a', encoding='utf-8') as f:
@@ -214,11 +246,11 @@ def exec_query(cypher_query):
             )
             return records
     except Exception as e:
-        print("exec cypher error: "+e)
+        print("exec cypher error: "+str(e))
         return None
 
 if __name__ == "__main__":
-    # with open("发货联系单.json", 'r', encoding='utf-8') as f:
+    # with open(os.path.join(app.config['UPLOAD_FOLDER'], "LS.json"), 'r', encoding='utf-8') as f:
     #     content = json.load(f)
     # create_graph(content)
     # print(get_node_by_origin_name("资产总计"))

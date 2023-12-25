@@ -1,0 +1,69 @@
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '1': expected an identifier (line 1, column 207 (offset: 206))
+"MERGE (:`表格` {name: 'LS-06', 编制单位: 'None', path: './files/LS-06.xlsx', 单位: '元', 制表人: 'None', 负责人: 'None', 财务负责人: 'None', 单位负责人: 'None', origin_name: 'LS-06', 报告期: '2023-06', 补充资料: 'None', 现金流量附表项目: 'None', 1、将净利润调节为经营活动现金流量: 'None', 2、不涉及现金收支的投资和筹资活动: 'None', 3、现金及现金等价物净增加情况: 'None'})"
+                                                                                                                                                                                                               ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '1': expected an identifier (line 1, column 207 (offset: 206))
+"MERGE (:`表格` {name: 'LS-06', 编制单位: 'None', path: './files/LS-06.xlsx', 单位: '元', 制表人: 'None', 负责人: 'None', 财务负责人: 'None', 单位负责人: 'None', origin_name: 'LS-06', 报告期: '2023-06', 补充资料: 'None', 现金流量附表项目: 'None', 1、将净利润调节为经营活动现金流量: 'None', 2、不涉及现金收支的投资和筹资活动: 'None', 3、现金及现金等价物净增加情况: 'None'})"
+                                                                                                                                                                                                               ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '-': expected an identifier (line 1, column 27 (offset: 26))
+"MERGE (:`38` {name: '39', -620871.41: 'None', path: './files/LS-06.xlsx', -3348730.06: 'None', -3335393.88: 'None', origin_name: '39'})"
+                           ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '-': expected an identifier (line 1, column 27 (offset: 26))
+"MERGE (:`38` {name: '40', -620871.41: 'None', path: './files/LS-06.xlsx', -3348730.06: 'None', -3335393.88: '48944.96', origin_name: '40'})"
+                           ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '-': expected an identifier (line 1, column 27 (offset: 26))
+"MERGE (:`38` {name: '41', -620871.41: '20258.73', path: './files/LS-06.xlsx', -3348730.06: '61293.65', -3335393.88: '57943.65', origin_name: '41'})"
+                           ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '-': expected an identifier (line 1, column 27 (offset: 26))
+"MERGE (:`38` {name: '42', -620871.41: 'None', path: './files/LS-06.xlsx', -3348730.06: 'None', -3335393.88: 'None', origin_name: '42'})"
+                           ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '-': expected an identifier (line 1, column 27 (offset: 26))
+"MERGE (:`38` {name: '43', -620871.41: 'None', path: './files/LS-06.xlsx', -3348730.06: 'None', -3335393.88: 'None', origin_name: '43'})"
+                           ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '-': expected an identifier (line 1, column 27 (offset: 26))
+"MERGE (:`38` {name: '44', -620871.41: 'None', path: './files/LS-06.xlsx', -3348730.06: 'None', -3335393.88: 'None', origin_name: '44'})"
+                           ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '-': expected an identifier (line 1, column 27 (offset: 26))
+"MERGE (:`38` {name: '45', -620871.41: 'None', path: './files/LS-06.xlsx', -3348730.06: 'None', -3335393.88: 'None', origin_name: '45'})"
+                           ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '-': expected an identifier (line 1, column 27 (offset: 26))
+"MERGE (:`38` {name: '46', -620871.41: 'None', path: './files/LS-06.xlsx', -3348730.06: '4169.14', -3335393.88: 'None', origin_name: '46'})"
+                           ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '-': expected an identifier (line 1, column 27 (offset: 26))
+"MERGE (:`38` {name: '47', -620871.41: 'None', path: './files/LS-06.xlsx', -3348730.06: '-46608.98', -3335393.88: '-5237.5', origin_name: '47'})"
+                           ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '-': expected an identifier (line 1, column 27 (offset: 26))
+"MERGE (:`38` {name: '48', -620871.41: 'None', path: './files/LS-06.xlsx', -3348730.06: 'None', -3335393.88: 'None', origin_name: '48'})"
+                           ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '-': expected an identifier (line 1, column 27 (offset: 26))
+"MERGE (:`38` {name: '49', -620871.41: 'None', path: './files/LS-06.xlsx', -3348730.06: 'None', -3335393.88: 'None', origin_name: '49'})"
+                           ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '-': expected an identifier (line 1, column 27 (offset: 26))
+"MERGE (:`38` {name: '50', -620871.41: 'None', path: './files/LS-06.xlsx', -3348730.06: '69172.48', -3335393.88: 'None', origin_name: '50'})"
+                           ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '-': expected an identifier (line 1, column 27 (offset: 26))
+"MERGE (:`38` {name: '51', -620871.41: '-361258', path: './files/LS-06.xlsx', -3348730.06: '-306301.05', -3335393.88: '-306887.05', origin_name: '51'})"
+                           ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '-': expected an identifier (line 1, column 27 (offset: 26))
+"MERGE (:`38` {name: '52', -620871.41: '-86715.98', path: './files/LS-06.xlsx', -3348730.06: '-727927.77', -3335393.88: '-244073.07', origin_name: '52'})"
+                           ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '-': expected an identifier (line 1, column 27 (offset: 26))
+"MERGE (:`38` {name: '53', -620871.41: '-323783.73', path: './files/LS-06.xlsx', -3348730.06: '365092.93', -3335393.88: '3155', origin_name: '53'})"
+                           ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '-': expected an identifier (line 1, column 27 (offset: 26))
+"MERGE (:`38` {name: '54', -620871.41: '-2072370.39', path: './files/LS-06.xlsx', -3348730.06: '-3840839.66', -3335393.88: '-3601547.89', origin_name: '54'})"
+                           ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '2775770.69': expected an identifier (line 1, column 27 (offset: 26))
+"MERGE (:`58` {name: '59', 2775770.69: '555724.23', path: './files/LS-06.xlsx', 2137752.14: '5742555.53', origin_name: '59'})"
+                           ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '2775770.69': expected an identifier (line 1, column 27 (offset: 26))
+"MERGE (:`58` {name: '60', 2775770.69: 'None', path: './files/LS-06.xlsx', 2137752.14: 'None', origin_name: '60'})"
+                           ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '2775770.69': expected an identifier (line 1, column 27 (offset: 26))
+"MERGE (:`58` {name: '61', 2775770.69: 'None', path: './files/LS-06.xlsx', 2137752.14: 'None', origin_name: '61'})"
+                           ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '2775770.69': expected an identifier (line 1, column 27 (offset: 26))
+"MERGE (:`58` {name: '62', 2775770.69: '2320046.46', path: './files/LS-06.xlsx', 2137752.14: '-4604803.39', origin_name: '62'})"
+                           ^}
+Error: {code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '1': expected an identifier (line 1, column 207 (offset: 206))
+"MERGE (:`表格` {name: 'LS-06', 编制单位: 'None', path: './files/LS-06.xlsx', 单位: '元', 制表人: 'None', 负责人: 'None', 财务负责人: 'None', 单位负责人: 'None', origin_name: 'LS-06', 报告期: '2023-06', 补充资料: 'None', 现金流量附表项目: 'None', 1、将净利润调节为经营活动现金流量: 'None', 2、不涉及现金收支的投资和筹资活动: 'None', 3、现金及现金等价物净增加情况: 'None'})"
+                                                                                                                                                                                                               ^}
