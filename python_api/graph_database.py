@@ -2,7 +2,7 @@ from neo4j import GraphDatabase
 
 from utils import *
 import json
-from app import *
+# from app import *
 
 LOG_FILE = 'api.log'
 

@@ -521,10 +521,10 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick):
 
             query_row = f"已知字段：{info_dict}，待填字段：{to_fill_str}\n"
 
-            # print(f"query_row: {query_all + query_row}")
-            # ans = get_answer2(query_row) 
-            # print(ans)
-            # return {}
+            print(f"query_row: {query_all + query_row}")
+            ans = get_answer2(query_row) 
+            print(ans)
+            return {}
 
             query_all += query_row
             grid_query_num += len(query_list)
@@ -595,12 +595,12 @@ def fill_excel(input_path):
         # 2. 读取表格结构
         json_path = input_path.replace(".xlsx", f"_quick_{sheet_name}.json")
 
-        table_json_quick = get_table_quick(df.to_string())
-        with open(json_path, 'w', encoding='utf-8') as f:
-            json.dump(table_json_quick, f, ensure_ascii=False, indent=4)
+        # table_json_quick = get_table_quick(df.to_string())
+        # with open(json_path, 'w', encoding='utf-8') as f:
+        #     json.dump(table_json_quick, f, ensure_ascii=False, indent=4)
         
-        # with open(json_path, 'r', encoding='utf-8') as f:
-        #     table_json_quick = json.load(f)
+        with open(json_path, 'r', encoding='utf-8') as f:
+            table_json_quick = json.load(f)
 
         # 3. 从表格结构转化为完整数据
         to_fill_data = fill_table_from_quick(input_path, sheet_name, df, table_json_quick)
@@ -618,7 +618,7 @@ if __name__ == "__main__":
     # file_path = "./files/发货联系单.xlsx"
     # file_path = "./files/YKY.xlsx"
     # file_path = "./files/高一二班学生信息统计表.xlsx"
-    file_path = "./files/被投企业财务信息搜集表-YKY.xlsx"
+    file_path = "./files/被投企业财务信息搜集表.xlsx"
 
     if(os.path.splitext(file_path)[1] == '.xls'):
         convert_xls_to_xlsx(file_path)
