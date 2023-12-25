@@ -42,14 +42,14 @@ def gpt4_api(system, history, temperature=0.2, top_p=0.1):
     openai.api_key = global_api_key
 
     try:  # gpt-4-1106-preview: Returns a maximum of 4,096 output tokens. CONTEXT WINDOW 128,000 tokens
-        print("calling gpt4... " + str([construct_system(system), *history])[:50])
+        print("【GPT】calling gpt4... prompt: " + str([construct_system(system), *history])[:50] + "...")
         response = openai.ChatCompletion.create(
             model="gpt-4-1106-preview", 
             messages=[construct_system(system), *history],
             temperature=temperature,
             top_p=top_p
         )
-        print("response from gpt4: " + str(response['choices'][0]['message']['content'])[:50])
+        print("【GPT】response from gpt4: " + str(response['choices'][0]['message']['content'])[:50] + "...")
         return response['choices'][0]['message']['content']
     except openai.error.ServiceUnavailableError:
         print('The server is overloaded or not ready yet. Please try again later.')
@@ -63,9 +63,9 @@ def turbo_api(system, history):
     openai.api_key = global_api_key
 
     try:
-        print("calling gpt3.5... " + str([construct_system(system), *history])[:50])
+        print("【GPT】calling gpt3.5... " + str([construct_system(system), *history])[:50] + "...")
         response = openai.ChatCompletion.create(model="gpt-3.5-turbo-16k-0613", messages=[construct_system(system), *history])
-        print("response from gpt3.5: " + str(response['choices'][0]['message']['content'])[:50])
+        print("【GPT】response from gpt3.5: " + str(response['choices'][0]['message']['content'])[:50] + "...")
         return response['choices'][0]['message']['content']
     except openai.error.ServiceUnavailableError:
         print('The server is overloaded or not ready yet. Please try again later.')

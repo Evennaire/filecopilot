@@ -47,7 +47,7 @@ def process_excel(input_path):
         print(f"3 get sheet {sheet_name} all table time: {t4-t3}")
         all_sheets_data += table_json_all
 
-    print(f"get all sheets data: {time.time() - t0}")
+    print(f"get all sheets data time (s): {time.time() - t0}")
     return all_sheets_data
         
 
@@ -179,7 +179,6 @@ def get_table_quick(df_string):
     return table_json
 
 def get_entity_pos(headers):
-    print(headers)
     prompt = """
     下面是一个二维表格的表头，表格中每一行代表一个实体的所有信息。请从中挑选出最有可能代表该实体名称的一列表头，并直接输出index（index从0开始）。不要有多余信息。
     """
@@ -246,8 +245,7 @@ def should_merge(old_entity, new_entity):
 
 # 返回正式json，无gpt
 def get_table_from_quick(file_path, sheet_name, df, table_json_quick):
-    print(file_path)
-    print(table_json_quick)
+    print("get_table_from_quick: " + str(file_path) + " " + sheet_name)
     # 分表只是表格划分，不单独作为实体
 
     all_nodes_data = get_all_nodes_with_attributes()
@@ -287,8 +285,8 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick):
         print()
         # todo: 如果header是数字则出错了
         header = [str(i) for i in header]
-        print(header)
-        print()
+        # print(header)
+        # print()
 
         row_entity_col = entity_col - start_col
         # 用gpt重新判断一遍
@@ -433,10 +431,10 @@ def fill_table(table_json):
 
 # 按sheet填写
 def fill_table_from_quick(file_path, sheet_name, df, table_json_quick):
-    print(file_path)
+    print("fill_table_from_quick: " + str(file_path) + " " + sheet_name)
 
     main_table_title = os.path.split(file_path)[-1]
-    print(main_table_title)
+    # print(main_table_title)
 
     table_extra_info = table_json_quick["table_extra_info"]
     properties = []
@@ -466,11 +464,11 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick):
             entity_col = start_col
 
         header = df.iloc[header_row-1, start_col-1:end_col].tolist()
-        print()
+        # print()
         # todo: 如果header是数字则出错了
         header = [str(i) for i in header]
-        print(header)
-        print()
+        # print(header)
+        # print()
 
         row_entity_col = entity_col - start_col
         # 用gpt重新判断一遍
@@ -587,8 +585,7 @@ def fill_excel(input_path):
             sheet[cell] = value
         wb.save(file_path_cp)
 
-    print(f"fill all sheets: {time.time() - t0}")
-    
+    print(f"fill all sheets time (s): {time.time() - t0}")
 
 
 if __name__ == "__main__":
