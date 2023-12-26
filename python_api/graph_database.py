@@ -172,6 +172,48 @@ def get_all_nodes_with_attributes():
 
         return nodes_data
 
+# 得到节点所有属性和一跳关系节点信息
+# entities_name: 节点name列表
+# return: list of string 
+def get_entities_info(entities_name):
+    try:
+        with GraphDatabase.driver(neo4j_uri, auth=neo4j_auth) as driver:
+            driver.verify_connectivity()
+
+            all_nodes = {}
+            relations_info = set()
+            for name in entities_name:
+                # 获取节点及其一跳关系的节点信息
+                records, summary, keys = driver.execute_query(
+                    "MATCH (related)-[r]->(n {{name: '{name}'}}) "
+                    "RETURN n, type(r) as relationType, related".format(name=name),
+                    database_="neo4j",
+                )
+                for record in records:
+                    # 添加节点到集合以确保唯一性
+                    all_nodes[record["n"]['name']] = dict(record["n"])#', '.join([f'{k}:{v}' for k, v in dict(record["n"]).items()])
+                    all_nodes[record["related"]['name']] = dict(record["related"])#', '.join([f'{k}:{v}' for k, v in dict(record["related"]).items()])
+                    # 收集关系信息
+                    relations_info.add(f"{record['related']['name']}-{record['relationType']}->{record['n']['name']}")
+
+            relations_info = list(relations_info)
+            # 提取所有独特节点的属性信息
+            nodes_info = []
+            for k, v in all_nodes.items():
+                origin_name = None
+                if "origin_name" in v:
+                    origin_name = v['origin_name']
+                    del v["origin_name"]
+                if "path" in v:
+                    del v["path"]
+                nodes_info.append(f"'{origin_name}', properties: {v}")
+
+            return [f" -  {str(info)}" for i, info in enumerate(nodes_info + relations_info)]
+        
+    except Exception as e:
+        print("Error occurred in get_entities_info: " + str(e))
+        return []
+
 
 def get_ontology():
     with GraphDatabase.driver(neo4j_uri, auth=neo4j_auth) as driver:
@@ -257,4 +299,5 @@ if __name__ == "__main__":
     # add_node("Alice", "phone", "1888")
     # get_all_nodes()
     # get_ontology()
+    print('\n'.join(get_entities_info(["资产总计_1", "资产总计_2"])))
     pass

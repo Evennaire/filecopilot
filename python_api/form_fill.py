@@ -76,57 +76,6 @@ def read_sheet(ws):
     # df = clean_and_create_dataframe(sheet_data)
     return df
 
-
-# def get_table(file_path):
-#     read_res = read_all_sheets_without_gpt(file_path).to_string()
-#     print(read_res)
-#     prompt = """
-#         你是一个优秀的表格读取员，拥有对表格内容的语义理解能力。
-#         以下是一张待填的excel表格，表格中许多项是空的，表示待填，请用null表示。里面可能包含多个分表。每个分表可能包含一个二维表格，除二维表格之外可能含有额外补充的表格信息。请注意:
-#         1. 二维表格可以认为其中有一行/列为表头，其余为表格内容，table_2D中的每个键值对的列表对应表格内容的一行或一列，每一项中的value为表格内容，key是提取出的表头信息。
-#         2. 列表补充信息的一个value可能有多个key，请选择最重要的一个，也可能没有key，请自行补充最可能的key。
-#         现在请输出一个json，每个object是一张分表，格式大致如下：
-#         [
-#             {
-#                 "table_info": <string>,
-#                 "table_2D": [
-#                     [
-#                         [key, value, key_row, key_col, value_row, value_col],
-#                         [key, value, key_row, key_col, value_row, value_col],
-#                         ...
-#                     ],
-#                     [
-#                         [key, value, key_row, key_col, value_row, value_col],
-#                         [key, value, key_row, key_col, value_row, value_col],
-#                         ...
-#                     ],
-#                     ...
-#                 ],
-#                 "table_extra_info": [
-#                     [key, value, key_row, key_col, value_row, value_col],
-#                     ...
-#                 ]
-#             }
-#         ]
-#         其中，key_row, key_col, value_row, value_col请用从0开始的index表示。请仔细考虑语义后给出完整json，不要有多余字符。
-
-#     """
-#     res = gpt4_api(prompt, [construct_user(read_res)])
-#     pattern = r'\[.*\]'
-#     match = re.search(pattern, res, re.S)
-#     if match:
-#         json_str = match.group()
-#         try:
-#             table_json = json.loads(json_str)
-#         except json.JSONDecodeError as e:
-#             print(f"JSON 解析失败：{e}")
-#             print("解析失败的返回结果：" + res)
-#     else:
-#         print("未找到匹配json")
-
-#     print(table_json)
-#     return table_json
-
 def get_table_quick(df_string):
     print(df_string)
     prompt = """
@@ -403,32 +352,6 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick):
         
     return results
 
-
-# def fill_table(table_json):
-#     to_fill_data = {}
-#     for table in table_json:
-#         table_info = table["table_info"]
-#         for kv_1D in table["table_extra_info"]:
-#             pass
-        
-#         for items in table["table_2D"]:
-#             known_info = {k:v for k, v, _, _, _, _ in items if v != None}
-#             for kv_2D in items:
-#                 k, v, key_row, key_col, value_row, value_col = kv_2D
-#                 if v == None:
-#                     query = f"""
-#                     在 {table_info,} 中，已知以下字段：{known_info}
-#                     填写该字段：{str(k)} :
-#                     """
-#                     print(query)
-#                     ans = "replace"#get_answer(query)
-#                     print(ans)
-
-#                     to_fill_data[transform_pos_to_dataitem(value_row, value_col)] = ans
-                    
-#     return to_fill_data
-
-
 # 按sheet填写
 def fill_table_from_quick(file_path, sheet_name, df, table_json_quick):
     print("fill_table_from_quick: " + str(file_path) + " " + sheet_name)
@@ -521,10 +444,11 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick):
 
             query_row = f"已知字段：{info_dict}，待填字段：{to_fill_str}\n"
 
-            print(f"query_row: {query_all + query_row}")
-            ans = get_answer2(query_row) 
-            print(ans)
-            return {}
+            # print(f"query_row: {query_all + query_row}")
+            # ans = get_answer2(query_all + query_row) 
+            # print(ans)
+            # to_fill_data[transform_pos_to_dataitem(query_list[0][1], query_list[0][2])] = ans
+            # return {}
 
             query_all += query_row
             grid_query_num += len(query_list)
@@ -533,8 +457,8 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick):
         
         print("query_all: " + query_all)
 
-        # todo
-        # ans = 'replace' 
+        # 批量查询填写
+        ans = 'replace' 
         ans = get_answer2(query_all)
         print(ans)
 
@@ -618,7 +542,7 @@ if __name__ == "__main__":
     # file_path = "./files/发货联系单.xlsx"
     # file_path = "./files/YKY.xlsx"
     # file_path = "./files/高一二班学生信息统计表.xlsx"
-    file_path = "./files/被投企业财务信息搜集表.xlsx"
+    file_path = "./files/LS财务信息搜集表.xlsx"
 
     if(os.path.splitext(file_path)[1] == '.xls'):
         convert_xls_to_xlsx(file_path)
@@ -635,12 +559,3 @@ if __name__ == "__main__":
 
 
     # get_entity_pos(['中文品名/英文品名', '生产单号', 'PO#', '规格型号', '数量（台）', '箱数（CTNS)', '重量(KGS)', '体积(CBM)', '备件彩盒'])
-        
-    # table_json = {}
-    # with open(json_path, 'r', encoding='utf-8') as f:
-    #     table_json = json.load(f)
-    # print(table_json)
-    # to_fill_data = fill_table(table_json)
-
-    # print(to_fill_data)
-
