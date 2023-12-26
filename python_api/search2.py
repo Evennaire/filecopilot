@@ -99,11 +99,12 @@ template3 = """请你扮演一个知识管理系统中的聊天机器人，根�
 
 向量数据库检索到的段落、实体和关系条目为：
 {}
-图数据库的检索语句为：
-{}
-图数据库的检索结果为：
-{}
 """
+
+# 图数据库的检索语句为：
+# {}
+# 图数据库的检索结果为：
+# {}
 
 def get_answer2(query):
     '''
@@ -184,7 +185,7 @@ def get_answer2(query):
     context_contents_full = "\n".join(context_contents_full)
     # print(context_contents_full)
 
-    system_str = template3.format(context_contents_full, CQL, graph_answer)
+    system_str = template3.format(context_contents_full)#, CQL, graph_answer)
 
     print("system +++++++++++++++")
     print(system_str)
@@ -193,7 +194,8 @@ def get_answer2(query):
     print("+++++++++++++++")
 
 
-    answer = turbo_api(system_str, [construct_user(query)], "gpt-3.5-turbo-1106")
+    # answer = turbo_api(system_str, [construct_user(query)], "gpt-3.5-turbo-1106")
+    answer = gpt4_api(system_str, [construct_user(query)])
     start_time = log_step_time(start_time, "get final answer")
     return answer
     # return "图数据库检索结果：" + str(graph_answer)
@@ -280,7 +282,7 @@ def get_contexts(query, strategy):
     except:
         return "", ""
     
-    results = query_pinecone(query, 5)
+    results = query_pinecone(query, 10)
     contexts = [str(item['metadata']) for item in results]
     # 只要metadata中的content(data)
     context_contents = [item['metadata']['data'] for item in results]

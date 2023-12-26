@@ -2,5 +2,6 @@ node_modules
 .DS_Store
 python_api/__pycache__/*
 python_api/files/*
-python_api/*.log
+python_api/api.log
+python_api/ontology.json
 

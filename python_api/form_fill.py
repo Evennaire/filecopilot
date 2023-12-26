@@ -86,7 +86,7 @@ def get_table_quick(df_string):
         2. 分表的二维表格，用table_content字段表示，可认为是一个矩形，包含开始行、结束行、开始列、结束列四个位置参数。每个分表有一个表头，表头有横向/纵向两个方向：(1)如果是横向表头，则除表头外的每一行都是一个数据项，代表一个实体的所有属性信息，表头分别是它的属性名，其中有一列指示了该实体的名字。(2)如果是纵向表头，则每一列都是一个数据项，代表一个实体的所有属性信息，表头分别是它的属性名，其中有一行指示了该实体的名字。
         一般来说，代表实体名字的列或行中的数据应该都不是缺失的，且没有重复项；几个分表可能共用一个表头，表头所在行或列中的数据也应该都不是缺失的，且一般不会是浮点数。
         你需要输出表格的四个位置参数，根据【表头能否作为同行或同列数据的属性名】来判断表头是横向（或纵向），并输出表头的行号（或列号），同时判断实体名字的列号（或行号），示例格式如下：[start_row, end_row, start_col, end_col, vertical/horizontal, header_row, entity_col]
-        3. 总表或分表的属性信息一般位于二维表格的前面或后面，是一些key-value对，用table_extra_info字段表示。一个value可能有多个key，请选择最重要的一个，也可能没有key，请自行补充最可能的key，即该值所代表的属性名称。如果value或key能在表格中定位到单元格，请输出单元格的行号和列号,否则用-1表示。示例格式如下：[key, value, key_row, key_col, value_row, value_col]
+        3. 总表或分表的属性信息一般位于二维表格的前面或后面，是一些key-value对，例如时间、负责人等属性，在table_extra_info字段中表示。一个value可能有多个key，请选择最重要的一个，也可能没有key，请自行补充最可能的key，即该值所代表的属性名称。如果value或key能在表格中定位到单元格，请输出单元格的行号和列号,否则用-1表示。示例格式如下：[key, value, key_row, key_col, value_row, value_col]
         其中，所有行号/列号都是从1开始的。
 
         现在请输出一个表示总表和其中分表的json，格式大致如下：
@@ -130,6 +130,7 @@ def get_table_quick(df_string):
 def get_entity_pos(headers):
     prompt = """
     下面是一个二维表格的表头，表格中每一行代表一个实体的所有信息。请从中挑选出最有可能代表该实体名称的一列表头，并直接输出index（index从0开始）。不要有多余信息。
+    实体可能是：人名、地名、班级、公司名称、项目名称等，行次、序号一般不作为实体。
     """
     res = gpt4_api(prompt, [construct_user("['序号', '姓名', '住址']"), construct_assistant("1"),construct_user(str(headers))])
     
@@ -205,6 +206,10 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick):
     print(main_table_title)
 
     table_extra_info = table_json_quick["table_extra_info"]
+    table_extra_info_all = [item for item in table_extra_info]
+
+    # todo: gpt判断表格代表的实体和类型（根据已有本体）
+    table_entity = os.path.splitext(main_table_title)[0]
 
     # 分表，实体数据
     all_entity = []
@@ -212,7 +217,7 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick):
     for subtable in subtables:
         subtable_title = subtable["table_title"]
         subtable_extra_info = subtable["table_extra_info"]
-        table_extra_info.extend(subtable_extra_info)
+        table_extra_info_all.extend(subtable_extra_info)
 
         if "table_content" not in subtable:
             print("未找到table_content")
@@ -250,7 +255,7 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick):
             row_data = df.iloc[row-1, start_col-1:end_col].tolist()
 
             # 过滤所有行都是空的情况
-            if all(item is None for item in row_data):
+            if all(item is None or item == "" for item in row_data):
                 continue
 
             data_dict = dict(zip(header, row_data))
@@ -294,13 +299,21 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick):
                     new_number += 1
             
                 entity += f'_{new_number}'
-                print("entity new_name: "+ entity)
+            else:
+                entity += '_0'
+            # print("entity new_name: "+ entity)
  
             # 构建实体、属性和关系
             nodes = [[entity, "rdf:type", header[row_entity_col]]]
             properties = [[entity, header[i], row_data[i]] for i in range(len(header)) if i != row_entity_col]
             properties.append([entity, "origin_name", origin_name])
             relations = []  # 根据需要构建关系
+
+            # 增加表格属性
+            for prop in subtable_extra_info + table_extra_info:
+                properties.append([entity, prop[0], prop[1]])
+            properties.append([entity, "表格", table_entity])
+            properties.append([entity, "sheet", sheet_name])
 
             # 构建结果字典
             result = {
@@ -322,14 +335,12 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick):
 
 
     # 表格属性
-    # todo: gpt判断表格代表的实体和类型（根据已有本体）
     # todo: 注意这里加了sheet_num次整张表格的实体，都是一样的，之后可能会改
-    table_entity = os.path.splitext(main_table_title)[0]
     nodes = [[table_entity, "rdf:type", "表格"]]
     properties = []
     relations = []
 
-    for item in table_extra_info:
+    for item in table_extra_info_all:
         key, value, key_row, key_col, value_row, value_col = item
         properties.append([table_entity, key, value])
     
@@ -453,7 +464,7 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick):
             query_all += query_row
             grid_query_num += len(query_list)
 
-        query_all += """\n带序号的方括号内为待填内容。结果以key从1到grid_query_num的JSON返回，例如：{"ans1": "22", "ans2":"张三"}。不要有额外信息。\n"""
+        query_all += """\n带序号的方括号内为待填内容。简单分析，并最终给出key从1到{}的JSON，例如：{{"ans1": "22", "ans2":"张三", ...}}\n""".format(grid_query_num)
         
         print("query_all: " + query_all)
 
@@ -462,7 +473,7 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick):
         ans = get_answer2(query_all)
         print(ans)
 
-        pattern = r'\{.*\}'
+        pattern = r'\{\s*"ans1":.*\}'
         match = re.search(pattern, ans, re.S)
         if match:
             json_str = match.group()
