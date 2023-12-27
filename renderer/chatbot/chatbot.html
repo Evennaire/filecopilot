@@ -51,6 +51,7 @@
             max-width: 16%;
             margin: 0px 10px;
             margin-right: 10px;
+            padding-left: 10px;
         }
 
         .logo-container p {
@@ -142,21 +143,116 @@
         /* 文件上传部分 */
 
         #upload-area {
+
             text-align: center;
             height: 200px;
 
-            margin: 18px;
+            margin: 5px;
+            margin-right: 18px;
             margin-top: 2px;
-            border: 2px dashed #ccc;
-            border-radius: 20px;
+            border: 2px dashed #ebebeb;
+            border-radius: 10px;
             background-color: #fff;
             transition: 0.2s ease-in-out;
+
+            cursor: pointer;
+
+            font-size: 16px;
         }
 
         #upload-area:hover {
 
-            background-color: rgb(244, 244, 244);
+            /* background-color: rgb(244, 244, 244); */
+            cursor: pointer;
         }
+
+
+        #filelist-area {
+            height: 200px;
+            /* background-color: rgb(78, 78, 78); */
+            width: 60%;
+            margin: 0px;
+            margin-left: 0px;
+            margin-top: 2px;
+            transition: 0.2s ease-in-out;
+            color: #000;
+
+            overflow-y: scroll;
+
+        }
+
+        #file-list {
+            list-style-type: none;
+            padding: 0;
+            margin-top: 0;
+        }
+
+        .file-item {
+            position: relative;
+            padding-left: 50px;
+            padding-right: 20px;
+            padding-top: 16px;
+            padding-bottom: 16px;
+            border-radius: 10px;
+
+            margin-bottom: 10px;
+
+            cursor: pointer;
+
+            font-size: 16px;
+
+            border: 1px solid #fff;
+
+            transition: 0.2s ease-in-out;
+
+        }
+
+
+        .file-item:hover {
+
+            border-color: #efefef;
+            background-color: rgb(248, 248, 249);
+
+        }
+
+
+        .selected-file {
+            border-color:#007bff;
+        }
+
+        .file-item .close-button {
+            width: 3%;
+            position: absolute;
+            top: 50%;
+            right: 10px;
+            /* 调整 right 的值来控制距离右侧的距离 */
+            transform: translateY(-50%);
+            cursor: pointer;
+        }
+
+        .file-item .filetype-icon {
+            height: 60%;
+            position: absolute;
+            margin-right:5px;
+            top: 50%;
+            left: 10px;
+            /* 调整 right 的值来控制距离右侧的距离 */
+            transform: translateY(-50%);
+        }
+
+        .file-item .loading-button {
+
+            height: 30%;
+            position: absolute;
+            margin-right:5px;
+            top: 50%;
+            right: 30px;
+            /* 调整 right 的值来控制距离右侧的距离 */
+            transform: translateY(-50%);
+
+        }
+
+        
 
         #upload-label {
             display: block;
@@ -182,7 +278,7 @@
             /*  border: 1px solid #ccc; */
             padding: 10px;
             width: 630px;
-            height: 46vh;
+            height: 44vh;
             overflow-y: auto;
             /* background-color: #fff; */
             border-radius: 20px;
@@ -272,7 +368,7 @@
             font-family: Mulish; 
             font-weight: 700; 
             word-wrap: break-word">欢迎来到FileMind，你的个人知识库助手。</div>
-            <div style="color: #666666; font-size: 14px; 
+        <div style="color: #666666; font-size: 14px; 
             font-family: Mulish; 
             font-weight: 400; 
             word-wrap: break-word;
@@ -321,18 +417,27 @@
         </div>
     </div>
 
+
+
     <div id="main-content">
         <!-- 1 Home 内容 -->
         <div id="home-content" class="content">
             <!-- 文件上传部分 -->
-            <div id="upload-area" ondrop="dropHandler(event)" ondragover="dragOverHandler(event)">
-                <label for="file-input" id="upload-label">
-                    <img src="./assets/icons/upload.png" alt="Upload Logo">
-                    <p>拖放文件到此处或者点击上传</p>
-                </label>
-                <input type="file" id="file-input" style="display: none;" onchange="fileSelected(this)">
+            <div class="top-area" style="display:flex;">
+                <div id="upload-area" ondrop="dropHandler(event)" ondragover="dragOverHandler(event)">
+                    <label for="file-input" id="upload-label">
+                        <img src="./assets/icons/upload.png" alt="Upload Logo" style="width:20%;cursor: pointer;">
+                        <p>拖放文件到此处或者点击上传</p>
+                    </label>
+                    <input type="file" id="file-input" style="display: none;" onchange="fileSelected(this)">
+                </div>
+                <div id="filelist-area">
+                    <ul id="file-list">
 
+                    </ul>
+                </div>
             </div>
+
 
             <!-- 对话容器 -->
             <div id="chat-container">
