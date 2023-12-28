@@ -23,7 +23,7 @@ pinecone_index_name = "filecopilot"
 neo4j_uri = "neo4j+s://c3fd6c18.databases.neo4j.io:7687"
 neo4j_auth = ("neo4j", "REMOVED_SECRET")
 
-# # By ywt:
+# By ywt:
 # neo4j_uri = "neo4j+s://27a69d31.databases.neo4j.io:7687"
 # neo4j_auth = ("neo4j", "REMOVED_SECRET")
 

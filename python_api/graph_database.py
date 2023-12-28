@@ -196,7 +196,8 @@ def get_entities_info(entities_name):
                     # 收集关系信息
                     relations_info.add(f"{record['related']['name']}-{record['relationType']}->{record['n']['name']}")
 
-            relations_info = list(relations_info)
+            # relations_info = list(relations_info)
+            relations_info = []
             # 提取所有独特节点的属性信息
             nodes_info = []
             for k, v in all_nodes.items():

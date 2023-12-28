@@ -99,12 +99,12 @@ template3 = """请你扮演一个知识管理系统中的聊天机器人，根�
 
 向量数据库检索到的段落、实体和关系条目为：
 {}
+图数据库的检索语句为：
+{}
+图数据库的检索结果为：
+{}
 """
 
-# 图数据库的检索语句为：
-# {}
-# 图数据库的检索结果为：
-# {}
 
 def get_answer2(query):
     '''
@@ -139,22 +139,7 @@ def get_answer2(query):
     # graph_answer = graph_search(query, schema, strategy)
     if CQL is None:
         graph_answer = "未生成CQL"
-    print(CQL)
-    if isinstance(CQL, (list)):
-        graph_answer = []
-        for cql_item in CQL:
-            graph_answer_item = exec_query(cql_item)
-            if graph_answer_item == None:
-                graph_answer_item = cql_item # todo: 没有生成pypher语句，直接生成了答案
-            elif len(graph_answer_item) == 0:
-                graph_answer_item = ""
-            graph_answer.append(graph_answer_item)
-        graph_answer = str(graph_answer)
-    elif isinstance(CQL, (str)):
-        graph_answer = exec_query(CQL)
-        if graph_answer == None:
-            graph_answer = CQL  # todo: 没有生成pypher语句，直接生成了答案
-
+    graph_answer = exec_query(CQL)
     if len(graph_answer) == 0:
         graph_answer = "对不起，没有查询到相关信息"
 
@@ -162,40 +147,9 @@ def get_answer2(query):
     start_time = log_step_time(start_time, "graph_search")
 
     # STEP 3: 总结得到最终答案
-    context_contents_full = []
-    contents = context_contents.split('\n')
-    entities_name = []
+    system_str = template3.format(context_contents, CQL, graph_answer)
 
-    for content in contents:
-        try:
-            content_json = json.loads(content.replace("None", "\"None\"").replace("\'", "\""))
-            if isinstance(content_json, (list)) and len(content_json) == 3:
-                entity_name = content_json[0]
-                entities_name.append(entity_name)
-            else:
-                context_contents_full.append(" - " + content)
-        except Exception as e:
-            print(e)
-            print("content is not json: "+ content)
-            # 向量内容不是三元组，不含node
-            pass
-
-    nodes_info = get_entities_info(entities_name)
-    context_contents_full.extend(nodes_info) # node所有信息
-    context_contents_full = "\n".join(context_contents_full)
-    # print(context_contents_full)
-
-    system_str = template3.format(context_contents_full)#, CQL, graph_answer)
-
-    print("system +++++++++++++++")
-    print(system_str)
-    print("user +++++++++++++++++")
-    print(query)
-    print("+++++++++++++++")
-
-
-    # answer = turbo_api(system_str, [construct_user(query)], "gpt-3.5-turbo-1106")
-    answer = gpt4_api(system_str, [construct_user(query)])
+    answer = turbo_api(system_str, [construct_user(query)], "gpt-3.5-turbo-1106")
     start_time = log_step_time(start_time, "get final answer")
     return answer
     # return "图数据库检索结果：" + str(graph_answer)
@@ -360,4 +314,5 @@ if __name__ == "__main__":
     #  单号是1858-2的吸尘器定了多少箱，谁发的货？
     # print(get_answer2("查一下表格“发货联系单xlsx”的货物信息，我想知道编号是1858-2的吸尘器的数量"))
     print(get_answer2("查一下在杨某审批的表格里，型号编号是WS642AE的吸尘器的重量"))
+    # print(get_answer2("YKY公司2023年5月的资产总计是多少"))
     print("[Total Time Used]: ", time.time() - start_time, "s")

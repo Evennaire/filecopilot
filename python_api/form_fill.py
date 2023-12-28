@@ -3,6 +3,8 @@ from readExcel import *
 from search2 import *
 import time
 
+# ============ 读取 ==============
+
 # input: file path
 # output: all sheets json
 def process_excel(input_path):
@@ -363,6 +365,14 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick):
         
     return results
 
+
+
+
+
+
+# ============ 填写 ==============
+
+
 # 按sheet填写
 def fill_table_from_quick(file_path, sheet_name, df, table_json_quick):
     print("fill_table_from_quick: " + str(file_path) + " " + sheet_name)
@@ -470,7 +480,7 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick):
 
         # 批量查询填写
         ans = 'replace' 
-        ans = get_answer2(query_all)
+        ans = get_answer_to_fill(query_all)
         print(ans)
 
         pattern = r'\{\s*"ans1":.*\}'
@@ -530,12 +540,12 @@ def fill_excel(input_path):
         # 2. 读取表格结构
         json_path = input_path.replace(".xlsx", f"_quick_{sheet_name}.json")
 
-        # table_json_quick = get_table_quick(df.to_string())
-        # with open(json_path, 'w', encoding='utf-8') as f:
-        #     json.dump(table_json_quick, f, ensure_ascii=False, indent=4)
+        table_json_quick = get_table_quick(df.to_string())
+        with open(json_path, 'w', encoding='utf-8') as f:
+            json.dump(table_json_quick, f, ensure_ascii=False, indent=4)
         
-        with open(json_path, 'r', encoding='utf-8') as f:
-            table_json_quick = json.load(f)
+        # with open(json_path, 'r', encoding='utf-8') as f:
+        #     table_json_quick = json.load(f)
 
         # 3. 从表格结构转化为完整数据
         to_fill_data = fill_table_from_quick(input_path, sheet_name, df, table_json_quick)
@@ -549,11 +559,74 @@ def fill_excel(input_path):
     print(f"fill all sheets time (s): {time.time() - t0}")
 
 
+# 批量填写表格的搜索流程（只涉及向量搜索）
+def get_answer_to_fill(query):
+
+    start_time = time.time()
+
+    # STEP 0: 读取schema
+    schema = get_ontology()
+    start_time = log_step_time(start_time, "get_onotology")
+    
+    # STEP 1.1: 识别带查询三元组
+    intention, strategy = get_strategy(query, schema)
+    start_time = log_step_time(start_time, "get_strategy")
+
+    if intention == "a":
+        return strategy # 纯聊天
+    
+    # STEP 1.2: 查询向量数据库
+    contexts, context_contents = get_contexts(query, strategy)
+    print(context_contents)
+    start_time = log_step_time(start_time, "get_contexts")
+
+    # STEP 3.0: 根据三元组获取节点所有属性
+    context_contents_full = []
+    contents = context_contents.split('\n')
+    entities_name = []
+
+    for content in contents:
+        try:
+            content_json = json.loads(content.replace("None", "\"None\"").replace("\'", "\""))
+            if isinstance(content_json, (list)) and len(content_json) == 3:
+                entity_name = content_json[0]
+                entities_name.append(entity_name)
+            else:
+                context_contents_full.append(" - " + content)
+        except Exception as e:
+            print(e)
+            print("content is not json: "+ content)
+            # 向量内容不是三元组，不含node
+            pass
+
+    nodes_info = get_entities_info(entities_name)
+    context_contents_full.extend(nodes_info) # node所有信息
+    context_contents_full = "\n".join(context_contents_full)
+    # print(context_contents_full)
+
+    # STEP 3: 组成prompt得到答案
+    system_str = """
+    请你扮演一个知识管理系统中的聊天机器人，根据这些从知识库中检索出来的信息条目，简洁清晰地回答用户的任何问题。
+    向量数据库检索到的段落、实体和关系条目为：
+    {}
+    """.format(context_contents_full)#, CQL, graph_answer)
+
+    print("system +++++++++++++++")
+    print(system_str)
+    print("user +++++++++++++++++")
+    print(query)
+    print("+++++++++++++++")
+
+    answer = gpt4_api(system_str, [construct_user(query)])
+    start_time = log_step_time(start_time, "get final answer")
+    return answer
+
+
 if __name__ == "__main__":
     # file_path = "./files/发货联系单.xlsx"
     # file_path = "./files/YKY.xlsx"
     # file_path = "./files/高一二班学生信息统计表.xlsx"
-    file_path = "./files/LS财务信息搜集表.xlsx"
+    file_path = "./files/YKY财务信息搜集表.xlsx"
 
     if(os.path.splitext(file_path)[1] == '.xls'):
         convert_xls_to_xlsx(file_path)
@@ -567,6 +640,5 @@ if __name__ == "__main__":
     
     # 填表
     fill_excel(file_path)
-
 
     # get_entity_pos(['中文品名/英文品名', '生产单号', 'PO#', '规格型号', '数量（台）', '箱数（CTNS)', '重量(KGS)', '体积(CBM)', '备件彩盒'])
