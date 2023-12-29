@@ -217,7 +217,7 @@
 
 
         .selected-file {
-            border-color:#007bff;
+            border-color: #007bff;
         }
 
         .file-item .close-button {
@@ -233,7 +233,7 @@
         .file-item .filetype-icon {
             height: 60%;
             position: absolute;
-            margin-right:5px;
+            margin-right: 5px;
             top: 50%;
             left: 10px;
             /* 调整 right 的值来控制距离右侧的距离 */
@@ -244,7 +244,7 @@
 
             height: 30%;
             position: absolute;
-            margin-right:5px;
+            margin-right: 5px;
             top: 50%;
             right: 30px;
             /* 调整 right 的值来控制距离右侧的距离 */
@@ -252,7 +252,7 @@
 
         }
 
-        
+
 
         #upload-label {
             display: block;
@@ -342,6 +342,7 @@
 
         }
     </style>
+    <link rel="stylesheet" href="./assets/css/download-box.css">
     <link rel="stylesheet" href="./assets/css/starter.css">
     <link rel="stylesheet" href="./assets/css/history.css">
     <link rel="stylesheet" href="./assets/css/settings.css">
@@ -447,7 +448,21 @@
                 </div>
                 <div class="message">
                     <img src="./assets/icons/you_icon.png">
-                    你好！
+                    你好！请给我文件。
+                </div>
+                <div class="message">
+                    <img src="./assets/icons/bot_icon.png">
+                    <div class="message-text">
+                        这是你要获取的文件。
+                        <div class="download-box">
+                            example.txt
+                            <div class="download-button">
+                                <img src="./assets/icons/download.png" style="width:10px;height:10px;margin:2px;">
+                            </div>
+                        </div>
+                        
+                    </div>
+
                 </div>
                 <!-- 在这里显示用户和机器人的对话 -->
             </div>
