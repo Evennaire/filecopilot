@@ -7,7 +7,7 @@ import time
 
 # input: file path
 # output: all sheets json
-def process_excel(input_path):
+def process_excel(input_path, local_path):
     wb = openpyxl.load_workbook(input_path, data_only=True)  # 防止读取公式而不是数值
     all_sheets_data = []
     t0 = time.time()
@@ -51,7 +51,7 @@ def process_excel(input_path):
         t3 = time.time()
         print(f"2 get sheet {sheet_name} quick table time: {t3-t2}")
         # 3. 从表格结构转化为完整数据
-        table_json_all = get_table_from_quick(input_path, sheet_name, df, table_json_quick, table_entity, table_entity_label)
+        table_json_all = get_table_from_quick(input_path, sheet_name, df, table_json_quick, table_entity, table_entity_label, local_path)
 
         t4 = time.time()
         print(f"3 get sheet {sheet_name} all table time: {t4-t3}")
@@ -235,7 +235,7 @@ def should_merge(old_entity, new_entity):
 
 
 # 返回正式json，无gpt
-def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_entity, table_entity_label):
+def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_entity, table_entity_label, local_path):
     print("get_table_from_quick: " + str(file_path) + " " + sheet_name)
     # 分表只是表格划分，不单独作为实体
 
@@ -401,8 +401,7 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
 
             # 构建结果字典
             result = {
-                "file": {"name": main_table_title, "path": file_path},
-                "pos": [sheet_name, row],
+                "src": {"src_file_name": main_table_title, "src_file_path": local_path, "src_page": sheet_name, "src_row": row},
                 "para": data_dict,
                 "nodes": nodes,
                 "properties": properties,
@@ -437,8 +436,7 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
     
 
         results.append({
-            "file": {"name": main_table_title, "path": file_path},
-            "pos": [sheet_name, 0],
+            "src": {"src_file_name": main_table_title, "src_file_path": local_path, "src_page": sheet_name, "src_row": 0},
             "para": None,
             "nodes": nodes,
             "properties": properties,

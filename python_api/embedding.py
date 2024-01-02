@@ -23,40 +23,36 @@ def process_embedding(text, mode: int, model: str ="text-embedding-ada-002") -> 
         relations = []
         nodes_to_properties = {} # dict of {"张三": {"学号": "20210101"}}
 
-        file_name = text[0]["file"]["name"]
-        file_path = text[0]["file"]["path"]
-        basic_metadata = {
-            "file_name": file_name,
-            "file_path": file_path
-        }
-
-        for sheet in text:
-            if sheet["para"] is not None:
-                content = str(sheet["para"])
+        for dataitem in text:
+            metadata = dataitem['src'] if 'src' in dataitem and dataitem['src'] != None else {}
+            if dataitem["para"] is not None:
+                content = str(dataitem["para"])
                 contents.append(content)
-            if sheet["nodes"] is not None:
-                nodes = nodes + sheet["nodes"]
-            if sheet["properties"] is not None:
-                properties = properties + sheet["properties"]
-            if sheet["relations"] is not None:
-                relations = relations + sheet["relations"]
+                metadatas.append(metadata)
+            if dataitem["nodes"] is not None:
+                nodes += [triple + [metadata] for triple in dataitem["nodes"]]
+            if dataitem["properties"] is not None:
+                properties += [triple + [metadata] for triple in dataitem["properties"]]
+            if dataitem["relations"] is not None:
+                relations += [triple + [metadata] for triple in dataitem["relations"]]
 
+        # 过滤三元组
         nodes = [node for node in nodes if (node[0] and type(node[0]) != dict)]
         properties = [n_property for n_property in properties if n_property[0] and n_property[1] and n_property[2] and type(n_property[0]) != dict]
         relations = [relation for relation in relations if relation[0] and relation[2] and type(relation[0]) != dict and type(relation[2]) != dict]
+        # node其它property作为metadata
         for node in nodes:
             nodes_to_properties[node[0]] = {}
         for n_property in properties:
             nodes_to_properties[n_property[0]][n_property[1]] = n_property[2]
 
+        # 三元组加入content和metadata
         triples = nodes + properties + relations
-        for content in contents:
-            metadatas.append(basic_metadata)
         for triple in triples:
             triple_metadata = nodes_to_properties[triple[0]] if triple[0] in nodes_to_properties else {}
-            triple_metadata = {**triple_metadata, **basic_metadata}
+            triple_metadata = {**triple_metadata, **triple[3]}
             metadatas.append(triple_metadata)
-        contents = contents + [str(triple) for triple in triples]
+        contents = contents + [str(triple[0:3]) for triple in triples]
 
         # print(len(contents))
         # print(len(metadatas))

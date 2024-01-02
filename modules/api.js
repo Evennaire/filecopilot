@@ -19,7 +19,10 @@ async function initDB(filePathsDB) {
         var filepath = filePathsDB[i]
         // 读取文件
         if (isFileToProcess(filepath)) {
-            const structuredContent = await sendPostRequest('http://127.0.0.1:5000/processFile', { "file" : filepath });
+            const structuredContent = await sendPostRequest('http://127.0.0.1:5000/processFile', { 
+                "file" : filepath, 
+                "filepath": filepath 
+            });
             
             if (structuredContent) {
                 console.log("解析后的文件：" + JSON.stringify(structuredContent));

@@ -82,6 +82,12 @@ def read_file():
         response['status'] = 400
         response['message'] = "No selected file"
         return response
+
+    local_path = request.form.get("filepath")
+    if not local_path:
+        response['status'] = 400
+        response['message'] = "No local filepath"
+        return response
     
     if file.filename.endswith(".xlsx") or file.filename.endswith(".xls"):
         file_path = os.path.join(app.config['UPLOAD_FOLDER'], file.filename)
@@ -96,7 +102,7 @@ def read_file():
 
         # 处理成json
         # process_res = process_all_sheets(file_path)
-        process_res = process_excel(file_path)
+        process_res = process_excel(file_path, local_path)
         
         # 删除暂存文件
         # if os.path.exists(file_path):
@@ -191,15 +197,14 @@ def create_embedding():
     # file_name, file_path = json_contents[0]["file"]["name"], json_contents[0]["file"]["path"]
 
     t0 = time.time()
+    
     create_graph(json_contents)
     embeddings = process_embedding(json_contents, 1)
     print(f"len of embeddings: {len(embeddings)}")
-    t1 = time.time()
-    print(f"time of create embedding: {t1 - t0}")
     embedding_cnt = store_to_db(embeddings)
     print("Processed Embedding Count: ", embedding_cnt)
-    t2 = time.time()
-    print(f"time of store to db: {t2 - t1}")
+
+    print(f"total time of store to db: {time.time() - t0}")
     response['payload'] = {
         "count": embedding_cnt
     }

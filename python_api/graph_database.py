@@ -12,8 +12,7 @@ def create_graph(content):
     properties = []         # list of ["张三", "学号", "20210101"]
     relations = []          # list of ["高一三班", "学生", "张三"]
     name_to_label = {}      # dict of {"张三": "学生"}
-
-    file_path = content[0]["file"]["path"]
+    node_metadatas = {}     # dict of {"张三": {file:xx, path:xx, row:xx, ...}}
 
     def check_node(name):
         if name not in name_to_label:
@@ -21,10 +20,15 @@ def create_graph(content):
             name_to_label[name] = "Default"
             add_node("Default", name)
 
-    for sheet in content:
-        nodes = nodes + sheet["nodes"]
-        properties = properties + sheet["properties"]
-        relations = relations + sheet["relations"]
+    for dataitem in content:
+        nodes += dataitem["nodes"]
+        properties += dataitem["properties"]
+        relations += dataitem["relations"]
+
+        # todo: 未处理一个数据项对应多个entity的情况
+        for node in dataitem['nodes']:
+            if node[0]:
+                node_metadatas[node[0]] = dataitem['src']
 
     nodes = [node for node in nodes if node[0]]
     properties = [property for property in properties if property[0]]
@@ -36,7 +40,8 @@ def create_graph(content):
         if entity in properties_dict:
             properties_dict[entity][key] = value
         else:
-            properties_dict[entity] = {key: value, "path": file_path}
+            node_metadata = node_metadatas[entity] if entity in node_metadatas else {}
+            properties_dict[entity] = {key: value, **node_metadata}
 
     print("Start creating graph...")
     # print("Nodes:\n", nodes)

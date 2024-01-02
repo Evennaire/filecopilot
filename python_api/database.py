@@ -30,9 +30,6 @@ def store_to_db(embeddings: Dict[str, List]) -> int:
     vectors = [item[1] for item in embeddings]
     metadatas = [item[2] for item in embeddings]
 
-    file_name = metadatas[0]["file_name"]
-    file_path = metadatas[0]["file_path"]
-
     # 构造 Pinecone index 数据格式
     for i in range(embedding_length):
         content = contents[i]
