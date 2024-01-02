@@ -12,6 +12,14 @@ def process_excel(input_path):
     all_sheets_data = []
     t0 = time.time()
 
+    # gpt获取表格标题中的实体和类型（根据已有本体）
+    main_table_title = os.path.split(input_path)[-1]
+    table_entity_info = get_entity_from_title(os.path.splitext(main_table_title)[0], ["公司", "资产项", "员工"]) # todo: 企业全局信息
+    table_entity = table_entity_info["entity"] if "entity" in table_entity_info else None # todo？ 如果没有实体则不加入实体
+    table_entity_label = table_entity_info["label"] if "label" in table_entity_info else "表格"
+    # todo: 加入表格其它属性
+
+
     for sheet_name in wb.sheetnames:
         ws = wb[sheet_name]
         # 跳过隐藏工作表
@@ -43,7 +51,7 @@ def process_excel(input_path):
         t3 = time.time()
         print(f"2 get sheet {sheet_name} quick table time: {t3-t2}")
         # 3. 从表格结构转化为完整数据
-        table_json_all = get_table_from_quick(input_path, sheet_name, df, table_json_quick)
+        table_json_all = get_table_from_quick(input_path, sheet_name, df, table_json_quick, table_entity, table_entity_label)
 
         t4 = time.time()
         print(f"3 get sheet {sheet_name} all table time: {t4-t3}")
@@ -145,6 +153,39 @@ def get_entity_pos(headers):
     
     return entity_pos
 
+def get_entity_from_title(table_title, predefined_labels=[]):
+    ontology = get_ontology()
+    # print(ontology)
+    if "entities" in ontology:
+        ontology = ontology["entities"]
+    else:
+        ontology = []
+
+    prompt = """
+    你是一个拥有优秀语义理解能力的实体提取AI，请从Excel文件的标题中提取可能包含的实体（entity）（非文档、表格等概念）和类型（label），以及相关的属性键值对，以json形式返回，如：{{"entity":"高一二班", "label":"班级", "年份":"2023"}}
+    以下是一些预定义的实体类型和数据库中已有的实体类型，可从中挑选，也可以新建一个类型：
+    {}
+    {}
+    如果标题中存在非文档、表格等概念的实体名称和类型，则属性中也不应该含文档、表格等概念。如果标题中不存在这样的实体，请用原标题作为实体，"_"作为实体类型。
+    """.format(predefined_labels, ontology)
+    res = gpt4_api(prompt, [construct_user(table_title)])
+
+    pattern = r'\{\s*"entity":.*\}'
+    match = re.search(pattern, res, re.S)
+    if match:
+        json_str = match.group()
+        try:
+            res_json = json.loads(json_str)
+        except json.JSONDecodeError as e:
+            print(f"JSON 解析失败：{e}")
+            print("解析失败的返回结果：" + res)
+    else:
+        print("未找到匹配json")
+
+    print(res_json)
+    return res_json
+
+
     
 def transform_pos_to_dataitem(row, col):
     # input: 1, 2
@@ -175,8 +216,6 @@ def should_merge(old_entity, new_entity):
     :param key_attributes: 用于比较的关键属性列表。
     :return: 如果应该合并这两个实体，则为True；否则为False。
     """
-    # 全都不应该合并
-    return False
 
     excluded = ["path", "name"]
 
@@ -196,7 +235,7 @@ def should_merge(old_entity, new_entity):
 
 
 # 返回正式json，无gpt
-def get_table_from_quick(file_path, sheet_name, df, table_json_quick):
+def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_entity, table_entity_label):
     print("get_table_from_quick: " + str(file_path) + " " + sheet_name)
     # 分表只是表格划分，不单独作为实体
 
@@ -210,8 +249,46 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick):
     table_extra_info = table_json_quick["table_extra_info"]
     table_extra_info_all = [item for item in table_extra_info]
 
-    # todo: gpt判断表格代表的实体和类型（根据已有本体）
-    table_entity = os.path.splitext(main_table_title)[0]
+
+     # 表格name去重，目前不去重，会合并
+    if table_entity != None:
+
+        table_origin_name = table_entity
+
+        data_dict = {item[0]:item[1] for item in table_extra_info}
+        data_dict["label"] = table_entity_label
+
+        # entity name去重
+        nodes = all_nodes_data[table_origin_name] if table_origin_name in all_nodes_data else []
+        # print("重名节点：" + str(nodes))
+        merged = False
+        for node in nodes:
+            # 匹配是同一个实体则合并
+            if should_merge(node, data_dict):
+                merged = True
+                print("与节点合并: "+ str(node))
+                table_entity = node["unique_name"]
+                break
+
+        if not merged and len(nodes) > 0:
+            # 如果已有重名但都不匹配
+            old_numbers = []
+            for node in nodes:
+                match = re.search(r'(_\d+)$', node['unique_name'])
+                if match:
+                    #underscore_number = 
+                    old_numbers.append(int(match.group(1).lstrip('_')))
+            
+            # 从1开始，old_numbers里缺少的最小值
+            new_number = 0
+            while new_number in old_numbers:
+                new_number += 1
+        
+            table_entity += f'_{new_number}'
+        else:
+            table_entity += '_0'
+        # print("entity new_name: "+ entity)
+
 
     # 分表，实体数据
     all_entity = []
@@ -223,6 +300,10 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick):
 
         if "table_content" not in subtable:
             print("未找到table_content")
+            continue
+
+        if subtable["table_content"] == None:
+            print("table_content is None")
             continue
 
         start_row, end_row, start_col, end_col, direction, header_row, entity_col = subtable["table_content"]
@@ -280,23 +361,23 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick):
             merged = False
             for node in nodes:
                 # 匹配是同一个实体则合并
-                if should_merge(node, data_dict):
+                if False:#should_merge(node, data_dict):
                     merged = True
                     print("与节点合并: "+ str(node))
-                    entity = node["name"]
+                    entity = node["unique_name"]
                     break
 
             if not merged and len(nodes) > 0:
                 # 如果已有重名但都不匹配
                 old_numbers = []
                 for node in nodes:
-                    match = re.search(r'(_\d+)$', node['name'])
+                    match = re.search(r'(_\d+)$', node['unique_name'])
                     if match:
                         #underscore_number = 
                         old_numbers.append(int(match.group(1).lstrip('_')))
-                
-                # 从1开始，old_numbers里缺少的最小值
-                new_number = 1
+
+                # 从0开始，old_numbers里缺少的最小值
+                new_number = 0
                 while new_number in old_numbers:
                     new_number += 1
             
@@ -308,14 +389,15 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick):
             # 构建实体、属性和关系
             nodes = [[entity, "rdf:type", header[row_entity_col]]]
             properties = [[entity, header[i], row_data[i]] for i in range(len(header)) if i != row_entity_col]
-            properties.append([entity, "origin_name", origin_name])
+            properties.append([entity, "name", origin_name])
             relations = []  # 根据需要构建关系
 
             # 增加表格属性
             for prop in subtable_extra_info + table_extra_info:
                 properties.append([entity, prop[0], prop[1]])
-            properties.append([entity, "表格", table_entity])
-            properties.append([entity, "sheet", sheet_name])
+            if table_entity != None:
+                properties.append([entity, table_entity_label, table_origin_name])
+            # properties.append([entity, "sheet", sheet_name])
 
             # 构建结果字典
             result = {
@@ -337,31 +419,31 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick):
 
 
     # 表格属性
-    # todo: 注意这里加了sheet_num次整张表格的实体，都是一样的，之后可能会改
-    nodes = [[table_entity, "rdf:type", "表格"]]
-    properties = []
-    relations = []
+    # todo: 注意这里加了sheet_num次表格的实体，都是一样的，之后可能会改
+    if table_entity != None:
+        nodes = [[table_entity, "rdf:type", table_entity_label]]
+        properties = []
+        relations = []
 
-    for item in table_extra_info_all:
-        key, value, key_row, key_col, value_row, value_col = item
-        properties.append([table_entity, key, value])
+        for item in table_extra_info_all:
+            key, value, key_row, key_col, value_row, value_col = item
+            properties.append([table_entity, key, value])
+        
+        properties.append([table_entity, "name", table_origin_name])
+
+        for entity in all_entity:
+            entity_name, rdf_type, type = entity
+            relations.append([table_entity, type, entity_name])
     
-    # todo: 表格name去重
-    properties.append([table_entity, "origin_name", table_entity])
 
-    for entity in all_entity:
-        entity_name, rdf_type, type = entity
-        relations.append([table_entity, type, entity_name])
-    
-
-    results.append({
-        "file": {"name": main_table_title, "path": file_path},
-        "pos": [sheet_name, 0],
-        "para": None,
-        "nodes": nodes,
-        "properties": properties,
-        "relations": relations
-    })
+        results.append({
+            "file": {"name": main_table_title, "path": file_path},
+            "pos": [sheet_name, 0],
+            "para": None,
+            "nodes": nodes,
+            "properties": properties,
+            "relations": relations
+        })
         
     return results
 
@@ -463,7 +545,7 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick):
 
             to_fill_grid.extend([[row, col] for [header, row, col] in query_list])
 
-            query_row = f"已知字段：{info_dict}，待填字段：{to_fill_str}\n"
+            query_row = f"已知：{info_dict}，待填：{to_fill_str}\n"
 
             # print(f"query_row: {query_all + query_row}")
             # ans = get_answer2(query_all + query_row) 
@@ -474,13 +556,13 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick):
             query_all += query_row
             grid_query_num += len(query_list)
 
-        query_all += """\n带序号的方括号内为待填内容。简单分析，并最终给出key从1到{}的JSON，例如：{{"ans1": "22", "ans2":"张三", ...}}\n""".format(grid_query_num)
+        extra_instruction = """\n用户会给出查询，其中方括号内ans开头的为待填内容。简单分析，并最终给出key从ans1到ans{}的JSON，例如：{{"ans1": "22", "ans2":"张三", ...}}\n""".format(grid_query_num)
         
         print("query_all: " + query_all)
 
         # 批量查询填写
         ans = 'replace' 
-        ans = get_answer_to_fill(query_all)
+        ans = get_answer_to_fill(query_all, extra_instruction)
         print(ans)
 
         pattern = r'\{\s*"ans1":.*\}'
@@ -560,7 +642,7 @@ def fill_excel(input_path):
 
 
 # 批量填写表格的搜索流程（只涉及向量搜索）
-def get_answer_to_fill(query):
+def get_answer_to_fill(query, extra_instruction):
 
     start_time = time.time()
 
@@ -609,7 +691,8 @@ def get_answer_to_fill(query):
     请你扮演一个知识管理系统中的聊天机器人，根据这些从知识库中检索出来的信息条目，简洁清晰地回答用户的任何问题。
     向量数据库检索到的段落、实体和关系条目为：
     {}
-    """.format(context_contents_full)#, CQL, graph_answer)
+    {}
+    """.format(context_contents_full, extra_instruction)#, CQL, graph_answer)
 
     print("system +++++++++++++++")
     print(system_str)
@@ -623,10 +706,13 @@ def get_answer_to_fill(query):
 
 
 if __name__ == "__main__":
+    # get_entity_from_title("YKY五月报表", ["公司", "资产项", "员工", "表格"])
+    # exit()
+
     # file_path = "./files/发货联系单.xlsx"
     # file_path = "./files/YKY.xlsx"
     # file_path = "./files/高一二班学生信息统计表.xlsx"
-    file_path = "./files/YKY财务信息搜集表.xlsx"
+    file_path = "./files/LS财务信息搜集表.xlsx"
 
     if(os.path.splitext(file_path)[1] == '.xls'):
         convert_xls_to_xlsx(file_path)

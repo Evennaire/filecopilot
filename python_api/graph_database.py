@@ -68,7 +68,7 @@ def add_node(driver, label, name):
         print("Add node: ", label, name)
         
         summary = driver.execute_query(
-            "MERGE (:`{label}` {{name: '{name}'}})".format(label=label, name=name),
+            "MERGE (:`{label}` {{unique_name: '{name}'}})".format(label=label, name=name),
             database_="neo4j"
         ).summary
         print("Succesfully created {nodes_created} nodes in {time} ms.".format(
@@ -86,7 +86,7 @@ def add_node_with_property(driver, label, name, props):
         print("Add node: ", label, name, props)
         
         summary = driver.execute_query(
-            "MERGE (:`{label}` {{name: '{name}', {props_string}}})".format(
+            "MERGE (:`{label}` {{unique_name: '{name}', {props_string}}})".format(
                 label=label, 
                 name=name, 
                 props_string=', '.join(f"`{key}`: '{value}'" for key, value in props.items())
@@ -108,7 +108,7 @@ def add_property(driver, label, name, property, value):
         print("Add property: ", label, name, property, value)
 
         driver.execute_query(
-            "MATCH (p:`{label}` {{name: '{name}'}}) SET p.{property} = '{value}'".format(
+            "MATCH (p:`{label}` {{unique_name: '{name}'}}) SET p.{property} = '{value}'".format(
                 label=label,
                 name=name,
                 property="`"+property+"`",
@@ -128,8 +128,8 @@ def add_relation(driver, label_from, label_to, name_from, name_to, relation):
         print("Add relation: ", label_from, label_to, name_from, name_to, relation)
        
         driver.execute_query(
-            "MATCH (p:`{label_from}` {{name: '{name_from}'}}), \
-            (q:`{label_to}` {{name: '{name_to}'}}) \
+            "MATCH (p:`{label_from}` {{unique_name: '{name_from}'}}), \
+            (q:`{label_to}` {{unique_name: '{name_to}'}}) \
             MERGE (p)-[:{relation}]->(q)".format(
                 label_from=label_from,
                 label_to=label_to,
@@ -159,7 +159,7 @@ def get_all_nodes_with_attributes():
             if record['n'] is not None:  # 确保名称不是空的
                 node_data = dict(record['n'])
                 node_data["label"] = list(record['n'].labels)
-                origin_name = node_data["origin_name"] if "origin_name" in node_data else "None"
+                origin_name = node_data["name"] if "name" in node_data else "None"
                 if origin_name in nodes_data:
                     nodes_data[origin_name].append(node_data)
                 else:
@@ -185,16 +185,16 @@ def get_entities_info(entities_name):
             for name in entities_name:
                 # 获取节点及其一跳关系的节点信息
                 records, summary, keys = driver.execute_query(
-                    "MATCH (related)-[r]->(n {{name: '{name}'}}) "
+                    "MATCH (related)-[r]->(n {{unique_name: '{name}'}}) "
                     "RETURN n, type(r) as relationType, related".format(name=name),
                     database_="neo4j",
                 )
                 for record in records:
                     # 添加节点到集合以确保唯一性
-                    all_nodes[record["n"]['name']] = dict(record["n"])#', '.join([f'{k}:{v}' for k, v in dict(record["n"]).items()])
-                    all_nodes[record["related"]['name']] = dict(record["related"])#', '.join([f'{k}:{v}' for k, v in dict(record["related"]).items()])
+                    all_nodes[record["n"]['unique_name']] = dict(record["n"])#', '.join([f'{k}:{v}' for k, v in dict(record["n"]).items()])
+                    all_nodes[record["related"]['unique_name']] = dict(record["related"])#', '.join([f'{k}:{v}' for k, v in dict(record["related"]).items()])
                     # 收集关系信息
-                    relations_info.add(f"{record['related']['name']}-{record['relationType']}->{record['n']['name']}")
+                    relations_info.add(f"{record['related']['unique_name']}--{record['relationType']}-->{record['n']['unique_name']}")
 
             # relations_info = list(relations_info)
             relations_info = []
@@ -202,11 +202,13 @@ def get_entities_info(entities_name):
             nodes_info = []
             for k, v in all_nodes.items():
                 origin_name = None
-                if "origin_name" in v:
-                    origin_name = v['origin_name']
-                    del v["origin_name"]
+                if "name" in v:
+                    origin_name = v['name']
+                    del v["name"]
                 if "path" in v:
                     del v["path"]
+                if "unique_name" in v:
+                    del v["unique_name"]
                 nodes_info.append(f"'{origin_name}', properties: {v}")
 
             return [f" -  {str(info)}" for i, info in enumerate(nodes_info + relations_info)]
@@ -299,6 +301,6 @@ if __name__ == "__main__":
     # print(get_node_by_origin_name("资产总计"))
     # add_node("Alice", "phone", "1888")
     # get_all_nodes()
-    # get_ontology()
-    print('\n'.join(get_entities_info(["资产总计_1", "资产总计_2"])))
+    print(get_ontology())
+    # print('\n'.join(get_entities_info(["资产总计_1", "资产总计_2"])))
     pass
