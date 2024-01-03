@@ -53,6 +53,27 @@ async function chatBot(query) {
     return res.answer
 }
 
+// input: file path to upload
+// ret: string
+async function uploadFile(filepath) {
+    console.log("uploading file: " + filepath)
+    const res = await sendPostRequest("http://127.0.0.1:5000/uploadFile", { "file" : filepath })
+    console.log("file uploaeded " + res.status)
+    return res
+}
+
+// file name to fill
+// ret: filled table
+async function fillFile(filepath) {
+    console.log("filling file: " + filepath)
+    const res = await sendPostRequest("http://127.0.0.1:5000/fillFile", { "filepath" : filepath })
+    if (res != null && res.tempFilePath != null) {
+        console.log("file filled " + res.tempFilePath)
+        return res.tempFilePath
+    } else return null
+}
+
+
 module.exports={
-    initDB, scanFile, chatBot,
+    initDB, scanFile, chatBot, uploadFile, fillFile,
 } 

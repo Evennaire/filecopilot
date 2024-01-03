@@ -596,7 +596,7 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick):
 def fill_excel(input_path):
 
     base_name, extension = os.path.splitext(input_path)
-    file_path_cp = base_name + '-copy' + extension
+    file_path_cp = base_name + '-filled' + extension
     shutil.copyfile(input_path, file_path_cp)
 
     wb = openpyxl.load_workbook(input_path, data_only=True)  # 防止读取公式而不是数值
@@ -637,6 +637,7 @@ def fill_excel(input_path):
         wb.save(file_path_cp)
 
     print(f"fill all sheets time (s): {time.time() - t0}")
+    return file_path_cp
 
 
 # 批量填写表格的搜索流程（只涉及向量搜索）

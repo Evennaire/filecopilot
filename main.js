@@ -1,9 +1,10 @@
 // Modules to control application life and create native browser window
 const { app, BrowserWindow, ipcMain, dialog } = require('electron')
 const path = require('path')
-const ioHook = require('iohook') 
-
-/* // 使用绝对路径构建模块路径
+const fs = require('fs');
+const ioHook = require('iohook')
+/*
+// 使用绝对路径构建模块路径
 const iohookPath = path.join(__dirname, 'node_modules', 'iohook', 'build', 'Release', 'iohook.node')
 // 引入 ioHook 模块
 const ioHook = require(iohookPath)  */
@@ -11,7 +12,8 @@ const ioHook = require(iohookPath)  */
 const { sendPostRequest } = require("./modules/utils")
 const { getElementInfoFromCursor } = require('./modules/uicontroller');
 const { getCurrentFilepath } = require('./modules/filecontroller')
-const { chatBot, initDB } = require('./modules/api');
+const { chatBot, initDB, uploadFile, fillFile, } = require('./modules/api');
+// const { func } = require('electron-edge-js');
 let mainWindow = null;
 let chatbotWindow = null;
 let filePathsDB = [];
@@ -40,7 +42,7 @@ function createWindow () {
       }
     });
     chatbotWindow.loadFile('./renderer/chatbot/chatbot.html');
-    // typelineWindow.webContents.openDevTools()
+    // chatbotWindow.webContents.openDevTools()
 
     // 注册iohook事件
     ioHook.on('mouseclick', on_win_events); // mouseclick, mousedown, mousemove, mouseup, mousedrag, mousewheel, mouse, keyup, keydown
@@ -56,6 +58,8 @@ app.whenReady().then(() => {
     ipcMain.handle('dialog:openFile', handleFileOpen)
     ipcMain.handle('dialog:chatBot', handleQuery)
     ipcMain.handle('init-db', hanleInitDB)
+    ipcMain.handle('upload-file', handleUploadFile)
+    ipcMain.handle('download-file', handleDownloadFile)
     
     createWindow()
     app.on('activate', function () {
@@ -153,4 +157,44 @@ async function handleQuery(event, query) {
 // 文件初始化接口
 async function hanleInitDB() {
     await initDB(filePathsDB)
+}
+
+// 上传单个文件接口
+async function handleUploadFile(event, filepath) {
+    console.log("backend handle upload file" + filepath)
+    var res = await uploadFile(filepath)
+    console.log("backend file uploaded" + res)
+    var filled_file_path = await fillFile(filepath)
+    if (filled_file_path != null) {
+        console.log("backend file filled" + filled_file_path)
+    } else {
+        console.log("backend file filled failed " + filepath)
+    }
+
+    return {"filename": path.basename(filled_file_path), "downloadUrl": filled_file_path}
+}
+
+async function handleDownloadFile(event, url) {
+    console.log("handleDownloadFile" + url)
+    // var win = BrowserWindow.getFocusedWindow(); // 获取当前聚焦的窗口
+
+    let win = BrowserWindow.getFocusedWindow();
+
+    // 显示保存文件对话框
+    const { filePath } = await dialog.showSaveDialog(win, {
+        title: '保存文件',
+        defaultPath: path.basename(url), // 提供默认的文件名
+        // 这里可以设置 filters 属性来限制文件类型
+    });
+
+    if (filePath) {
+        try {
+            // 将文件移动到用户选择的位置
+            fs.renameSync(url, filePath);
+        } catch (error) {
+            console.error('文件移动失败:', error);
+        }
+    } else {
+        console.log('文件保存已取消');
+    }
 }

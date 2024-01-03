@@ -241,6 +241,8 @@ def get_contexts(query, strategy):
     # 只要metadata中的content(data)
     context_contents = [item['metadata']['data'] for item in results]
     top_k = min(8, 16 // len(triples)) # 控制总结果数不要太多
+    if top_k < 1:
+        top_k = 1
     for triple in triples:
         # embedding = process_embedding(query, 2)
         try:

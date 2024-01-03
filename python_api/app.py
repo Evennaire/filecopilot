@@ -1,4 +1,4 @@
-from flask import Flask, request
+from flask import Flask, request, send_file
 import os
 import json
 import time
@@ -9,7 +9,7 @@ from graph_database import create_graph
 from readWord import *
 from search import *
 from readPDF import *
-from form_fill import process_excel
+from form_fill import fill_excel
 from search import get_answer
 from search2 import get_answer2
 
@@ -254,8 +254,9 @@ def clear_database():
     return response
 
 
-@app.route("/fillTable", methods=['POST'])
-def fill_table():
+
+@app.route("/uploadFile", methods=['POST'])
+def upload_file():
     response = {
         'status': 200,
         'message': "success",
@@ -276,21 +277,51 @@ def fill_table():
     
     if file.filename.endswith(".xlsx") or file.filename.endswith(".xls"):
         file_path = os.path.join(app.config['UPLOAD_FOLDER'], file.filename)
-        json_path = os.path.splitext(file_path)[0] + ".json"
         file.save(file_path)
 
+        # 只保存文件，不进行别的操作，后续可先处理文件，优化体验
+        return response
+    
+    else:
+        response['status'] = 400
+        response['message'] = "Invalid file type. Currently we only support xlsx, xls filling"
+        return response
+
+
+@app.route("/fillFile", methods=['POST'])
+def fill_table():
+    response = {
+        'status': 200,
+        'message': "success",
+        'payload': {}
+    }
+
+    local_filepath = request.form.get("filepath")
+    if not local_filepath:
+        response['status'] = 400
+        response['message'] = "No file path"
+        return response
+    
+    filename = os.path.basename(local_filepath)
+
+    file_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+    if not os.path.exists(file_path):
+        response['status'] = 400
+        response['message'] = "File not exists. might be deleted"
+        return response
+
+    if filename.endswith(".xlsx") or file_path.endswith(".xls"):
         # 处理xls格式为xlsx
         if(os.path.splitext(file_path)[1] == '.xls'):
             convert_xls_to_xlsx(file_path)
             os.remove(file_path)
             file_path +='x'
 
-        # 处理成json
-        process_res = (file_path)
+        # 填表，返回填好的文件路径
+        filled_file_path = fill_excel(file_path)
         
         # 返回结果
-        response['payload'] = process_res
-        return response
+        return send_file(filled_file_path, as_attachment=True, mimetype='application/octet-stream')
     
     else:
         response['status'] = 400
