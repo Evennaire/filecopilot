@@ -1,6 +1,8 @@
 const fs = require('fs');
 const axios = require('axios');
 var FormData = require('form-data');
+const path = require('path')
+const { app } = require('electron')
 
 async function sendPostRequest(url, data) {
     // 设置参数
@@ -14,18 +16,53 @@ async function sendPostRequest(url, data) {
             formData.append(key, value);
         }
     }
-    // 发送请求
+    
     try {
+        // 发送请求
         const response = await axios.post(url, formData, {
             headers: {'Content-Type': 'multipart/form-data','Access-Control-Allow-Origin': '*'},
+            responseType: 'arraybuffer',
             proxy: false
         })
 
-        if (response.data.status == 200) {
-            return response.data.payload;
+        // 解析结果
+        if (response.headers['content-type'].includes('application/json')) {
+            // 返回正常json
+            const jsonResponse = JSON.parse(Buffer.from(response.data).toString());
+            if (jsonResponse.status == 200) {
+                return jsonResponse.payload;
+            } else {
+                console.error('Post Internal Error: ', jsonResponse.message);
+                return null;
+            }
+
         } else {
-            console.error('Post Internal Error: ', response.data.message);
-            return null;
+            // 返回文件
+            // 获取原始文件名
+            const contentDisposition = response.headers['content-disposition'];
+            let filename = 'defaultFilename.ext';  // 默认文件名
+
+            if (contentDisposition) {
+                // 首先尝试提取 filename*
+                const filenameStarMatch = contentDisposition.match(/filename\*=UTF-8''(.+)/);
+                if (filenameStarMatch && filenameStarMatch.length > 1) {
+                    filename = decodeURIComponent(filenameStarMatch[1]);
+                } else {
+                    // 如果 filename* 不存在，则尝试提取 filename
+                    const filenameMatch = contentDisposition.match(/filename="?(.+?)"?(?:;|$)/);
+                    if (filenameMatch && filenameMatch.length > 1) {
+                        filename = filenameMatch[1];
+                    }
+                }
+            }
+
+            // 清理文件名中的非法字符，但允许中文和其他非ASCII字符
+            filename = filename.replace(/[\/\\:*?"<>|]/g, '_'); // 替换 Windows 中不允许的字符
+
+            const tempFilePath = path.join(app.getPath('temp'), filename);
+            fs.writeFileSync(tempFilePath, Buffer.from(response.data) );
+            // 返回文件路径供下载
+            return {"tempFilePath" : tempFilePath};
         }
 
     } catch (error) {
