@@ -5,6 +5,10 @@ import tiktoken
 import pandas as pd
 import os
 
+log_dir = './logs/'
+if not os.path.exists(log_dir):
+    os.mkdir(log_dir)
+
 global_api_key = "REMOVED_SECRET"
 
 
@@ -53,14 +57,14 @@ def gpt4_api(system, history, model="gpt-4-1106-preview", temperature=0.2, top_p
     openai.api_key = global_api_key
 
     try:  # gpt-4-1106-preview: Returns a maximum of 4,096 output tokens. CONTEXT WINDOW 128,000 tokens
-        print("[GPT]: calling gpt4... prompt: " + str([construct_system(system), *history])[:50] + "...")
+        print("[GPT]: calling gpt4... prompt: " + str([construct_system(system), *history])[:100] + "...")
         response = openai.ChatCompletion.create(
             model=model, 
             messages=[construct_system(system), *history],
             temperature=temperature,
             top_p=top_p
         )
-        print("[GPT]: response from gpt4: " + str(response['choices'][0]['message']['content'])[:50] + "...")
+        print("[GPT]: response from gpt4: " + str(response['choices'][0]['message']['content'])[:100] + "...")
 
         return response['choices'][0]['message']['content']
     except openai.error.ServiceUnavailableError:
@@ -121,3 +125,7 @@ def convert_xls_to_xlsx(src_file_path):
                 df[col] = df[col].apply(lambda x: '' if isinstance(x, str) and 'Unnamed' in x else x)
             df.to_excel(writer, sheet_name=sheet_name, index=False)
     print(f"Converted '{src_file_path}' to '{dest_file_path}'")
+
+def to_log_file(type, log):
+    with open(os.path.join(log_dir, f"log_{type}.txt"), 'a') as f:
+        f.write(str(log))

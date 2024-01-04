@@ -214,9 +214,17 @@ def get_entities_info(entities_name):
                     del v["path"]
                 if "unique_name" in v:
                     del v["unique_name"]
+                if "src_file_name" in v:
+                    del v["src_file_name"]
+                if "src_row" in v:
+                    del v["src_row"]
+                if "src_page" in v:
+                    del v["src_page"]
+                if "src_file_path" in v:
+                    del v["src_file_path"]
                 nodes_info.append(f"'{origin_name}', properties: {v}")
 
-            return [f" -  {str(info)}" for i, info in enumerate(nodes_info + relations_info)]
+            return [f"[{str(i)}] {str(info)}" for i, info in enumerate(nodes_info + relations_info)]
         
     except Exception as e:
         print("Error occurred in get_entities_info: " + str(e))

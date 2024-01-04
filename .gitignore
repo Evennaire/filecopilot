@@ -4,4 +4,4 @@ python_api/__pycache__/*
 python_api/files/*
 python_api/api.log
 python_api/ontology.json
-
+python_api/logs/*
