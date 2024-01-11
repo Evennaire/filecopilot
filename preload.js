@@ -21,8 +21,10 @@ window.addEventListener('DOMContentLoaded', () => {
 // 定义前后端接口
 
 const { contextBridge, ipcRenderer } = require('electron')
+// const io = require('socket.io-client');
 
 contextBridge.exposeInMainWorld('electronAPI', {
+    // socketIO: io,
     openFile: () => ipcRenderer.invoke('dialog:openFile'),
     initDB: () => ipcRenderer.invoke('init-db'),
     chatBot: (query) => ipcRenderer.invoke('dialog:chatBot', query),

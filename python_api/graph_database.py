@@ -314,6 +314,8 @@ if __name__ == "__main__":
     # print(get_node_by_origin_name("资产总计"))
     # add_node("Alice", "phone", "1888")
     # get_all_nodes()
-    print(get_ontology())
+    ontology = get_ontology()
+    with open("ontology.json", 'w', encoding='utf-8') as f:
+        json.dump(ontology, f, ensure_ascii=False, indent=4)
     # print('\n'.join(get_entities_info(["资产总计_1", "资产总计_2"])))
     pass

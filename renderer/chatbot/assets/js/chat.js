@@ -1,37 +1,78 @@
+const io = require('socket.io-client');
+const socket = io('http://127.0.0.1:5000');
+
 var chatContainer = document.getElementById("chat-container");
 var userInput = document.getElementById("user-input");
 var sendButton = document.getElementById("send-button");
 
+
+// 通信部分
+
+// 更新进度条
+socket.on('progress', (progressData) => {
+    updateProgressBar(progressData.progress);
+    updateStatusMessage(progressData.message);
+});
+
+// 发送query
+function send_query(userMessage){
+    addMessage("You", userMessage);
+    userInput.value = "";
+    
+    // await window.electronAPI.chatBot(userMessage)
+    socket.emit('chat_bot_query', userMessage);
+
+    // todo: 显示开始询问
+
+}
+
+
+// 接收agent回答(进度)
+socket.on('chat_bot_answer_progress', (progressData) => {
+    if (progressData.progress === 100){
+        addMessage("Bot", progressData.message);
+    } else {
+        addMessage("Bot", JSON.stringify(progressData));
+    }
+    
+    // promptUserForInput().then(input => {
+    //     socket.emit('user_input', input);
+    // });
+    
+});
+
+// 需要用户反馈
+socket.on('request_input', () => {
+    promptUserForInput().then(input => {
+        socket.emit('user_input', input);
+    });
+});
+
+
+
+
+
+
+// UI 部分
+
 userInput.addEventListener("keyup", async function(event) {
     if (event.key === "Enter") {
         // 用户按下 Enter 键时，将用户输入的消息添加到对话容器中，并清空输入框
-        var userMessage = userInput.value;
-        addMessage("You", userMessage);
-        userInput.value = "";
-        
-        await window.electronAPI.chatBot(userMessage)
-        
+        send_query(userInput.value)
     }
 });
 
-// 添加点击按钮时的事件处理
 sendButton.addEventListener("click", async function(event) {
     // 获取输入框的文本
     var userMessage = userInput.value;
-    console.log("send clicked!")
-    
     if (userMessage.trim() !== "") {
-        // 如果输入框不为空，将用户输入的消息添加到对话容器中，并清空输入框
-        addMessage("You", userMessage);
-        userInput.value = "";
-        
-        await window.electronAPI.chatBot(userMessage);
+        send_query(userMessage)
     }
 });
 
-window.electronAPI.onUpdateChat((_event, message) => {
-    addMessage("Bot", message);
-})
+// window.electronAPI.onUpdateChat((_event, message) => {
+//     addMessage("Bot", message);
+// })
 
 function addMessage(sender, message) {
     var messageDiv = document.createElement("div");
