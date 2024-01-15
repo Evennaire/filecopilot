@@ -22,28 +22,6 @@ app.config['DEBUG'] = True
 # CORS(app, resources={r"/*": {"origins": "*"}})
 
 socketio = SocketIO(app)
-
-
-
-# @socketio.on('start_function')
-# def handle_start_function(data):
-#     for progress_update in long_running_function():
-#         socketio.emit('progress', progress_update)
-#         # 检查是否需要用户输入
-#         if needs_user_input(progress_update):
-#             socketio.emit('request_input', {})
-#             # 等待用户输入
-
-# def long_running_function():
-#     # 函数实现，yield 进度更新
-#     yield {'progress': 50, 'message': 'Halfway there...'}
-
-# def needs_user_input(progress_update):
-#     # 根据进度决定是否请求用户输入
-#     return True  # 或根据实际情况修改
-
-
-
 @socketio.on('chat_bot_query')
 def chat_bot_query(content):
     print("received: " + content)

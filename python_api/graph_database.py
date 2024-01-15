@@ -233,7 +233,10 @@ def get_entities_info(entities_name):
 
 def get_ontology():
     with GraphDatabase.driver(neo4j_uri, auth=neo4j_auth) as driver:
-        driver.verify_connectivity()
+        try:
+            driver.verify_connectivity()
+        except:
+            return {}
         records_entity, _, _ = driver.execute_query(
             """
             MATCH (n) 

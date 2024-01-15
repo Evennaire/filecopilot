@@ -144,7 +144,7 @@ def get_answer2(query):
     if CQL is None:
         graph_answer = "未生成CQL"
     graph_answer = exec_query(CQL)
-    if len(graph_answer) == 0:
+    if graph_answer == None or len(graph_answer) == 0:
         graph_answer = "对不起，没有查询到相关信息"
 
     print("graph_answer: ", graph_answer)

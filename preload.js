@@ -21,14 +21,19 @@ window.addEventListener('DOMContentLoaded', () => {
 // 定义前后端接口
 
 const { contextBridge, ipcRenderer } = require('electron')
-// const io = require('socket.io-client');
 
-contextBridge.exposeInMainWorld('electronAPI', {
-    // socketIO: io,
+// contextBridge.exposeInMainWorld('electronAPI', {
+//     openFile: () => ipcRenderer.invoke('dialog:openFile'),
+//     initDB: () => ipcRenderer.invoke('init-db'),
+//     // chatBot: (query) => ipcRenderer.invoke('dialog:chatBot', query),
+//     // onUpdateChat: (callback) => ipcRenderer.on('update-chat', callback),
+//     uploadFile: (filepath) => ipcRenderer.invoke('upload-file', filepath),
+//     downloadFile: (url)=> ipcRenderer.invoke('download-file', url)
+// })
+
+window.electronAPI = {
     openFile: () => ipcRenderer.invoke('dialog:openFile'),
     initDB: () => ipcRenderer.invoke('init-db'),
-    chatBot: (query) => ipcRenderer.invoke('dialog:chatBot', query),
-    onUpdateChat: (callback) => ipcRenderer.on('update-chat', callback),
     uploadFile: (filepath) => ipcRenderer.invoke('upload-file', filepath),
     downloadFile: (url)=> ipcRenderer.invoke('download-file', url)
-})
+}
