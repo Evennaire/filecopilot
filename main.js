@@ -38,6 +38,7 @@ function createWindow () {
       height: 700,
       webPreferences: {
         nodeIntegration: true,
+        contextIsolation: false,
         preload: path.join(__dirname, 'preload.js')
       }
     });
@@ -56,7 +57,7 @@ function createWindow () {
 app.whenReady().then(() => {
     // 主进程处理来自页面的消息
     ipcMain.handle('dialog:openFile', handleFileOpen)
-    ipcMain.handle('dialog:chatBot', handleQuery)
+    // ipcMain.handle('dialog:chatBot', handleQuery)
     ipcMain.handle('init-db', hanleInitDB)
     ipcMain.handle('upload-file', handleUploadFile)
     ipcMain.handle('download-file', handleDownloadFile)

@@ -233,7 +233,10 @@ def get_entities_info(entities_name):
 
 def get_ontology():
     with GraphDatabase.driver(neo4j_uri, auth=neo4j_auth) as driver:
-        driver.verify_connectivity()
+        try:
+            driver.verify_connectivity()
+        except:
+            return {}
         records_entity, _, _ = driver.execute_query(
             """
             MATCH (n) 
@@ -314,6 +317,8 @@ if __name__ == "__main__":
     # print(get_node_by_origin_name("资产总计"))
     # add_node("Alice", "phone", "1888")
     # get_all_nodes()
-    print(get_ontology())
+    ontology = get_ontology()
+    with open("ontology.json", 'w', encoding='utf-8') as f:
+        json.dump(ontology, f, ensure_ascii=False, indent=4)
     # print('\n'.join(get_entities_info(["资产总计_1", "资产总计_2"])))
     pass

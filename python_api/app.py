@@ -12,6 +12,7 @@ from readPDF import *
 from form_fill import fill_excel, process_excel
 from search import get_answer
 from search2 import get_answer2
+from flask_socketio import SocketIO
 
 app = Flask(__name__)
 
@@ -19,6 +20,27 @@ app.config['UPLOAD_FOLDER'] = './files/'
 app.config['DEBUG'] = True
 
 # CORS(app, resources={r"/*": {"origins": "*"}})
+
+socketio = SocketIO(app)
+@socketio.on('chat_bot_query')
+def chat_bot_query(content):
+    print("received: " + content)
+    start_time = time.time()
+    for progress_update in get_answer2(content):
+        socketio.emit('chat_bot_answer_progress', progress_update)
+    print(f"Query time: {time.time() - start_time} s")
+    
+
+
+
+
+
+
+
+
+
+
+
 
 @app.route("/")
 def hello_world():

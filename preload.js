@@ -22,11 +22,18 @@ window.addEventListener('DOMContentLoaded', () => {
 
 const { contextBridge, ipcRenderer } = require('electron')
 
-contextBridge.exposeInMainWorld('electronAPI', {
+// contextBridge.exposeInMainWorld('electronAPI', {
+//     openFile: () => ipcRenderer.invoke('dialog:openFile'),
+//     initDB: () => ipcRenderer.invoke('init-db'),
+//     // chatBot: (query) => ipcRenderer.invoke('dialog:chatBot', query),
+//     // onUpdateChat: (callback) => ipcRenderer.on('update-chat', callback),
+//     uploadFile: (filepath) => ipcRenderer.invoke('upload-file', filepath),
+//     downloadFile: (url)=> ipcRenderer.invoke('download-file', url)
+// })
+
+window.electronAPI = {
     openFile: () => ipcRenderer.invoke('dialog:openFile'),
     initDB: () => ipcRenderer.invoke('init-db'),
-    chatBot: (query) => ipcRenderer.invoke('dialog:chatBot', query),
-    onUpdateChat: (callback) => ipcRenderer.on('update-chat', callback),
     uploadFile: (filepath) => ipcRenderer.invoke('upload-file', filepath),
     downloadFile: (url)=> ipcRenderer.invoke('download-file', url)
-})
+}

@@ -110,7 +110,6 @@ def get_answer2(query):
     '''
     对外 API
     '''
-
     start_time = time.time()
     # with open("search_dev/transformed_data.json", "r", encoding="utf-8") as f:
     #     data = json.load(f)
@@ -124,34 +123,40 @@ def get_answer2(query):
     start_time = log_step_time(start_time, "get_strategy")
 
     if intention == "a":
-        return strategy # 纯聊天
+        yield {'progress': 100, 'message': strategy} # 纯聊天
+    
+    yield {'progress': 20, 'message': 'STEP 1.1 识别带查询三元组 done', 'result': str(strategy)}
     
     # STEP 1.2: 查询向量数据库
     contexts, context_contents = get_contexts(query, strategy)
     print(context_contents)
     start_time = log_step_time(start_time, "get_contexts")
+    yield {'progress': 40, 'message': 'STEP 1.2 查询向量数据库 done', 'result': str(context_contents)}
+
     # STEP 2.1: 生成CQL
     # CQL = generate_CQL(query, schema, contexts)
     CQL = generate_CQL(query, schema, context_contents)
     start_time = log_step_time(start_time, "generate_CQL")
+    yield {'progress': 60, 'message': 'STEP 2.1 生成CQL done', 'result': str(CQL)}
 
     # STEP 2.2: 查询图数据库
     # graph_answer = graph_search(query, schema, strategy)
     if CQL is None:
         graph_answer = "未生成CQL"
     graph_answer = exec_query(CQL)
-    if len(graph_answer) == 0:
+    if graph_answer == None or len(graph_answer) == 0:
         graph_answer = "对不起，没有查询到相关信息"
 
     print("graph_answer: ", graph_answer)
     start_time = log_step_time(start_time, "graph_search")
+    yield {'progress': 80, 'message': 'STEP 2.2 查询图数据库 done', 'result': str(graph_answer)}
 
     # STEP 3: 总结得到最终答案
     system_str = template3.format(context_contents, CQL, graph_answer)
 
     answer = turbo_api(system_str, [construct_user(query)], "gpt-3.5-turbo-1106")
     start_time = log_step_time(start_time, "get final answer")
-    return answer
+    yield {'progress': 100, 'message': answer}
     # return "图数据库检索结果：" + str(graph_answer)
 
 

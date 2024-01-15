@@ -714,7 +714,8 @@ def get_answer_to_fill(query_all, query_rows, extra_instruction):
     to_log_file("fill", query_all)
     to_log_file("fill", "+++++++++++++++")
 
-    answer = gpt4_api(system_str, [construct_user(query_all)])
+    answer, token_probs = gpt4_api_logprobs(system_str, [construct_user(query_all)])
+    to_log_file("fill", token_probs)
     start_time = log_step_time(start_time, "get final answer")
     return answer
 
