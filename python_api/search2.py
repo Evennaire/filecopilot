@@ -18,53 +18,58 @@ from graph_database import *
 index = init_db()
 
 # 先不支持聊天
-template1 = """
-现在有一个组织知识库中的聊天机器人，它主要依靠语义在知识库中检索相关信息，回答用户的问题。这是现在的知识图数据库当前的ontology定义：
+# template1 = """
+# 现在有一个组织知识库中的聊天机器人，它主要依靠语义在知识库中检索相关信息，回答用户的问题。这是现在的知识图数据库当前的ontology定义：
 
-{}
+# {}
 
-用户会输入他想要查询的内容。根据以上知识图谱数据库的信息，我们需要去一个存储三元组的向量数据库进行预检索。
-请你判断：有没有什么字段需要使用用户提供的值精确匹配检索？是否要检索节点关系？有什么字段的值是需要返回的？用json给我你的答案，格式为：
-{{
-  "match": {{
-    "entities": {{
-      <entity_type>: {{
-        "properties": {{
-          <property>:<value>
-        }}
-      }},
-      ... (no need for empty value)
-    }},
-    "relations": [
-      {{
-          "s": <entity_type1>,
-          "p": <relationship>,
-          "o": <entity_type2>
-      }},
-      ...
-    ]
-  }},
-  "return":{{
-    <entity_type>:[<property>, ...],
-    ...
-  }}
-}}
-"""
+# 用户会输入他想要查询的内容。根据以上知识图谱数据库的信息，我们需要去一个存储三元组的向量数据库进行预检索。
+# 请你判断：有没有什么字段需要使用用户提供的值精确匹配检索？是否要检索节点关系？有什么字段的值是需要返回的？用json给我你的答案，格式为：
+# {{
+#   "match": {{
+#     "entities": {{
+#       <entity_type>: {{
+#         "properties": {{
+#           <property>:<value>
+#         }}
+#       }},
+#       ... (no need for empty value)
+#     }},
+#     "relations": [
+#       {{
+#           "s": <entity_type1>,
+#           "p": <relationship>,
+#           "o": <entity_type2>
+#       }},
+#       ...
+#     ]
+#   }},
+#   "return":{{
+#     <entity_type>:[<property>, ...],
+#     ...
+#   }}
+# }}
+# """
 
-template1b = """一个组织的知识存储在一个图数据库中。同时，为了便于语义检索，知识库中的每一个三元组也被存储在一个向量数据库中。
+template1_qa = """一个组织的知识存储在一个图数据库中。同时，为了便于语义检索，知识库中的每一个三元组也被存储在一个向量数据库中。
 现在有一个聊天机器人，它会在数据库中检索相关信息后，回答用户的问题。这是现在的知识图数据库当前的ontology定义：
 
 {}
 
 用户会输入他想要查询的内容。先请你进行用户意图的分类：
-a.如果用户的问题只是单纯聊天，无需查询数据库，那么请你直接给出回复，给予用户解答和陪伴。用string格式额外给出回复。
+a.如果用户的问题是常识性问题或单纯聊天，无需查询数据库，那么请你直接给出回复，给予用户解答和陪伴。用json格式给出你的回答，格式为：
+{{ "intention": "a", "response": <response> }}
+
 b.如果用户的问题需要查询数据库。我们设计了三步的检索流程：
     1. 在向量数据库中检索一些三元组信息
     2. 参考这些三元组信息，生成cypher查询语句，在图数据库执行精确查询
     3. 整合1和2的结果，作为最终的回答
-根据用户输入和知识图谱的ontology，请你{}回答查询哪些三元组可能对回答问题有帮助，用json额外给出你的答案，未知的元素用"..."代替，格式为：
+根据用户输入和知识图谱的ontology，请你{}回答查询哪些三元组可能对回答问题有帮助，未知的元素用也"..."代替。
+
+用json给出你的答案，格式为：
 
 {{
+    "intention": "b",
     "triples": [
         {{
             "s": <entity_name>,
@@ -74,8 +79,27 @@ b.如果用户的问题需要查询数据库。我们设计了三步的检索流
         ...
     ]
 }}
+"""
 
-输出时，用户意图（a或b）和额外内容以两个英文冒号分隔，例如：b::{{"triples": [{{ ... }}, ...] }}
+template1_table = """一个组织的知识存储在一个图数据库中。同时，为了便于语义检索，知识库中的每一个三元组也被存储在一个向量数据库中。
+现在有一个聊天机器人，它会在数据库中检索相关信息后，回答用户的问题。这是现在的知识图数据库当前的ontology定义：
+
+{}
+
+在向量数据库中，subjet和object使用它们的name表示，每种实体类型可能的name取值体现在了ontology中。
+我们将在向量数据库中，根据语义向量相似度检索一些三元组信息。我们将要提取出这些三元组的subject和object的详细信息，再由GPT-4模型整合成最终的回答。
+根据用户输入和知识图谱的ontology，请你{}告诉我，查询哪些三元组可能对回答问题有帮助，用json额外给出你的答案，未知的元素用"..."代替，格式为：
+
+{{
+    "triples": [
+        {{
+            "s": <name>,
+            "p": <relationship/property_name>,
+            "o": <name2/property_value>
+        }},
+        ...
+    ]
+}}
 """
 
 template2 = """现在有一个组织知识库中的聊天机器人，它主要依靠语义在知识库中检索相关信息，回答用户的问题。这是现在的知识图数据库当前的ontology定义：
@@ -93,7 +117,7 @@ template2 = """现在有一个组织知识库中的聊天机器人，它主要�
 4. 判断一下是否需要通过关系间接查询
 5. 【不输出额外内容】，直接用json给出CQL查询语句，格式为：{{"CQL": <cypher_query>}};如果有多条语句，以列表形式返回，格式为：{{"CQL": [<cypher_query1>, <cypher_query2>, ...]}}
 """ # 暂时不输出额外内容，以减少时间，否则很容易超过20s
-# 还是总是把发货联系单xlsx 改成 发货联系单.xlsx
+
 
 template3 = """请你扮演一个知识管理系统中的聊天机器人，根据这些从知识库中检索出来的信息条目，简洁清晰地回答用户的任何问题。
 
@@ -108,7 +132,7 @@ template3 = """请你扮演一个知识管理系统中的聊天机器人，根�
 
 def get_answer2(query):
     '''
-    对外 API
+    对外 API（问答）
     '''
     start_time = time.time()
     # with open("search_dev/transformed_data.json", "r", encoding="utf-8") as f:
@@ -119,11 +143,11 @@ def get_answer2(query):
     start_time = log_step_time(start_time, "get_onotology")
     
     # STEP 1.1: 识别带查询三元组
-    intention, strategy = get_strategy(query, schema)
+    strategy = get_strategy(query, schema)
     start_time = log_step_time(start_time, "get_strategy")
 
-    if intention == "a":
-        yield {'progress': 100, 'message': strategy} # 纯聊天
+    if "intention" in strategy and strategy["intention"] == "a":
+        yield {'progress': 100, 'message': strategy["response"]} # 纯聊天
     
     yield {'progress': 20, 'message': 'STEP 1.1 识别带查询三元组 done', 'result': str(strategy)}
     
@@ -225,7 +249,7 @@ def generate_CQL(query, schema, contexts):
     
 #     return contexts
 
-def get_contexts(query, strategy):
+def get_contexts(query, strategy, filling_table=False):
     def query_pinecone(text, top_k=8):
         embedding = process_embedding(text, 2)
         results = index.query(
@@ -241,17 +265,25 @@ def get_contexts(query, strategy):
     except:
         return "", ""
     
-    results = query_pinecone(query, 10)
-    contexts = [str(item['metadata']) for item in results]
-    # 只要metadata中的content(data)
-    context_contents = [item['metadata']['data'] for item in results]
-    top_k = min(8, 16 // len(triples)) # 控制总结果数不要太多
+    contexts = []
+    context_contents = []
+    if not filling_table:
+        results = query_pinecone(query, 10)
+        # print("[results]: ", results)
+        contexts = [str(item['metadata']) for item in results]
+        # 只要metadata中的content(data)
+        context_contents = [item['metadata']['data'] for item in results]
+        content_with_score = [f"({item['metadata']['data']}, {item['score']})" for item in results]
+        to_log_file("fill", f"=== query: {query} ===")
+        to_log_file("fill", "content_with_score (origin query):\n" + "\n".join(content_with_score))
+
+    top_k = min(8, 20 // len(triples)) # 控制总结果数不要太多
     if top_k < 1:
         top_k = 1
     for triple in triples:
         # embedding = process_embedding(query, 2)
         try:
-            triple_str = f"[{triple['s']}, {triple['p']}, {triple['o']}]"
+            triple_str = f"['{triple['s']}', '{triple['p']}', '{triple['o']}']"
         except:
             triple_str = str(triple)
         results = query_pinecone(triple_str, top_k)
@@ -260,6 +292,10 @@ def get_contexts(query, strategy):
         # print("results: ", results)
         new_contexts = [str(item['metadata']) for item in results]
         new_context_contents = [item['metadata']['data'] for item in results]
+        content_with_score = [f"({item['metadata']['data']}, {item['score']})" for item in results]
+        to_log_file("fill", f"=== triple_str: {triple_str} ===")
+        to_log_file("fill", "content_with_score (triple query):\n" + "\n".join(content_with_score))
+        
         contexts += new_contexts
         context_contents += new_context_contents
     # 用set去重
@@ -282,22 +318,28 @@ def get_contexts(query, strategy):
 
 
 
-def get_strategy(query, schema, reasoning=False):
-    sys_prompt = template1b.format(schema, "简短分析一下，并" if reasoning else "不输出额外内容，直接")
-    raw_answer = gpt4_api(sys_prompt, [construct_user("你好"), construct_assistant("你好，需要查询什么信息？"), construct_user(query)])
+def get_strategy(query, schema, reasoning=False, filling_table=False):
+    template = template1_table if filling_table else template1_qa
+    sys_prompt = template.format(schema, "简短分析一下，并" if reasoning else "不输出额外内容，直接")
+    response_format = None if reasoning else { "type": "json_object" }
+    raw_answer = gpt4_api(sys_prompt, [construct_user("你好"), construct_assistant("你好，需要查询什么信息？"), construct_user(query)], response_format=response_format) # 强制用json回答
     # print("raw_answer: ", raw_answer)
-    intention = raw_answer.split("::")[0][-1] # 取最后一个字符
-    strategy = raw_answer.split("::")[1]
-    if intention == "b":
-        pattern = r'{\s*"triples":.*}'  # 这里注意，要triples还是match
-        match = extract_json_key(strategy, pattern)
-        if match:
-            strategy = match
+    # intention = raw_answer.split("::")[0][-1] # 取最后一个字符
+    # strategy = raw_answer.split("::")[1]
+
+    # pattern = r'{\s*"intention":.*}'
+    pattern = r'{.*}'
         
-    return intention, strategy
+    match = extract_json_key(raw_answer, pattern)
+    if match:
+        return match
+        
+    return {"intention": "b", "triples": []}
 
 def log_step_time(start_time, step_name):
-    print(f"[Time Used]: [{step_name}] {time.time() - start_time}s")
+    log_str = f"[Time Used]: [{step_name}] {time.time() - start_time}s"
+    to_log_file("fill", log_str)
+    print(log_str)
     return time.time()
 
 def extract_json_key(raw_str, pattern):
@@ -305,7 +347,7 @@ def extract_json_key(raw_str, pattern):
     if match:
         json_str = match.group()
         try:
-            print(json_str)
+            print("json matched:\n", json_str)
             return json.loads(json_str)
         except json.JSONDecodeError as e:
             print(f"JSON 解析失败：{e}")
