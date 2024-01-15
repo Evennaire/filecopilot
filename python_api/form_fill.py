@@ -1,3 +1,4 @@
+# -*- coding: UTF-8 -*-
 import shutil
 from readExcel import *
 from search2 import *
@@ -473,7 +474,7 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick, table_ext
 
         subtable_title = subtable["table_title"]
         subtable_extra_info = subtable["table_extra_info"]
-
+        
         start_row, end_row, start_col, end_col, direction, header_row = subtable["table_content"]
 
         # todo: 根据direction翻转表格
@@ -661,14 +662,11 @@ def get_answer_to_fill(query_all, query_rows, extra_instruction):
     contents = []
     for query_row in query_rows:
         # STEP 1.1: 识别带查询三元组
-        intention, strategy = get_strategy(query_row, schema)
+        strategy = get_strategy(query_row, schema, filling_table=True, reasoning=False)
         start_time = log_step_time(start_time, "get_strategy")
-
-        if intention == "a":
-            return strategy # 纯聊天
         
         # STEP 1.2: 查询向量数据库
-        contexts, context_contents = get_contexts(query_row, strategy)
+        contexts, context_contents = get_contexts(query_row, strategy, filling_table=True)
         to_log_file("fill", query_row)
         to_log_file("fill", strategy)
         to_log_file("fill", context_contents)
@@ -727,6 +725,8 @@ if __name__ == "__main__":
     # file_path = "./files/LS六月报表.xlsx"
     # file_path = "./files/高一二班学生信息统计表.xlsx"
     file_path = "./files/LS财务信息搜集表.xlsx"
+    # file_path = "./files/YKY财务信息搜集表_short.xlsx"
+    # file_path = "./files/LS财务信息搜集表_short.xlsx"
 
     if(os.path.splitext(file_path)[1] == '.xls'):
         convert_xls_to_xlsx(file_path)

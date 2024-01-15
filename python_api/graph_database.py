@@ -248,6 +248,13 @@ def get_ontology():
             RETURN type(r) as RelationshipType, labels(a) as FromEntity, labels(b) as ToEntity
             """
         )
+
+        records_name, _, _ = driver.execute_query(
+            """
+            MATCH (n)
+            RETURN labels(n) as EntityType, n.name as Name
+            """
+        )
         
 
         entities = {}
@@ -277,6 +284,18 @@ def get_ontology():
             if triple not in relations:
                 relations.append(triple)
         # print(relations)
+                
+        names = {}
+        for record in records_name:
+            type = record["EntityType"][0]
+            name = record["Name"]
+            if type in names:
+                names[type].append(name)
+            else:
+                names[type] = [name]
+        # 去重
+        for key, value in names.items():
+            names[key] = list(set(value))
 
         formatted_output = "- Entities:\n"
         for str in [f"{key}: Attributes include {', '.join(value)}" for key, value in entities.items()]:
@@ -289,7 +308,7 @@ def get_ontology():
 
         # print(formatted_output)
 
-        ontology = {"entities": list(entities.keys()), "properties": entities, "relationships": relations}
+        ontology = {"entities": list(entities.keys()), "properties": entities, "relationships": relations, "names": names}
         with open("ontology.json", 'w', encoding='utf-8') as f:
             json.dump(ontology, f, ensure_ascii=False, indent=4)
         return ontology
