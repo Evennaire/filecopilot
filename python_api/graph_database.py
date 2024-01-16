@@ -238,13 +238,13 @@ def get_all_src_file_names():
             src_file_names = set()  # Use a set to ensure uniqueness
             # Query to get the 'src_file_name' attribute from all nodes
             records, summary, keys = driver.execute_query(
-                "MATCH (n) RETURN n.src_file_name as file_name",
+                "MATCH (n) RETURN n.src_file_path as file_path",
                 database_="neo4j",
             )
             for record in records:
                 # Add 'src_file_name' to the set if it's not None
-                if record['file_name'] is not None:
-                    src_file_names.add(record['file_name'])
+                if record['file_path'] is not None:
+                    src_file_names.add(record['file_path'])
 
             return list(src_file_names)  # Convert the set to a list before returning
         

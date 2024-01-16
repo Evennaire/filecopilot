@@ -1,6 +1,6 @@
 socket.emit('get_src_files_in_db', {})
 socket.on('get_src_files_in_db_answer', (res) => {
-    filePathElement.innerText = res.file_list
+    filePathElement.innerText = res.file_list.join('\n');
 })
 
 const btn = document.getElementById('btn')
