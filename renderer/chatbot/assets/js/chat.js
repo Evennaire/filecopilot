@@ -8,12 +8,6 @@ var sendButton = document.getElementById("send-button");
 
 // 通信部分
 
-// 更新进度条
-socket.on('progress', (progressData) => {
-    updateProgressBar(progressData.progress);
-    updateStatusMessage(progressData.message);
-});
-
 // 发送query
 function send_query(userMessage){
     addMessage("You", userMessage);

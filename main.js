@@ -57,9 +57,9 @@ function createWindow () {
 app.whenReady().then(() => {
     // 主进程处理来自页面的消息
     ipcMain.handle('dialog:openFile', handleFileOpen)
-    // ipcMain.handle('dialog:chatBot', handleQuery)
     ipcMain.handle('init-db', hanleInitDB)
     ipcMain.handle('upload-file', handleUploadFile)
+    ipcMain.handle('fill-file', handleFillFile)
     ipcMain.handle('download-file', handleDownloadFile)
     
     createWindow()
@@ -149,15 +149,9 @@ async function handleFileOpen () {
     }
 }
 
-// 用户自然语言查询接口
-async function handleQuery(event, query) {
-    var response = await chatBot(query)
-    chatbotWindow.webContents.send('update-chat', response)
-}
-
 // 文件初始化接口
-async function hanleInitDB() {
-    await initDB(filePathsDB)
+function hanleInitDB() {
+    return filePathsDB
 }
 
 // 上传单个文件接口
@@ -165,19 +159,22 @@ async function handleUploadFile(event, filepath) {
     console.log("backend handle upload file" + filepath)
     var res = await uploadFile(filepath)
     console.log("backend file uploaded" + res)
+
+    return {"success": true}
+}
+
+async function handleFillFile(event, filepath) {
     var filled_file_path = await fillFile(filepath)
     if (filled_file_path != null) {
         console.log("backend file filled" + filled_file_path)
     } else {
         console.log("backend file filled failed " + filepath)
     }
-
     return {"filename": path.basename(filled_file_path), "downloadUrl": filled_file_path}
 }
 
 async function handleDownloadFile(event, url) {
     console.log("handleDownloadFile" + url)
-    // var win = BrowserWindow.getFocusedWindow(); // 获取当前聚焦的窗口
 
     let win = BrowserWindow.getFocusedWindow();
 

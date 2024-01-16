@@ -230,6 +230,27 @@ def get_entities_info(entities_name):
         print("Error occurred in get_entities_info: " + str(e))
         return []
 
+def get_all_src_file_names():
+    try:
+        with GraphDatabase.driver(neo4j_uri, auth=neo4j_auth) as driver:
+            driver.verify_connectivity()
+
+            src_file_names = set()  # Use a set to ensure uniqueness
+            # Query to get the 'src_file_name' attribute from all nodes
+            records, summary, keys = driver.execute_query(
+                "MATCH (n) RETURN n.src_file_name as file_name",
+                database_="neo4j",
+            )
+            for record in records:
+                # Add 'src_file_name' to the set if it's not None
+                if record['file_name'] is not None:
+                    src_file_names.add(record['file_name'])
+
+            return list(src_file_names)  # Convert the set to a list before returning
+        
+    except Exception as e:
+        print("Error occurred in get_all_unique_src_file_names: " + str(e))
+        return []
 
 def get_ontology():
     with GraphDatabase.driver(neo4j_uri, auth=neo4j_auth) as driver:

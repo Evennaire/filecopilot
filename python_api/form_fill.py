@@ -598,6 +598,7 @@ def fill_excel(input_path):
     base_name, extension = os.path.splitext(input_path)
     file_path_cp = base_name + '-filled' + extension
     shutil.copyfile(input_path, file_path_cp)
+    # return file_path_cp
 
     wb = openpyxl.load_workbook(input_path, data_only=True)  # 防止读取公式而不是数值
 
@@ -628,7 +629,7 @@ def fill_excel(input_path):
         # 2. 读取表格结构
         json_path = input_path.replace(".xlsx", f"_quick_{sheet_name}.json")
 
-        if not os.path.exists(json_path):
+        if True: #not os.path.exists(json_path):
             table_json_quick = get_table_quick(df.to_string())
             with open(json_path, 'w', encoding='utf-8') as f:
                 json.dump(table_json_quick, f, ensure_ascii=False, indent=4)

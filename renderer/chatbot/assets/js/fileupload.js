@@ -1,37 +1,6 @@
-/* function fileSelected(input) {
-    var file = input.files[0];
-    if (file) {
-        uploadFile(file);
-    }
-}
+// 文件上传部分
 
-function uploadFile(file) {
-    // 这里可以添加文件上传的逻辑，比如使用 XMLHttpRequest 或 Fetch API
-    // 可以发送文件到服务器，保存或处理文件
-    console.log("Uploading file:", file.name);
-}
-
-// 可以在 dropHandler 中调用相同的上传逻辑
-function dropHandler(event) {
-    event.preventDefault();
-    var files = event.dataTransfer.files;
-    if (files.length > 0) {
-        uploadFile(files[0]);
-    }
-}
-
-// 取消浏览器对拖放事件的默认处理
-document.body.addEventListener("dragover", function (event) {
-    event.preventDefault();
-});
-document.body.addEventListener("drop", function (event) {
-    event.preventDefault();
-});
-
-
- */
-
-// 文件上传部分的 JavaScript
+const { func } = require("electron-edge-js");
 
 function fileSelected(input) {
     var files = input.files;
@@ -40,6 +9,7 @@ function fileSelected(input) {
         displayFileList();
         // 上传文件
         [...files].forEach((file)=>uploadFile(file))
+        addAskCardMessage(["填表","加入数据库"])
     }
 }
 
@@ -48,10 +18,18 @@ async function uploadFile(file) {
     // todo: 处理进行中提示
     console.log("Uploading file:", file.path);
     console.log(file.path)
-    var download_info = await window.electronAPI.uploadFile(file.path)
-    //alert("file uploaded!")
+    var res = await window.electronAPI.uploadFile(file.path)
     console.log(file.path+ " uploaded!");
-    // todo: 处理完成提示
+}
+
+async function fillFile(file) {
+    // 发送文件到服务器，并处理文件，返回处理好的文件tmp路径
+    // todo: 处理进行中提示
+    addMessage("Bot", "正在填写文件：" + file.path + " ...");
+    console.log("Filling table:", file.path);
+    console.log(file.path)
+    var download_info = await window.electronAPI.fillFile(file.path)
+    console.log(file.path+ " filled!");
 
     if (download_info != null) {
         showDownloadButton(download_info)
@@ -62,17 +40,55 @@ async function uploadFile(file) {
 }
 
 function showDownloadButton(download_info) {
-    // todo: 应该是在当前页面上加一个展示按钮，目前只是替换了已有的文件按钮
     var filename = download_info.filename
     var url = download_info.downloadUrl
-    const downloadSpan = document.getElementById('download-filename');
-    downloadSpan.textContent = filename;
+    addFileMessage(filename, url);
+}
 
-    const downloadButton = document.getElementById('download-icon');
-    downloadButton.addEventListener('click', ()=> {
-        window.electronAPI.downloadFile(url);
-    })
-    // downloadButton.style.display = 'block';
+function handleCardClick(cardName, index) {
+    console.log("Clicked card:", cardName, "at index", index);
+    // 根据点击的卡片名称或索引执行不同的操作
+    if (index === 0){
+        // 填表
+        var files = document.getElementById('file-input').files;
+        [...files].forEach((file)=>fillFile(file))
+    }
+}
+
+
+// UI 部分
+
+function addAskCardMessage(cardList) {
+    var cardsHTML = cardList.map((card, index) => 
+        `<button class="card-button" onclick="handleCardClick('${card}', ${index})">${card}</button>`
+    ).join('');
+
+    var messageHTML = `
+    <div class="message">
+        <img src="./assets/icons/you_icon.png" alt="Your Icon">
+        <div>您想对该文件做什么？</div>
+        <div class="card-container">${cardsHTML}</div>
+    </div>`;
+
+    chatContainer.innerHTML += messageHTML;
+}
+
+function addFileMessage(filename, url) {
+    var messageHTML = `
+        <div class="message">
+            <img src="./assets/icons/bot_icon.png" alt="Bot Icon">
+            <div class="message-text">
+                这是你要获取的文件。
+                <div class="download-box">
+                    <span id="download-filename">${filename}</span>
+                    <div id="download-icon" class="download-button" onclick="window.electronAPI.downloadFile('${url}')">
+                        <img src="./assets/icons/download.png" style="width:10px;height:10px;margin:2px;">
+                    </div>
+                </div>
+            </div>
+        </div>`;
+
+    chatContainer.innerHTML += messageHTML;
 }
 
 // 显示文件列表
@@ -188,6 +204,7 @@ function dropHandler(event) {
         displayFileList();
         // 上传文件
         [...files].forEach((file)=>uploadFile(file))
+        addAskCardMessage(["填表","加入数据库"])
     }
 }
 

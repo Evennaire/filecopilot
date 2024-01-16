@@ -22,6 +22,14 @@ window.addEventListener('DOMContentLoaded', () => {
 
 const { contextBridge, ipcRenderer } = require('electron')
 
+window.electronAPI = {
+    openFile: () => ipcRenderer.invoke('dialog:openFile'),
+    initDB: () => ipcRenderer.invoke('init-db'),
+    uploadFile: (filepath) => ipcRenderer.invoke('upload-file', filepath),
+    fillFile: (filepath) => ipcRenderer.invoke('fill-file', filepath),
+    downloadFile: (url)=> ipcRenderer.invoke('download-file', url)
+}
+
 // contextBridge.exposeInMainWorld('electronAPI', {
 //     openFile: () => ipcRenderer.invoke('dialog:openFile'),
 //     initDB: () => ipcRenderer.invoke('init-db'),
@@ -30,10 +38,3 @@ const { contextBridge, ipcRenderer } = require('electron')
 //     uploadFile: (filepath) => ipcRenderer.invoke('upload-file', filepath),
 //     downloadFile: (url)=> ipcRenderer.invoke('download-file', url)
 // })
-
-window.electronAPI = {
-    openFile: () => ipcRenderer.invoke('dialog:openFile'),
-    initDB: () => ipcRenderer.invoke('init-db'),
-    uploadFile: (filepath) => ipcRenderer.invoke('upload-file', filepath),
-    downloadFile: (url)=> ipcRenderer.invoke('download-file', url)
-}

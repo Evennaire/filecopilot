@@ -2,6 +2,7 @@
 import pdfplumber
 import pandas as pd
 from readWord import *
+from form_fill import *
 
 def is_inside_bbox(word, bbox):
     # 检查文字是否在给定的边界框内
@@ -35,7 +36,8 @@ def read_pdf(filepath):
     last_df = None
 
     with pdfplumber.open(filepath) as pdf:
-        for page in pdf.pages:
+        for page_number, page in enumerate(pdf.pages, start=1):
+            print("page: " + str(page_number))
             content_with_positions = []
 
             # 提取表格及位置信息
@@ -130,14 +132,14 @@ def read_pdf(filepath):
     return content_all
 
 # 提取pdf中的表格
-def process_pdf_generate_excel(input_path, output_path):
+def process_pdf_generate_excel(input_path, output_path, local_path):
     pdf_ordered_content = read_pdf(input_path)
     for content in pdf_ordered_content:
         print(content)
     write_tables_to_excel(pdf_ordered_content, output_path)
     all_sheets_data = {}
     try:
-        all_sheets_data = process_all_sheets(output_path)
+        all_sheets_data = process_excel(output_path, local_path) #process_all_sheets(output_path)
     except Exception as e:
         print(f"Error processing file:'{input_path}': {e}", file=sys.stderr)
         
@@ -146,13 +148,14 @@ def process_pdf_generate_excel(input_path, output_path):
 
 
 if __name__ == "__main__":
-    input_path = "成都市市政工程建筑信息模型（BIM）施工技术规定（试用版）.pdf"
+    # input_path = "./files/成都市市政工程建筑信息模型（BIM）施工技术规定（试用版）.pdf"
+    input_path = "./files/GY.pdf"
     excel_path = input_path.replace(".pdf", ".xlsx")
     json_path = input_path.replace(".pdf", ".json")
 
     # 处理成json(todo)
-    table_json = [] #process_pdf_generate_excel(input_path, excel_path)
-    non_table_json = process_non_table_content(read_pdf(input_path), input_path)
+    table_json = process_pdf_generate_excel(input_path, excel_path, "local_path")
+    non_table_json = process_non_table_content(read_pdf(input_path), input_path, "local_path")
     combined_json = table_json + non_table_json
 
     # 返回结果

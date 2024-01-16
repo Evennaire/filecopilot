@@ -13,8 +13,8 @@ global_api_key = "REMOVED_SECRET"
 
 
 #pinecone_api_key = "REMOVED_SECRET" # csx
-pinecone_api_key = "REMOVED_SECRET" # 英诺yyw
-# pinecone_api_key = "REMOVED_SECRET" # Project
+# pinecone_api_key = "REMOVED_SECRET" # 英诺yyw
+pinecone_api_key = "REMOVED_SECRET" # Project
 # pinecone_api_key = "REMOVED_SECRET" # ywt
 # pinecone_api_key = "REMOVED_SECRET" # ywt2
 pinecone_index_name = "filecopilot"
@@ -24,8 +24,8 @@ pinecone_index_name = "filecopilot"
 # neo4j_auth = ("neo4j", "REMOVED_SECRET")
 
 # 英诺yyw:
-neo4j_uri = "neo4j+s://c3fd6c18.databases.neo4j.io:7687"
-neo4j_auth = ("neo4j", "REMOVED_SECRET")
+# neo4j_uri = "neo4j+s://c3fd6c18.databases.neo4j.io:7687"
+# neo4j_auth = ("neo4j", "REMOVED_SECRET")
 
 # By ywt:
 # neo4j_uri = "neo4j+s://27a69d31.databases.neo4j.io:7687"
@@ -36,8 +36,8 @@ neo4j_auth = ("neo4j", "REMOVED_SECRET")
 # neo4j_auth = ("neo4j", "REMOVED_SECRET")
 
 # # local
-# neo4j_uri = "neo4j://localhost:7687"
-# neo4j_auth = ("neo4j", "REMOVED_SECRET")
+neo4j_uri = "neo4j://localhost:7687"
+neo4j_auth = ("neo4j", "REMOVED_SECRET")
 
 def construct_system(text):
     return construct_text("system", text)
