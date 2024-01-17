@@ -24,6 +24,7 @@ function send_query(userMessage){
 // 接收agent回答(进度)
 socket.on('chat_bot_answer_progress', (progressData) => {
     if (progressData.progress === 100){
+        console.log(progressData)
         addMessage("Bot", progressData.message);
     } else {
         addMessage("Bot", JSON.stringify(progressData));
@@ -42,6 +43,15 @@ socket.on('request_input', () => {
     });
 });
 
+socket.on('fill_file_progress', (progressData) => {
+    console.log("received"+ progressData);
+    if (progressData.progress === 100){
+        addMessage("Bot", "填表完成！");
+    } else {
+        addMessage("Bot", JSON.stringify(progressData));
+    };
+    
+});
 
 
 

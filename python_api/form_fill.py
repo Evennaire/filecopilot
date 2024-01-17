@@ -1,3 +1,4 @@
+# -*- coding: UTF-8 -*-
 import shutil
 from readExcel import *
 from search2 import *
@@ -40,13 +41,14 @@ def process_excel(input_path, local_path):
         # 2. 读取表格结构
         json_path = input_path.replace(".xlsx", f"_quick_{sheet_name}.json")
 
-        table_json_quick = get_table_quick(df.to_markdown())
-        print(table_json_quick)
-        with open(json_path, 'w', encoding='utf-8') as f:
-            json.dump(table_json_quick, f, ensure_ascii=False, indent=4)
-        
-        # with open(json_path, 'r', encoding='utf-8') as f:
-        #     table_json_quick = json.load(f)
+        if not os.path.exists(json_path):
+            table_json_quick = get_table_quick(df.to_markdown())
+            print(table_json_quick)
+            with open(json_path, 'w', encoding='utf-8') as f:
+                json.dump(table_json_quick, f, ensure_ascii=False, indent=4)
+        else:
+            with open(json_path, 'r', encoding='utf-8') as f:
+                table_json_quick = json.load(f)
 
         t3 = time.time()
         print(f"2 get sheet {sheet_name} quick table time: {t3-t2}")
@@ -90,13 +92,13 @@ def get_table_quick(df_string):
     print(df_string)
     prompt = """
     你是一个专业的表格读取员，拥有对表格内容的强大的语义理解能力。
-    以下是一张excel总表，表格中许多项可能为空，表示数据缺失，请用null表示。
-    总表里可能包含多个分表，这些分表可能同行并排排列，也可能相隔几行排列，但不会重合。总表也可能含有该表的属性信息。每个分表可能包含一个二维表格，也可能含有该表的属性信息。分表中不会再嵌套分表。请注意:
-    1. 总表或分表有一个表格标题，用table_title字段表示
-    2. 分表的二维表格，用table_content字段表示，可认为是一个矩形，包含开始行、结束行、开始列、结束列四个位置参数。包含大量文字、项目名称、重要信息的行列一般都是表格内容的一部分，需要包括在矩形里，注意不要漏掉。
+    以下是一张excel总表，表格中许多项可能为空，表示数据缺失，用null表示。请注意:
+    1. 总表里可能包含多个分表，即可能会分成多个主要部分，这些分表很有可能同行并排排列，也可能相隔几行排列，但不会重合。分表中不会再嵌套分表。请正确拆分表格！
+    2. 总表或分表有一个表格标题，用table_title字段表示。
+    3. 每个分表包含一个二维表格，用table_content字段表示，可认为是一个矩形，包含开始行、结束行、开始列、结束列四个位置参数。包含大量文字、项目名称、重要信息的行列一般都是表格内容的一部分，需要包括在矩形里，注意不要漏掉。
     每个分表有一个表头，表头有横向/纵向两个方向：(1)如果是横向表头，则除表头外的每一行都是一个数据项，表头分别是属性名。(2)如果是纵向表头，则每一列都是一个数据项，表头分别是属性名。一般来说，几个分表可能共用一个表头，表头所在行或列中的数据也应该都不是缺失的，且一般不会是浮点数。
     你需要输出表格的四个位置参数，根据【表头能否作为同行或同列数据的属性名】来判断表头是横向（或纵向），并输出表头的行号（或列号）。示例格式如下：[start_row, end_row, start_col, end_col, vertical/horizontal, header_row]
-    3. 总表或分表的属性信息在table_extra_info字段中表示，它们一般位于二维表格之外，是一些key-value对，例如时间、负责人等。如果一个属性可以被多个分表共享，那么它应该是总表的属性而不是某个分表。请尽可能完整地提取所有属性，并仔细区分该属性属于总表还是分表。一个属性值可能有多个key，请选择最重要的一个，也可能没有key，请自行补充最可能的key，即该值所代表的属性名称。如果value或key能在表格中定位到单元格，请输出单元格的行号和列号,否则用-1表示。示例格式如下：[key, value, key_row, key_col, value_row, value_col]
+    4. 总表或分表的属性信息在table_extra_info字段中表示，它们一般位于二维表格之外，是一些key-value对，例如时间、负责人等。如果一个属性可以被多个分表共享，那么它应该是总表的属性而不是某个分表。请尽可能完整地提取所有属性，并仔细区分该属性属于总表还是分表。一个属性值可能有多个key，请选择最重要的一个，也可能没有key，请自行补充最可能的key，即该值所代表的属性名称。如果value或key能在表格中定位到单元格，请输出单元格的行号和列号,否则用-1表示。示例格式如下：[key, value, key_row, key_col, value_row, value_col]
     其中，所有行号/列号都是从1开始。
 
     现在请输出一个表示总表和其中分表的json，格式大致如下：
@@ -119,6 +121,7 @@ def get_table_quick(df_string):
         ]
     }
     请仔细考虑key、表头这些信息的语义后给出完整json，不要有多余字符。
+    最后，非常重要：记得拆分表格。
     """
     res = gpt4_api(prompt, [construct_user(df_string)], temperature=0, top_p=0.1)
     pattern = r'\{.*\}'
@@ -467,13 +470,13 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick, table_ext
     to_fill_data = {}
     # 分表，每张分表query一次
     subtables = table_json_quick["subtables"]
-    for subtable in subtables:
+    for k, subtable in enumerate(subtables, start=1):
         to_log_file("fill", "==============================================================================")
         queries = []
 
         subtable_title = subtable["table_title"]
         subtable_extra_info = subtable["table_extra_info"]
-
+        
         start_row, end_row, start_col, end_col, direction, header_row = subtable["table_content"]
 
         # todo: 根据direction翻转表格
@@ -582,11 +585,13 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick, table_ext
             print("未找到匹配json")
         
         to_log_file("fill", "")
+
+        yield {'progress': int(k / len(subtables) * 100), 'message':f"分表{subtable_title}填写完成"} 
         
 
         
     to_log_file("fill", "to_fill_data: "+str(to_fill_data))
-    return to_fill_data
+    yield {'progress': 100, 'message':to_fill_data} 
 
  
 
@@ -612,7 +617,7 @@ def fill_excel(input_path):
     table_entity_label = table_entity_info["label"] if "label" in table_entity_info else "表格"
     table_extra_info_from_title = {table_entity_label:table_entity, **{k:v for k, v in table_entity_info.items() if k != "entity" and k != "label"}}
 
-    for sheet_name in wb.sheetnames:
+    for i, sheet_name in enumerate(wb.sheetnames, start=1):
         ws = wb[sheet_name]
         # 跳过隐藏工作表
         if ws.sheet_state == 'hidden':
@@ -629,7 +634,7 @@ def fill_excel(input_path):
         # 2. 读取表格结构
         json_path = input_path.replace(".xlsx", f"_quick_{sheet_name}.json")
 
-        if True: #not os.path.exists(json_path):
+        if not os.path.exists(json_path):
             table_json_quick = get_table_quick(df.to_string())
             with open(json_path, 'w', encoding='utf-8') as f:
                 json.dump(table_json_quick, f, ensure_ascii=False, indent=4)
@@ -637,8 +642,15 @@ def fill_excel(input_path):
             with open(json_path, 'r', encoding='utf-8') as f:
                 table_json_quick = json.load(f)
 
+        yield {'progress': int(i/len(wb.sheetnames) * 0.1 * 100), 'message': f"sheet {sheet_name} 已读取，正在填写..."} 
+
         # 3. 从表格结构转化为完整数据
-        to_fill_data = fill_table_from_quick(input_path, sheet_name, df, table_json_quick, table_extra_info_from_title)
+        for progress_update in fill_table_from_quick(input_path, sheet_name, df, table_json_quick, table_extra_info_from_title):
+            if progress_update['progress'] == 100:
+                to_fill_data = progress_update['message']
+            else:
+                yield {'progress': int(progress_update['progress'] * i/len(wb.sheetnames)), 'message': progress_update['message']} 
+        
 
         wb = openpyxl.load_workbook(file_path_cp)
         sheet = wb[sheet_name]
@@ -646,8 +658,10 @@ def fill_excel(input_path):
             sheet[cell] = value
         wb.save(file_path_cp)
 
+        yield {'progress': int(i/len(wb.sheetnames) * 100), 'message': f"sheet {sheet_name} 已完成"} 
+
     print(f"fill all sheets time (s): {time.time() - t0}")
-    return file_path_cp
+    yield {'progress': 100, 'message': file_path_cp} 
 
 
 # 批量填写表格的搜索流程（只涉及向量搜索）
@@ -662,14 +676,11 @@ def get_answer_to_fill(query_all, query_rows, extra_instruction):
     contents = []
     for query_row in query_rows:
         # STEP 1.1: 识别带查询三元组
-        intention, strategy = get_strategy(query_row, schema)
+        strategy = get_strategy(query_row, schema, filling_table=True, reasoning=False)
         start_time = log_step_time(start_time, "get_strategy")
-
-        if intention == "a":
-            return strategy # 纯聊天
         
         # STEP 1.2: 查询向量数据库
-        contexts, context_contents = get_contexts(query_row, strategy)
+        contexts, context_contents = get_contexts(query_row, strategy, filling_table=True)
         to_log_file("fill", query_row)
         to_log_file("fill", strategy)
         to_log_file("fill", context_contents)
@@ -729,6 +740,8 @@ if __name__ == "__main__":
     # file_path = "./files/LS六月报表.xlsx"
     # file_path = "./files/高一二班学生信息统计表.xlsx"
     file_path = "./files/LS财务信息搜集表.xlsx"
+    # file_path = "./files/YKY财务信息搜集表_short.xlsx"
+    # file_path = "./files/LS财务信息搜集表_short.xlsx"
 
     if(os.path.splitext(file_path)[1] == '.xls'):
         convert_xls_to_xlsx(file_path)

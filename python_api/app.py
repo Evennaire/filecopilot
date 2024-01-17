@@ -62,7 +62,9 @@ def chat_bot_query(content):
         socketio.emit('chat_bot_answer_progress', progress_update)
     print(f"Query time: {time.time() - start_time} s")
     
-# @socketio.on('fill_file')
+@socketio.on('fill_file')
+def fill_file():
+    return {}
     
 
 @socketio.on('get_src_files_in_db')
@@ -342,7 +344,12 @@ def fill_table():
             file_path +='x'
 
         # 填表，返回填好的文件路径
-        filled_file_path = fill_excel(file_path)
+        filled_file_path = ""
+        for progress_update in fill_excel(file_path):
+            socketio.emit('fill_file_progress', progress_update)
+            print("emit" + str(progress_update))
+            if progress_update['progress'] == 100:
+                filled_file_path = progress_update['message']
         
         # 返回结果
         return send_file(filled_file_path, as_attachment=True, mimetype='application/octet-stream')

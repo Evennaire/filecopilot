@@ -163,17 +163,17 @@ def process_all_sheets(input_path):
             print(f"Error processing sheet '{sheet_name}': {e}", file=sys.stderr)
             
     convert_values_int_float(all_sheets_data)  # 把str转成float或者int
-    # with open(f'{os.path.splitext(input_path)[0]}.json', 'w', encoding='utf-8') as file:
-    #     json.dump(all_sheets_data, file, ensure_ascii=False, indent=4)
+    with open(f'{os.path.splitext(input_path)[0]}.json', 'w', encoding='utf-8') as file:
+        json.dump(all_sheets_data, file, ensure_ascii=False, indent=4)
     return all_sheets_data
 
 
-'''
+
 if __name__ == "__main__":
-    input_path = 'fujia\\发货联系单_2.xlsx'
+    input_path = './files/LS五月报表.xlsx'
     if(os.path.splitext(input_path)[1] == '.xls'):
         convert_xls_to_xlsx(input_path)
         all_data = process_all_sheets(input_path+'x')
     else:
         all_data = process_all_sheets(input_path)
-'''
+
