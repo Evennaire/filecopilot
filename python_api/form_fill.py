@@ -345,8 +345,6 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
             data_dict = dict(zip(header, row_data))
             print()
             print(data_dict)
-            data_dict_with_label = {header[i]: row_data[i] for i in range(len(header)) if i != row_entity_col}
-            data_dict_with_label["label"] = [header[row_entity_col]]
             
             # print(row_data)
 
@@ -386,6 +384,16 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
             else:
                 entity += '_0'
             # print("entity new_name: "+ entity)
+            
+            # 假设已经加入数据库
+            data_dict_with_label = {header[i]: row_data[i] for i in range(len(header)) if i != row_entity_col}
+            data_dict_with_label["label"] = [header[row_entity_col]]
+            data_dict_with_label["unique_name"] = entity
+            data_dict_with_label["name"] = origin_name
+            if origin_name in all_nodes_data:
+                all_nodes_data[origin_name].append(data_dict_with_label)
+            else: 
+                all_nodes_data[origin_name] = [data_dict_with_label]
  
             # 构建实体、属性和关系
             nodes = [[entity, "rdf:type", header[row_entity_col]]]
