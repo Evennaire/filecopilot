@@ -300,7 +300,7 @@ def get_contexts(query, strategy, filling_table=False):
         to_log_file("fill", f"=== query: {query} ===")
         to_log_file("fill", "content_with_score (origin query):\n" + "\n".join(content_with_score))
 
-    top_k = min(8, 20 // len(triples)) # 控制总结果数不要太多
+    top_k = 8#min(8, 20 // len(triples)) # 控制总结果数不要太多
     if top_k < 1:
         top_k = 1
     for triple in triples:

@@ -88,7 +88,7 @@ def read_sheet(ws):
     # df = clean_and_create_dataframe(sheet_data)
     return df
 
-def get_table_quick(df_string):
+def get_table_quick(df_string, extra_instruction_for_table_parsing=""):
     print(df_string)
     prompt = """
     你是一个专业的表格读取员，拥有对表格内容的强大的语义理解能力。
@@ -123,7 +123,8 @@ def get_table_quick(df_string):
     请仔细考虑key、表头这些信息的语义后给出完整json，不要有多余字符。
     最后，非常重要：记得拆分表格。
     """
-    res = gpt4_api(prompt, [construct_user(df_string)], temperature=0, top_p=0.1)
+    history = [construct_user(df_string), construct_user(extra_instruction_for_table_parsing)] if extra_instruction_for_table_parsing != "" else [construct_user(df_string)]
+    res = gpt4_api(prompt, history, temperature=0, top_p=0.1)
     pattern = r'\{.*\}'
     match = re.search(pattern, res, re.S)
     if match:
@@ -534,7 +535,8 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick, table_ext
                 if row_data[i] == None:
                     query_list.append([header[i], data_row_index[i], data_col_index[i]])
 
-            queries.append([subtable_title, subtable_extra_info, info_dict, query_list])
+            if len(query_list) > 0:
+                queries.append([subtable_title, subtable_extra_info, info_dict, query_list])
 
 
         table_extra_info_for_subtable = {k:v for k,v, _,_,_,_ in table_extra_info+subtable_extra_info}
@@ -566,6 +568,9 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick, table_ext
             grid_query_num += len(query_list)
 
         extra_instruction = """\n用户会给出查询，其中方括号内ans开头的为待填内容。简单分析，并最终给出key从ans1到ans{}的JSON，例如：{{"ans1": "22", "ans2":"张三", ...}}\n""".format(grid_query_num)
+
+        # 填表的额外知识
+        # extra_instruction += "Vessel ETD、柜数、柜型来源货代放舱信息，柜数填1；柜号根据FJ#，如生产单号1951没有分柜，柜号就是1,1637-2是1637的第二柜，柜号就写2"
         
         to_log_file("fill", "query_all: " + query_all)
 
@@ -606,7 +611,7 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick, table_ext
 # input: file to be filled
 # fill all sheets
 # return: filled file
-def fill_excel(input_path):
+def fill_excel(input_path, extra_instruction_for_table_parsing=""):
 
     base_name, extension = os.path.splitext(input_path)
     file_path_cp = base_name + '-filled' + extension
@@ -643,7 +648,7 @@ def fill_excel(input_path):
         json_path = input_path.replace(".xlsx", f"_quick_{sheet_name}.json")
 
         if not os.path.exists(json_path):
-            table_json_quick = get_table_quick(df.to_string())
+            table_json_quick = get_table_quick(df.to_markdown(), extra_instruction_for_table_parsing)
             with open(json_path, 'w', encoding='utf-8') as f:
                 json.dump(table_json_quick, f, ensure_ascii=False, indent=4)
         else:
@@ -763,5 +768,8 @@ if __name__ == "__main__":
     
     # 填表
     fill_excel(file_path)
+    
+    # 表格理解的额外指令
+    # fill_excel(file_path, "末尾几行也算入")
 
     # get_entity_pos(['中文品名/英文品名', '生产单号', 'PO#', '规格型号', '数量（台）', '箱数（CTNS)', '重量(KGS)', '体积(CBM)', '备件彩盒'])
