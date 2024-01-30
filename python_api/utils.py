@@ -14,8 +14,8 @@ global_api_key = "REMOVED_SECRET"
 
 
 #pinecone_api_key = "REMOVED_SECRET" # csx
-pinecone_api_key = "REMOVED_SECRET" # 英诺yyw evenyin59@gmail.com
-# pinecone_api_key = "REMOVED_SECRET" # Project yyw yin_yw0509@163.com
+# pinecone_api_key = "REMOVED_SECRET" # 英诺yyw evenyin59@gmail.com
+pinecone_api_key = "REMOVED_SECRET" # Project yyw yin_yw0509@163.com
 # pinecone_api_key = "REMOVED_SECRET" # ywt
 # pinecone_api_key = "REMOVED_SECRET" # ywt2
 pinecone_index_name = "filecopilot"
@@ -25,8 +25,8 @@ pinecone_index_name = "filecopilot"
 # neo4j_auth = ("neo4j", "REMOVED_SECRET")
 
 # 英诺yyw: yinyw21@tsinghua.edu.cn
-neo4j_uri = "neo4j+s://c3fd6c18.databases.neo4j.io:7687"
-neo4j_auth = ("neo4j", "REMOVED_SECRET")
+# neo4j_uri = "neo4j+s://c3fd6c18.databases.neo4j.io:7687"
+# neo4j_auth = ("neo4j", "REMOVED_SECRET")
 
 # By ywt:
 # neo4j_uri = "neo4j+s://27a69d31.databases.neo4j.io:7687"
@@ -39,6 +39,18 @@ neo4j_auth = ("neo4j", "REMOVED_SECRET")
 # local (download COMMUNITY from https://neo4j.com/deployment-center/ and deploy)
 # neo4j_uri = "neo4j://localhost:7687"
 # neo4j_auth = ("neo4j", "REMOVED_SECRET")
+
+# 服务器上的数据库
+# neo4j图数据库只有一个，demo的话数据混在一起存储暂不影响，如果需要另开数据库需要在服务器上设置
+neo4j_uri = "neo4j://175.27.154.12:7687"
+neo4j_auth = ("neo4j", "REMOVED_SECRET")
+
+# milvus向量数据库可以开多个
+milvus_host = "175.27.154.12"
+milvus_port = "19530"
+# test: 富佳数据
+# 可以再开别的数据库，比如yn: 英诺数据
+milvus_collection_name = "test"
 
 def construct_system(text):
     return construct_text("system", text)

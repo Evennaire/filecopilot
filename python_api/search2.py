@@ -7,6 +7,7 @@ from embedding import process_embedding
 from utils import *
 from search_dev.schema import get_schema_from_json
 from graph_database import *
+from milvus import search_db
 
 
 # 判断用户意图（纯聊天？）
@@ -275,12 +276,13 @@ def generate_CQL(query, schema, contexts):
 def get_contexts(query, strategy, filling_table=False):
     def query_pinecone(text, top_k=8):
         embedding = process_embedding(text, 2)
-        results = index.query(
-            top_k=top_k, 
-            vector=embedding,
-            include_metadata=True,
-        )
-        return results["matches"]
+        # results = index.query(
+        #     top_k=top_k, 
+        #     vector=embedding,
+        #     include_metadata=True,
+        # )
+        results = search_db(embedding, top_k)
+        return results
     # filter = {}
     try:
         if strategy is not None:
@@ -293,10 +295,10 @@ def get_contexts(query, strategy, filling_table=False):
     if not filling_table:
         results = query_pinecone(query, 10)
         # print("[results]: ", results)
-        contexts = [str(item['metadata']) for item in results]
+        contexts = [str(item.entity.data) for item in results]
         # 只要metadata中的content(data)
-        context_contents = [item['metadata']['data'] for item in results]
-        content_with_score = [f"({item['metadata']['data']}, {item['score']})" for item in results]
+        context_contents = [item.entity.data for item in results]
+        content_with_score = [f"({item.entity.data}, {item.score})" for item in results]
         to_log_file("fill", f"=== query: {query} ===")
         to_log_file("fill", "content_with_score (origin query):\n" + "\n".join(content_with_score))
 
@@ -313,9 +315,9 @@ def get_contexts(query, strategy, filling_table=False):
 
 
         # print("results: ", results)
-        new_contexts = [str(item['metadata']) for item in results]
-        new_context_contents = [item['metadata']['data'] for item in results]
-        content_with_score = [f"({item['metadata']['data']}, {item['score']})" for item in results]
+        new_contexts = [str(item.entity.data) for item in results]
+        new_context_contents = [item.entity.data for item in results]
+        content_with_score = [f"({item.entity.data}, {item.score})" for item in results]
         to_log_file("fill", f"=== triple_str: {triple_str} ===")
         to_log_file("fill", "content_with_score (triple query):\n" + "\n".join(content_with_score))
         

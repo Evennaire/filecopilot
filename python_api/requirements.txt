@@ -10,3 +10,4 @@ neo4j==5.15.0
 pdfplumber==0.10.3
 python-socketio==5.4.1
 eventlet==0.34.2
+pymilvus==2.1.3
