@@ -84,7 +84,7 @@ def gpt4_api_logprobs(system, history, model="gpt-4-1106-preview", temperature=0
     openai.api_key = global_api_key
 
     try:  # gpt-4-1106-preview: Returns a maximum of 4,096 output tokens. CONTEXT WINDOW 128,000 tokens
-        print("[GPT]: calling gpt4... prompt: " + str([construct_system(system), *history])[:] + "...")
+        print("[GPT]: calling gpt4... prompt: " + str([construct_system(system), *history])[:100] + "...")
         response = openai.ChatCompletion.create(
             model=model, 
             messages=[construct_system(system), *history],
@@ -92,7 +92,7 @@ def gpt4_api_logprobs(system, history, model="gpt-4-1106-preview", temperature=0
             top_p=top_p,
             logprobs=True
         )
-        print("[GPT]: response from gpt4: " + str(response)[:] + "...")
+        print("[GPT]: response from gpt4: " + str(response)[:100] + "...")
         tokens = []
         probs = []
         for token in response['choices'][0]['logprobs']['content']:

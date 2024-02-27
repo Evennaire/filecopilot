@@ -464,7 +464,7 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
 
 
 # 按sheet填写
-def fill_table_from_quick(file_path, sheet_name, df, table_json_quick, table_extra_info_from_title):
+def fill_table_from_quick(file_path, sheet_name, df, table_json_quick, table_extra_info_from_title, tofill_placeholder=None, is_excel=True):
     to_log_file("fill", "fill_table_from_quick: " + str(file_path) + " " + sheet_name)
 
     main_table_title = os.path.split(file_path)[-1]
@@ -530,9 +530,10 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick, table_ext
             # print(data_col_index)
             # print(data_row_index)
 
+            # 判断哪个单元格要填写
             query_list = []
             for i in range(len(row_data)):
-                if row_data[i] == None:
+                if row_data[i] == tofill_placeholder:
                     query_list.append([header[i], data_row_index[i], data_col_index[i]])
 
             if len(query_list) > 0:
@@ -589,7 +590,10 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick, table_ext
                 for i in range(grid_query_num):
                     key = "ans"+str(i+1)
                     value = ans_json[key] if key in ans_json else "No Answer"
-                    to_fill_data[transform_pos_to_dataitem(to_fill_grid[i][0], to_fill_grid[i][1])] = value
+                    if is_excel:
+                        to_fill_data[transform_pos_to_dataitem(to_fill_grid[i][0], to_fill_grid[i][1])] = value
+                    else:
+                        to_fill_data[','.join([str(i)for i in to_fill_grid[i]])] = value
 
             except json.JSONDecodeError as e:
                 print(f"JSON 解析失败：{e}")

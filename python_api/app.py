@@ -106,7 +106,7 @@ def process_file(filename, file_path, local_path):
         # 处理成json
         table_json = process_word_generate_excel(file_path, excel_path)
         # table_json = None#get_table_content_to_json(file_path) # todo:用哪种方法得到表格数据？
-        non_table_json = process_non_table_content(read_word_document(file_path), file_path)
+        non_table_json = process_non_table_content(read_word_document(file_path)[0], file_path)
         # print(non_table_json)
         combined_json = table_json + non_table_json
         
