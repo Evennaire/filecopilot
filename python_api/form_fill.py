@@ -31,6 +31,7 @@ def process_excel(input_path, local_path):
         t1 = time.time()
         # 1. 读取数据
         df = read_sheet(ws)
+        df_origin = read_sheet_origin(ws)
 
         # 重设行列index，使其从1开始
         df.index = df.index+1
@@ -54,6 +55,10 @@ def process_excel(input_path, local_path):
         print(f"2 get sheet {sheet_name} quick table time: {t3-t2}")
         # 3. 从表格结构转化为完整数据
         table_json_all = get_table_from_quick(input_path, sheet_name, df, table_json_quick, table_entity, table_entity_label, local_path)
+
+        # 4. 得到实体间关系
+        res = get_relation(input_path, sheet_name, df_origin, table_json_quick, table_entity, table_entity_label, local_path)
+        print(res)
 
         t4 = time.time()
         print(f"3 get sheet {sheet_name} all table time: {t4-t3}")
@@ -79,6 +84,29 @@ def read_sheet(ws):
                 cell_value = cell_value.lstrip().rstrip()
                 cell_value = re.sub("[\t]", "", cell_value)
                 cell_value = re.sub("\s+", " ", cell_value)
+
+            row_data.append(cell_value)
+        sheet_data.append(row_data)
+
+    df = pd.DataFrame(sheet_data)
+    # 清洗数据并创建 DataFrame
+    # df = clean_and_create_dataframe(sheet_data)
+    return df
+
+def read_sheet_origin(ws):
+    sheet_data = []
+    for row in ws.iter_rows():
+        row_data = []
+        for cell in row:
+            cell_value = cell.value
+            if isinstance(cell_value, (int, float)):  # Check if cell value is a number
+                cell_value = excel_date_to_formatted_string(cell_value)
+                if cell_value == 'num':
+                    cell_value = cell.value
+            
+            # 删去空白字符
+            if isinstance(cell_value, (str)):
+                cell_value = cell_value
 
             row_data.append(cell_value)
         sheet_data.append(row_data)
@@ -456,7 +484,51 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
     return results
 
 
+def get_relation(file_path, sheet_name, df_origin, table_json_quick, table_entity, table_entity_label, local_path):
+    subtables = table_json_quick["subtables"]
+    for subtable in subtables:
+        subtable_title = subtable["table_title"]
+        subtable_extra_info = subtable["table_extra_info"]
 
+        if "table_content" not in subtable:
+            print("未找到table_content")
+            continue
+
+        if subtable["table_content"] == None:
+            print("table_content is None")
+            continue
+
+        start_row, end_row, start_col, end_col, direction, header_row = subtable["table_content"]
+
+        # 检查分表是否正确:如果只有一行或一列则不算表格
+        if start_row == end_row or start_col == end_col:
+            continue
+
+        header = df_origin.iloc[header_row-1, start_col-1:end_col].tolist()
+        print()
+        # todo: 如果header是数字则出错了
+        header = [str(i) for i in header]
+        # print(header)
+        # print()
+
+        # 用gpt重新判断实体在哪一列
+        gpt_row_entity_col = get_entity_pos(header)
+        if gpt_row_entity_col != None:
+            row_entity_col = gpt_row_entity_col
+        else:
+            row_entity_col = 0
+
+        entities = []
+        for row in range(start_row, end_row+1):
+            if row == header_row:
+                continue
+            row_data = df_origin.iloc[row-1, start_col-1:end_col].tolist()
+            entity = str(row_data[row_entity_col])
+            entities.append(entity)
+        print("entities:")
+        print(entities)
+        return entities
+            
 
 
 
@@ -704,6 +776,8 @@ def get_answer_to_fill(query_all, query_rows, extra_instruction):
         start_time = log_step_time(start_time, "get_contexts")
         contents.extend(context_contents.split('\n'))
 
+        print("!!向量数据库中查询到的context：" + context_contents)
+
     # STEP 3.0: 根据三元组获取节点所有属性
     context_contents_full = []
     entities_name = []
@@ -727,7 +801,7 @@ def get_answer_to_fill(query_all, query_rows, extra_instruction):
     nodes_info = get_entities_info(entities_name)
     context_contents_full.extend(nodes_info) # node所有信息
     context_contents_full = "\n".join(context_contents_full)
-    # print(context_contents_full)
+    print("!!通过图数据库补充的完整context：" + context_contents_full)
 
     # STEP 3: 组成prompt得到答案
     system_str = """
@@ -746,6 +820,8 @@ def get_answer_to_fill(query_all, query_rows, extra_instruction):
     answer, token_probs = gpt4_api_logprobs(system_str, [construct_user(query_all)])
     to_log_file("fill", token_probs)
     start_time = log_step_time(start_time, "get final answer")
+
+    print("!!gpt给出的回答：" + answer)
     return answer
 
 
