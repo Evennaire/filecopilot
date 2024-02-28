@@ -3,6 +3,7 @@ import os
 import json
 import time
 from database import store_to_db, load_from_db, clear_db
+from milvus import store_to_db_milvus
 from embedding import process_embedding
 from readExcel import process_all_sheets
 from graph_database import create_graph, get_all_src_file_names
@@ -160,7 +161,7 @@ def create_embedding(json_contents):
     create_graph(json_contents)
     embeddings = process_embedding(json_contents, 1)
     print(f"len of embeddings: {len(embeddings)}")
-    embedding_cnt = store_to_db(embeddings)
+    embedding_cnt = store_to_db_milvus(embeddings)
     print("Processed Embedding Count: ", embedding_cnt)
 
     print(f"total time of store to db: {time.time() - t0}")
