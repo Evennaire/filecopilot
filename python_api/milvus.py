@@ -37,7 +37,7 @@ def init_db():
         schema = CollectionSchema(fields, "a description")
         collection = Collection(milvus_collection_name, schema)
 
-    print(collection)
+    # print(collection)
     return collection
 
 def store_to_db_milvus(embeddings: Dict[str, List]) -> int:
@@ -77,7 +77,7 @@ def store_to_db_milvus(embeddings: Dict[str, List]) -> int:
             batch_inputs = [inputsx[batch_start:batch_end] for inputsx in inputs]
             response = collection.insert(batch_inputs)
             count += int(response.insert_count)
-            print(f"批次 {batch_start} - {batch_end}, 插入数据库：{len(batch_inputs)}条, 实际插入{int(response.insert_count)}条.")
+            print(f"批次 {batch_start} - {batch_end}, 插入数据库：{len(batch_inputs[0])}条, 实际插入{int(response.insert_count)}条.")
     except Exception as e:
         print(f"Error: {e}")
         with open(LOG_FILE, 'a', encoding='utf-8') as f:
@@ -137,7 +137,7 @@ def search_db(embedding, top_k) -> list:
     return hits
 
 def clear_db() -> str:
-    connections.connect("default", host="175.27.154.12", port="19530")
+    connections.connect("default", host=milvus_host, port=milvus_port)
     if milvus_collection_name in utility.list_collections():
         res = utility.drop_collection(milvus_collection_name)
     else:
@@ -147,7 +147,7 @@ def clear_db() -> str:
 
 if __name__ == "__main__":
     # 打印所有集合
-    connections.connect("default", host="175.27.154.12", port="19530")
+    connections.connect("default", host=milvus_host, port=milvus_port)
     collections = utility.list_collections()
     print(collections)
 
@@ -157,6 +157,6 @@ if __name__ == "__main__":
     print(count)
 
     # 删除当前集合
-    clear_db()
+    # clear_db()
 
     

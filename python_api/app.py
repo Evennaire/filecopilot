@@ -14,6 +14,9 @@ from form_fill import fill_excel, process_excel
 from search import get_answer
 from search2 import get_answer2
 from flask_socketio import SocketIO
+from readpdf_scanned import readpdf_scanned
+from milvus import clear_db
+from graph_database import clear_graphdb
 
 app = Flask(__name__)
 
@@ -176,6 +179,83 @@ def create_embedding(json_contents):
 def hello_world():
     return "<p>Hello, World!</p>"
 
+@app.route("/intelligent/v1/report", methods=['POST'])
+def report_http():
+    response = {
+        'status': 200,
+        'message': "success",
+        'payload': {}
+    }
+
+    if 'file' not in request.files:
+        response['status'] = 400
+        response['message'] = "No file part"
+        return response
+
+    file = request.files['file']
+
+    if file.filename == '':
+        response['status'] = 400
+        response['message'] = "No selected file"
+        return response
+    
+    file_path = os.path.join(app.config['UPLOAD_FOLDER'], file.filename)
+    file.save(file_path)
+
+    if file_path.endswith(".pdf"):
+        # 0. 清空数据库
+        clear_db()
+        clear_graphdb()
+
+        # 1. 读取PDF
+        tmpDir = r"./tmp/" # 转换为图片
+        excel_path = os.path.splitext(file_path)[0] + ".xlsx"
+        json_path = os.path.splitext(file_path)[0] + ".json"
+
+        # 1.1 pdf转excel
+        if not os.path.exists(excel_path):
+            readpdf_scanned(file_path, tmpDir, excel_path)
+
+        # 1.2 excel转json
+        if not os.path.exists(json_path):
+            json_content = process_excel(excel_path, "unknown")
+            with open(json_path, 'w', encoding='utf-8') as f:
+                json.dump(json_content, f, ensure_ascii=False, indent=4)
+        else:
+            with open(json_path, 'r', encoding='utf-8') as f:
+                json_content = json.load(f)
+        
+        # 10min
+            
+        # 1.3 json加入数据库
+        create_embedding(json_content)
+
+        # 2 填写word模板
+        input_path = "./files/盈利模板.docx"
+        excel_path = input_path.replace(".docx", ".xlsx")
+        json_path = input_path.replace(".docx", ".json")
+
+        output_path = "./files/盈利模板-生成.docx"
+        fill_word(input_path, output_path)
+
+
+        # 删除暂存文件
+        # if os.path.exists(file_path):
+        #     os.remove(file_path)
+        # if os.path.exists(excel_path):
+        #     os.remove(excel_path)
+        # if os.path.exists(json_path):
+        #     os.remove(json_path)
+
+        return send_file(output_path, as_attachment=True, mimetype='application/octet-stream')
+
+    
+    else:
+        response['status'] = 400
+        response['message'] = "Invalid file type. Currently we only support xlsx, xls, docx and pdf"
+        return response
+    
+
 
 @app.route("/processFile", methods=['POST'])
 def processFile_http():
@@ -275,6 +355,7 @@ def clear_database():
     }
 
     clear_db()
+    clear_graphdb()
 
     response['payload'] = {
     }

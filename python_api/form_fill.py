@@ -66,7 +66,47 @@ def process_excel(input_path, local_path):
 
     print(f"get all sheets data time (s): {time.time() - t0}")
     return all_sheets_data
-        
+
+def convert_to_number_if_possible(s):
+    # 规则1: 如果字符串以0开头且长度大于1，保持为字符串
+    if s.startswith('0') and len(s) > 1:
+        return s
+
+    # 规则2: 处理逗号分隔的数字，尝试去除逗号后转换
+    if ',' in s:
+        no_comma = s.replace(',', '')
+    
+        # 规则3: 处理括号表示的负数
+        if no_comma.startswith('(') and no_comma.endswith(')'):
+            try:
+                return -int(no_comma[1:-1])
+            except ValueError:
+                try:
+                    return -float(no_comma[1:-1])
+                except ValueError:
+                    pass  # 如果转换失败，忽略此规则，继续尝试其他转换
+        else:
+            try:
+                # 尝试将字符串转换为整数
+                return int(no_comma)
+            except ValueError:
+                try:
+                    # 如果整数转换失败，尝试将字符串转换为浮点数
+                    return float(no_comma)
+                except ValueError:
+                    # 如果浮点数转换也失败，返回原始字符串
+                    return s
+    
+    try:
+        # 尝试将字符串转换为整数
+        return int(s)
+    except ValueError:
+        try:
+            # 如果整数转换失败，尝试将字符串转换为浮点数
+            return float(s)
+        except ValueError:
+            # 如果浮点数转换也失败，返回原始字符串
+            return s
 
 def read_sheet(ws):
     sheet_data = []
@@ -79,6 +119,8 @@ def read_sheet(ws):
                 if cell_value == 'num':
                     cell_value = cell.value
             
+            if isinstance(cell_value, (str)):
+                cell_value = convert_to_number_if_possible(cell_value)
             # 删去空白字符
             if isinstance(cell_value, (str)):
                 cell_value = cell_value.lstrip().rstrip()
@@ -536,7 +578,8 @@ def get_relation(file_path, sheet_name, df_origin, table_json_quick, table_entit
 
 
 # 按sheet填写
-def fill_table_from_quick(file_path, sheet_name, df, table_json_quick, table_extra_info_from_title, tofill_placeholder=None, is_excel=True):
+# extra_knowledge: 填表的额外知识，如："Vessel ETD、柜数、柜型来源货代放舱信息，柜数填1；柜号根据FJ#，如生产单号1951没有分柜，柜号就是1,1637-2是1637的第二柜，柜号就写2"
+def fill_table_from_quick(file_path, sheet_name, df, table_json_quick, table_extra_info_from_title, tofill_placeholder=None, is_excel=True, extra_knowledge=""):
     to_log_file("fill", "fill_table_from_quick: " + str(file_path) + " " + sheet_name)
 
     main_table_title = os.path.split(file_path)[-1]
@@ -641,15 +684,12 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick, table_ext
             grid_query_num += len(query_list)
 
         extra_instruction = """\n用户会给出查询，其中方括号内ans开头的为待填内容。简单分析，并最终给出key从ans1到ans{}的JSON，例如：{{"ans1": "22", "ans2":"张三", ...}}\n""".format(grid_query_num)
-
-        # 填表的额外知识
-        # extra_instruction += "Vessel ETD、柜数、柜型来源货代放舱信息，柜数填1；柜号根据FJ#，如生产单号1951没有分柜，柜号就是1,1637-2是1637的第二柜，柜号就写2"
         
         to_log_file("fill", "query_all: " + query_all)
 
         # 批量查询填写
         ans = 'replace' 
-        ans = get_answer_to_fill(query_all, query_rows, extra_instruction)
+        ans = get_answer_to_fill(query_all, query_rows, extra_instruction, extra_knowledge)
         to_log_file("fill", ans)
 
         pattern = r'\{\s*"ans1":.*\}'
@@ -657,6 +697,18 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick, table_ext
         if match:
             json_str = match.group()
             try:
+                # 去掉json里可能存在的注释
+                lines = json_str.split("\n")
+                new_lines = []
+                for line in lines:
+                    if "//" in line:
+                        index = line.find("//")
+                        line = line[:index]
+                    new_lines.append(line)
+                json_str = "\n".join(new_lines)
+                # print(json_str)
+
+
                 ans_json = json.loads(json_str)
 
                 for i in range(grid_query_num):
@@ -667,9 +719,9 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick, table_ext
                     else:
                         to_fill_data[','.join([str(i)for i in to_fill_grid[i]])] = value
 
-            except json.JSONDecodeError as e:
+            except Exception as e:
                 print(f"JSON 解析失败：{e}")
-                print("解析失败的返回结果：" + ans)
+                # print("解析失败的返回结果：" + ans)
         else:
             print("未找到匹配json")
         
@@ -687,7 +739,7 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick, table_ext
 # input: file to be filled
 # fill all sheets
 # return: filled file
-def fill_excel(input_path, extra_instruction_for_table_parsing=""):
+def fill_excel(input_path, extra_instruction_for_table_parsing="", extra_knowledge=""): 
 
     base_name, extension = os.path.splitext(input_path)
     file_path_cp = base_name + '-filled' + extension
@@ -734,7 +786,7 @@ def fill_excel(input_path, extra_instruction_for_table_parsing=""):
         yield {'progress': int(i/len(wb.sheetnames) * 0.1 * 100), 'message': f"sheet {sheet_name} 已读取，正在填写..."} 
 
         # 3. 从表格结构转化为完整数据
-        for progress_update in fill_table_from_quick(input_path, sheet_name, df, table_json_quick, table_extra_info_from_title):
+        for progress_update in fill_table_from_quick(input_path, sheet_name, df, table_json_quick, table_extra_info_from_title, extra_knowledge=extra_knowledge):
             if progress_update['progress'] == 100:
                 to_fill_data = progress_update['message']
             else:
@@ -754,7 +806,7 @@ def fill_excel(input_path, extra_instruction_for_table_parsing=""):
 
 
 # 批量填写表格的搜索流程（只涉及向量搜索）
-def get_answer_to_fill(query_all, query_rows, extra_instruction):
+def get_answer_to_fill(query_all, query_rows, extra_instruction, extra_knowledge):
 
     start_time = time.time()
 
@@ -765,7 +817,7 @@ def get_answer_to_fill(query_all, query_rows, extra_instruction):
     contents = []
     for query_row in query_rows:
         # STEP 1.1: 识别带查询三元组
-        strategy = get_strategy(query_row, schema, filling_table=True, reasoning=False)
+        strategy = get_strategy(query_row, schema, filling_table=True, reasoning=False, extra_knowledge=extra_knowledge)
         start_time = log_step_time(start_time, "get_strategy")
         
         # STEP 1.2: 查询向量数据库
@@ -784,7 +836,7 @@ def get_answer_to_fill(query_all, query_rows, extra_instruction):
 
     for content in contents:
         try:
-            content_json = json.loads(content.replace("None", "\"None\"").replace("\'", "\""))
+            content_json = json.loads(content.replace("None,", "\"None\",").replace("\'", "\""))
             if isinstance(content_json, (list)) and len(content_json) == 3:
                 entity_name = content_json[0]
                 subject_name = content_json[2]
@@ -805,11 +857,13 @@ def get_answer_to_fill(query_all, query_rows, extra_instruction):
 
     # STEP 3: 组成prompt得到答案
     system_str = """
-    请你扮演一个知识管理系统中的聊天机器人，根据这些从知识库中检索出来的信息条目，简洁清晰地回答用户的任何问题。
-    向量数据库检索到的段落、实体和关系条目为：
-    {}
-    {}
-    """.format(context_contents_full, extra_instruction)#, CQL, graph_answer)
+请你扮演一个知识管理系统中的聊天机器人，根据这些从知识库中检索出来的信息条目，简洁清晰地回答用户的任何问题。
+向量数据库检索到的段落、实体和关系条目为：
+{}
+{}
+可能需要用到的额外知识有：
+{}
+    """.format(context_contents_full, extra_instruction, extra_knowledge)#, CQL, graph_answer)
 
     to_log_file("fill", "system +++++++++++++++")
     to_log_file("fill", system_str)
@@ -822,6 +876,7 @@ def get_answer_to_fill(query_all, query_rows, extra_instruction):
     start_time = log_step_time(start_time, "get final answer")
 
     print("!!gpt给出的回答：" + answer)
+    to_log_file("fill", "!!gpt给出的回答：" + answer)
     return answer
 
 
@@ -832,7 +887,8 @@ if __name__ == "__main__":
     # file_path = "./files/发货联系单.xlsx"
     # file_path = "./files/LS六月报表.xlsx"
     # file_path = "./files/高一二班学生信息统计表.xlsx"
-    file_path = "./files/LS财务信息搜集表.xlsx"
+    # file_path = "./files/LS财务信息搜集表.xlsx"
+    file_path = "./files/北京控股.xlsx"
     # file_path = "./files/YKY财务信息搜集表_short.xlsx"
     # file_path = "./files/LS财务信息搜集表_short.xlsx"
 
@@ -841,13 +897,13 @@ if __name__ == "__main__":
         os.remove(file_path)
         file_path +='x'
 
-    # json_path = file_path.replace(".xlsx", ".json")
-    # res = process_excel(file_path, "unknown")
-    # with open(json_path, 'w', encoding='utf-8') as f:
-    #     json.dump(res, f, ensure_ascii=False, indent=4)
+    json_path = file_path.replace(".xlsx", ".json")
+    res = process_excel(file_path, "unknown")
+    with open(json_path, 'w', encoding='utf-8') as f:
+        json.dump(res, f, ensure_ascii=False, indent=4)
     
     # 填表
-    fill_excel(file_path)
+    # fill_excel(file_path)
     
     # 表格理解的额外指令
     # fill_excel(file_path, "末尾几行也算入")

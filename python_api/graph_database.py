@@ -362,11 +362,11 @@ if __name__ == "__main__":
     # add_node("Alice", "phone", "1888")
     # get_all_nodes()
 
-    # ontology = get_ontology()
-    # with open("ontology.json", 'w', encoding='utf-8') as f:
-    #     json.dump(ontology, f, ensure_ascii=False, indent=4)
+    ontology = get_ontology()
+    with open("ontology.json", 'w', encoding='utf-8') as f:
+        json.dump(ontology, f, ensure_ascii=False, indent=4)
     # # print('\n'.join(get_entities_info(["资产总计_1", "资产总计_2"])))
     # pass
 
     # 删除所有数据
-    clear_graphdb()
+    # clear_graphdb()

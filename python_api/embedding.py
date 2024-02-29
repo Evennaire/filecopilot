@@ -60,16 +60,22 @@ def process_embedding(text, mode: int, model: str ="text-embedding-ada-002") -> 
         #     json.dump(metadatas, f, ensure_ascii=False, indent=4)
 
         try:
-            response = openai.Embedding.create(
-                model=model,
-                input=contents
-            )
-            if response and 'data' in response and len(response['data']):
-                vectors = [item['embedding'] for item in response['data']]
-                assert len(vectors) == len(contents)
-                embeddings = list(zip(contents, vectors, metadatas))
-            else:
-                raise ValueError("No data returned")
+            embeddings_all = []
+            chunk_size = 500
+            for i in range(0, len(contents)//chunk_size + 1):
+                contents_chunk = contents[i*chunk_size : min(len(contents), (i+1)*chunk_size)]
+                metadatas_chunk = metadatas[i*chunk_size : min(len(metadatas), (i+1)*chunk_size)]
+                response = openai.Embedding.create(
+                    model=model,
+                    input=contents_chunk
+                )
+                if response and 'data' in response and len(response['data']):
+                    vectors = [item['embedding'] for item in response['data']]
+                    assert len(vectors) == len(contents_chunk)
+                    embeddings = list(zip(contents_chunk, vectors, metadatas_chunk))
+                else:
+                    raise ValueError("No data returned")
+                embeddings_all.extend(embeddings)
         except Exception as e:
             print(print(f"Error: {e}"))
             with open(LOG_FILE, 'a', encoding='utf-8') as f:
@@ -77,7 +83,7 @@ def process_embedding(text, mode: int, model: str ="text-embedding-ada-002") -> 
 
         # with open("embeddings.json", "w") as f:
         #     json.dump(embeddings, f, ensure_ascii=False, indent=4)
-        return embeddings
+        return embeddings_all
 
     #* Query Mode
     #* Output:

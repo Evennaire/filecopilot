@@ -128,10 +128,11 @@ def fill_word(input_path, output_path, extra_instruction_for_table_parsing=""):
     # print(document_ordered_content_pos)
 
     # main: 填写或修改文本+表格 ================
-    document_ordered_content[0] = "哈哈哈哈"
-    document_ordered_content[5][3][1] = "hahaha"  # 第3列第1行
+    # document_ordered_content[0] = "哈哈哈哈"
+    # document_ordered_content[5][3][1] = "hahaha"  # 第3列第1行
 
     # 先填写表格
+    dfs = []
     for content, pos in zip(document_ordered_content, document_ordered_content_pos):
         if isinstance(content, pd.DataFrame):
             print(content)
@@ -153,9 +154,16 @@ def fill_word(input_path, output_path, extra_instruction_for_table_parsing=""):
                     table_json_quick = json.load(f)
 
             # 填表
-            table_extra_info_from_title = {'公司名称': '北京控股'}
+            table_extra_info_from_title = {'公司名称': '北京控股', '单位': '亿港元'}
+            extra_knowledge = """
+净利润=年内溢利
+营业毛利率=毛利/营业收入
+期间费用=销售及分销费用+管理费用+其他经营费用净额+财务费用-银行利息收入，所有计算后转换成正数表示
+1千港元=0.00001亿港元
+涉及长公式建议列出式子后，逐个处理运算符以增加正确率，如：X=1+2-5=3-5=-2
+            """
 
-            for progress_update in fill_table_from_quick(input_path, "?", df, table_json_quick, table_extra_info_from_title, "xxx", is_excel=False):
+            for progress_update in fill_table_from_quick(input_path, "?", df, table_json_quick, table_extra_info_from_title, "xxx", is_excel=False, extra_knowledge=extra_knowledge):
                 if progress_update['progress'] == 100:
                     to_fill_data = progress_update['message']
                 else:
@@ -170,9 +178,19 @@ def fill_word(input_path, output_path, extra_instruction_for_table_parsing=""):
             df.index = df.index-1
             df.columns = range(0, len(df.columns))
             
+            dfs.append(df)
             print(content)
 
     # 根据表格填写相邻文本
+    for i, (content, pos) in enumerate(zip(document_ordered_content, document_ordered_content_pos)):
+        if isinstance(content, str) and "xxx" in content:
+            # 文本模板
+            
+            new_content = gpt4_api(f"根据表格数据仿写以下文本模板：{content}", [construct_user("\n".join([df.to_markdown() for df in dfs]))])
+            
+            print(new_content)
+            document_ordered_content[i] = new_content
+
     
 
     # =======================================

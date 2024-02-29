@@ -101,6 +101,7 @@ template1_table = """一个组织的知识存储在一个图数据库中。同�
         ...
     ]
 }}
+{}
 """
 
 template2 = """现在有一个组织知识库中的聊天机器人，它主要依靠语义在知识库中检索相关信息，回答用户的问题。这是现在的知识图数据库当前的ontology定义：
@@ -293,7 +294,7 @@ def get_contexts(query, strategy, filling_table=False):
     contexts = []
     context_contents = []
     if not filling_table:
-        results = query_pinecone(query, 10)
+        results = query_pinecone(query, 5)
         # print("[results]: ", results)
         contexts = [str(item.entity.data) for item in results]
         # 只要metadata中的content(data)
@@ -302,7 +303,7 @@ def get_contexts(query, strategy, filling_table=False):
         to_log_file("fill", f"=== query: {query} ===")
         to_log_file("fill", "content_with_score (origin query):\n" + "\n".join(content_with_score))
 
-    top_k = 8#min(8, 20 // len(triples)) # 控制总结果数不要太多
+    top_k = 5#min(8, 20 // len(triples)) # 控制总结果数不要太多
     if top_k < 1:
         top_k = 1
     for triple in triples:
@@ -343,9 +344,9 @@ def get_contexts(query, strategy, filling_table=False):
 
 
 
-def get_strategy(query, schema, reasoning=False, filling_table=False):
+def get_strategy(query, schema, reasoning=False, filling_table=False, extra_knowledge=""):
     template = template1_table if filling_table else template1_qa
-    sys_prompt = template.format(schema, "简短分析一下，并" if reasoning else "不输出额外内容，直接")
+    sys_prompt = template.format(schema, "简短分析一下，并" if reasoning else "不输出额外内容，直接", f"可能需要的额外知识：{extra_knowledge}" if extra_knowledge != "" else "")
     response_format = None if reasoning else { "type": "json_object" }
     raw_answer = gpt4_api(sys_prompt, [construct_user("你好"), construct_assistant("你好，需要查询什么信息？"), construct_user(query)], response_format=response_format) # 强制用json回答
     # print("raw_answer: ", raw_answer)
