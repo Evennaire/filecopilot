@@ -122,6 +122,10 @@ def fill_word_document(input_path, output_path, document_ordered_content, docume
 
 
 def fill_word(input_path, output_path, extra_instruction_for_table_parsing=""):
+    t0 = time.time()
+    print('start fill word from func print')
+    yield {'progress': 0, 'message': 'start fill word!'}
+    # return
     document_ordered_content, document_ordered_content_pos = read_word_document(input_path)
     # write_tables_to_excel(document_ordered_content, output_path)
     # print(document_ordered_content)
@@ -146,7 +150,7 @@ def fill_word(input_path, output_path, extra_instruction_for_table_parsing=""):
             json_path = input_path.replace(".docx", f"_quick_table{pos[1]}.json")
 
             if not os.path.exists(json_path):
-                table_json_quick = get_table_quick(df.to_markdown(), extra_instruction_for_table_parsing)
+                table_json_quick = get_table_quick_bulk([df.to_markdown()], extra_instruction_for_table_parsing)[0]
                 with open(json_path, 'w', encoding='utf-8') as f:
                     json.dump(table_json_quick, f, ensure_ascii=False, indent=4)
             else:
@@ -158,6 +162,7 @@ def fill_word(input_path, output_path, extra_instruction_for_table_parsing=""):
             extra_knowledge = """
 净利润=年内溢利
 营业毛利率=毛利/营业收入
+应占合营企业、联营公司溢利=合营企业+联营公司
 期间费用=销售及分销费用+管理费用+其他经营费用净额+财务费用-银行利息收入，所有计算后转换成正数表示
 1千港元=0.00001亿港元
 涉及长公式建议列出式子后，逐个处理运算符以增加正确率，如：X=1+2-5=3-5=-2
@@ -168,7 +173,7 @@ def fill_word(input_path, output_path, extra_instruction_for_table_parsing=""):
                     to_fill_data = progress_update['message']
                 else:
                     print(progress_update)
-
+                    yield {'progress': int(progress_update['progress'] * 0.8), 'message': progress_update['message']} 
 
             print(to_fill_data)
             for k,v in to_fill_data.items():
@@ -185,17 +190,19 @@ def fill_word(input_path, output_path, extra_instruction_for_table_parsing=""):
     for i, (content, pos) in enumerate(zip(document_ordered_content, document_ordered_content_pos)):
         if isinstance(content, str) and "xxx" in content:
             # 文本模板
-            
+            yield {'progress': 90, 'message': 'AI 正在生成分析文本..'} 
+
             new_content = gpt4_api(f"根据表格数据仿写以下文本模板：{content}", [construct_user("\n".join([df.to_markdown() for df in dfs]))])
             
             print(new_content)
             document_ordered_content[i] = new_content
 
-    
 
     # =======================================
     fill_word_document(input_path, output_path, document_ordered_content, document_ordered_content_pos)
-    
+    print(f"total time of filling word: {time.time() - t0}")
+    yield {'progress': 100, 'message': '填写完成！'}
+
 
 if __name__ == "__main__":
     # input_path = "./files/成都市市政工程建筑信息模型（BIM）施工技术规定（试用版）.pdf"
@@ -205,7 +212,11 @@ if __name__ == "__main__":
     json_path = input_path.replace(".docx", ".json")
 
     output_path = "./files/test.docx"
-    fill_word(input_path, output_path)
+    for update_progress in fill_word(input_path, output_path):
+        if update_progress['progress'] == 100:
+            print(update_progress['message'])
+        else:
+            print(update_progress)
 
     # # 处理成json(todo)
     # table_json = process_word_generate_excel(input_path, excel_path)

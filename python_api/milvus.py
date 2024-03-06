@@ -150,7 +150,7 @@ if __name__ == "__main__":
     connections.connect("default", host=milvus_host, port=milvus_port)
     collections = utility.list_collections()
     print(collections)
-
+ 
     # 检查数据库数据条目数量
     collection = init_db()
     count = collection.num_entities

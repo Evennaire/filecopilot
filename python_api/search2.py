@@ -102,6 +102,7 @@ template1_table = """一个组织的知识存储在一个图数据库中。同�
     ]
 }}
 {}
+三元组数量控制在5个以内，尽量简短。直接输出json，不要输出额外内容。
 """
 
 template2 = """现在有一个组织知识库中的聊天机器人，它主要依靠语义在知识库中检索相关信息，回答用户的问题。这是现在的知识图数据库当前的ontology定义：
@@ -117,7 +118,7 @@ template2 = """现在有一个组织知识库中的聊天机器人，它主要�
 2. 属性名以图数据库ontology为准，属性值以向量数据为准
 3. CQL语句中，属性名要用`符号包裹
 4. 判断一下是否需要通过关系间接查询
-5. 【不输出额外内容】，直接用json给出CQL查询语句，格式为：{{"CQL": <cypher_query>}};如果有多条语句，以列表形式返回，格式为：{{"CQL": [<cypher_query1>, <cypher_query2>, ...]}}
+5. 直接用json给出CQL查询语句，格式为：{{"CQL": <cypher_query>}};如果有多条语句，以列表形式返回，格式为：{{"CQL": [<cypher_query1>, <cypher_query2>, ...]}}，不要输出额外内容，直接给出json即可。
 """ # 暂时不输出额外内容，以减少时间，否则很容易超过20s
 
 
@@ -303,7 +304,7 @@ def get_contexts(query, strategy, filling_table=False):
         to_log_file("fill", f"=== query: {query} ===")
         to_log_file("fill", "content_with_score (origin query):\n" + "\n".join(content_with_score))
 
-    top_k = 5#min(8, 20 // len(triples)) # 控制总结果数不要太多
+    top_k = 8#min(8, 20 // len(triples)) # 控制总结果数不要太多
     if top_k < 1:
         top_k = 1
     for triple in triples:
@@ -361,6 +362,28 @@ def get_strategy(query, schema, reasoning=False, filling_table=False, extra_know
         return match
         
     return {"intention": "b", "triples": []}
+
+def get_strategy_bulk(queries, schema, parallel=False, reasoning=False, filling_table=False, extra_knowledge=""):
+    template = template1_table if filling_table else template1_qa
+    response_format = None if reasoning else { "type": "json_object" }
+
+    data_list = []
+    for query in queries:
+        sys_prompt = template.format(schema, "简短分析一下，并" if reasoning else "不输出额外内容，直接", f"可能需要的额外知识：{extra_knowledge}" if extra_knowledge != "" else "")
+        data_list.append((sys_prompt, [construct_user("你好"), construct_assistant("你好，需要查询什么信息？"), construct_user(query)]))
+    
+    raw_answers = gpt4s_bulk(data_list, parallel=parallel, response_format=response_format) # 强制用json回答
+    # print(raw_answers)
+    strategies = []
+    for raw_answer in raw_answers:
+        pattern = r'{.*}'
+        match = extract_json_key(raw_answer, pattern)
+        if match:
+            strategies.append(match)
+        else:
+            strategy = {"intention": "b", "triples": []}
+            strategies.append(strategy)
+    return strategies
 
 def log_step_time(start_time, step_name):
     log_str = f"[Time Used]: [{step_name}] {time.time() - start_time}s"

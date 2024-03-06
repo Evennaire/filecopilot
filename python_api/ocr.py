@@ -112,7 +112,9 @@ def ocr_api(pic_path, return_pos=False):
 
     # print("resp=>" + response.content.decode())
     tempResult = json.loads(response.content.decode())
-    # print(tempResult)
+    if tempResult['header']['code'] != 0:
+        print("error: " + str(tempResult))
+        return None
     finalResult = base64.b64decode(tempResult['payload']['result']['text']).decode()
     finalResult = finalResult.replace(" ", "").replace("\n", "").replace("\t", "").strip()
     # print("text字段Base64解码后=>" + finalResult)
@@ -120,6 +122,7 @@ def ocr_api(pic_path, return_pos=False):
     # print(finalResult)
 
     text = ""
+    text_pos = []
     pages = finalResult["pages"]
     for page in pages:
         lines = page["lines"] if "lines" in page.keys() else []
@@ -132,11 +135,12 @@ def ocr_api(pic_path, return_pos=False):
                 if return_pos:
                     coord = "|".join([str(item['x']) + "," + str(item['y']) for item in word['coord']])
                     line_text += coord + " "
+                text_pos.append([content, word['coord'][0]['x'],word['coord'][1]['x'], word['coord'][0]['y'], word['coord'][3]['y']])
             if line_text != "":
                 text += line_text
                 text += "\n"
     # print(text)
-    return text
+    return text_pos
 
 if __name__ == "__main__":
-    ocr_api("北京控股-0.png")
+    ocr_api("./tmp/1.png")

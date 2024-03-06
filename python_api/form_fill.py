@@ -10,7 +10,6 @@ import time
 # output: all sheets json
 def process_excel(input_path, local_path):
     wb = openpyxl.load_workbook(input_path, data_only=True)  # 防止读取公式而不是数值
-    all_sheets_data = []
     t0 = time.time()
 
     # gpt获取表格标题中的实体和类型（根据已有本体）
@@ -20,7 +19,10 @@ def process_excel(input_path, local_path):
     table_entity_label = table_entity_info["label"] if "label" in table_entity_info else "表格"
     # todo: 加入表格其它属性
 
-
+    dfs = {}
+    table_json_quicks = {}
+    sheet_names_to_get_quick = []
+    dfs_to_get_quick = []
     for sheet_name in wb.sheetnames:
         ws = wb[sheet_name]
         # 跳过隐藏工作表
@@ -36,34 +38,53 @@ def process_excel(input_path, local_path):
         # 重设行列index，使其从1开始
         df.index = df.index+1
         df.columns = range(1, len(df.columns)+1)
+        dfs[sheet_name] = df
 
-        t2 = time.time()
-        print(f"1 read sheet {sheet_name} time: {t2-t1}")
-        # 2. 读取表格结构
         json_path = input_path.replace(".xlsx", f"_quick_{sheet_name}.json")
-
         if not os.path.exists(json_path):
-            table_json_quick = get_table_quick(df.to_markdown())
-            print(table_json_quick)
-            with open(json_path, 'w', encoding='utf-8') as f:
-                json.dump(table_json_quick, f, ensure_ascii=False, indent=4)
+            sheet_names_to_get_quick.append(sheet_name)
+            dfs_to_get_quick.append(df)
         else:
             with open(json_path, 'r', encoding='utf-8') as f:
                 table_json_quick = json.load(f)
+            table_json_quicks[sheet_name] = table_json_quick
 
-        t3 = time.time()
-        print(f"2 get sheet {sheet_name} quick table time: {t3-t2}")
+    t2 = time.time()
+    print(f"1 read all sheets time: {t2-t1}")
+
+    print("sheet_names_to_get_quick:" + str(sheet_names_to_get_quick))
+    # 2. 解析表格结构
+    data_list = [df.to_markdown() for df in dfs_to_get_quick]
+    gpt_responses = []
+    for start_index in range(0, len(data_list), 4):
+        end_index = min(start_index + 4, len(data_list))
+        gpt_responses.extend(get_table_quick_bulk(data_list[start_index:end_index]))
+
+    for sheet_name, table_json_quick in zip(sheet_names_to_get_quick, gpt_responses):
+        print(table_json_quick)
+        table_json_quicks[sheet_name] = table_json_quick
+
+        json_path = input_path.replace(".xlsx", f"_quick_{sheet_name}.json")
+        with open(json_path, 'w', encoding='utf-8') as f:
+            json.dump(table_json_quick, f, ensure_ascii=False, indent=4)
+        
+    t3 = time.time()
+    print(f"2 get all sheet quick tables time: {t3-t2}")
+
+    all_sheets_data = []
+    for sheet_name in wb.sheetnames:
+        df = dfs[sheet_name]
+        table_json_quick = table_json_quicks[sheet_name]
         # 3. 从表格结构转化为完整数据
         table_json_all = get_table_from_quick(input_path, sheet_name, df, table_json_quick, table_entity, table_entity_label, local_path)
 
         # 4. 得到实体间关系
-        res = get_relation(input_path, sheet_name, df_origin, table_json_quick, table_entity, table_entity_label, local_path)
-        print(res)
+        # res = get_relation(input_path, sheet_name, df_origin, table_json_quick, table_entity, table_entity_label, local_path)
+        # print(res)
 
-        t4 = time.time()
-        print(f"3 get sheet {sheet_name} all table time: {t4-t3}")
         all_sheets_data += table_json_all
 
+    print(f"3 from quick get all tables time: {time.time()-t3}")
     print(f"get all sheets data time (s): {time.time() - t0}")
     return all_sheets_data
 
@@ -158,15 +179,20 @@ def read_sheet_origin(ws):
     # df = clean_and_create_dataframe(sheet_data)
     return df
 
-def get_table_quick(df_string, extra_instruction_for_table_parsing=""):
-    print(df_string)
-    prompt = """
+def get_table_quick_bulk(df_strings, extra_instruction_for_table_parsing=""):
+    if len(df_strings) == 0:
+        return []
+    
+    print(df_strings[-1])
+
+    data_list = []
+    prompt_used = """
     你是一个专业的表格读取员，拥有对表格内容的强大的语义理解能力。
     以下是一张excel总表，表格中许多项可能为空，表示数据缺失，用null表示。请注意:
     1. 总表里可能包含多个分表，即可能会分成多个主要部分，这些分表很有可能同行并排排列，也可能相隔几行排列，但不会重合。分表中不会再嵌套分表。请正确拆分表格！
     2. 总表或分表有一个表格标题，用table_title字段表示。
     3. 每个分表包含一个二维表格，用table_content字段表示，可认为是一个矩形，包含开始行、结束行、开始列、结束列四个位置参数。包含大量文字、项目名称、重要信息的行列一般都是表格内容的一部分，需要包括在矩形里，注意不要漏掉。
-    每个分表有一个表头，表头有横向/纵向两个方向：(1)如果是横向表头，则除表头外的每一行都是一个数据项，表头分别是属性名。(2)如果是纵向表头，则每一列都是一个数据项，表头分别是属性名。一般来说，几个分表可能共用一个表头，表头所在行或列中的数据也应该都不是缺失的，且一般不会是浮点数。
+    每个分表有一个表头，表头有横向/纵向两个方向：(1)如果是横向表头，则除表头外的每一行都是一个数据项，表头分别是属性名。(2)如果是纵向表头，则每一列都是一个数据项，表头分别是属性名。一般来说，几个分表可能共用一个表头，表头所在行或列中的数据也应该都不是缺失的，且一般不会是浮点数。标记日期、年份等数据的行通常作为表头。
     你需要输出表格的四个位置参数，根据【表头能否作为同行或同列数据的属性名】来判断表头是横向（或纵向），并输出表头的行号（或列号）。示例格式如下：[start_row, end_row, start_col, end_col, vertical/horizontal, header_row]
     4. 总表或分表的属性信息在table_extra_info字段中表示，它们一般位于二维表格之外，是一些key-value对，例如时间、负责人等。如果一个属性可以被多个分表共享，那么它应该是总表的属性而不是某个分表。请尽可能完整地提取所有属性，并仔细区分该属性属于总表还是分表。一个属性值可能有多个key，请选择最重要的一个，也可能没有key，请自行补充最可能的key，即该值所代表的属性名称。如果value或key能在表格中定位到单元格，请输出单元格的行号和列号,否则用-1表示。示例格式如下：[key, value, key_row, key_col, value_row, value_col]
     其中，所有行号/列号都是从1开始。
@@ -191,29 +217,119 @@ def get_table_quick(df_string, extra_instruction_for_table_parsing=""):
         ]
     }
     请仔细考虑key、表头这些信息的语义后给出完整json，不要有多余字符。
-    最后，非常重要：记得拆分表格。
+    最后，非常重要：记得拆分表格。标记日期、年份等数据的行通常作为表头。
     """
-    history = [construct_user(df_string), construct_user(extra_instruction_for_table_parsing)] if extra_instruction_for_table_parsing != "" else [construct_user(df_string)]
-    res = gpt4_api(prompt, history, temperature=0, top_p=0.1)
-    pattern = r'\{.*\}'
-    match = re.search(pattern, res, re.S)
-    if match:
-        json_str = match.group()
-        try:
-            table_json = json.loads(json_str)
-        except json.JSONDecodeError as e:
-            print(f"JSON 解析失败：{e}")
-            print("解析失败的返回结果：" + res)
-    else:
-        print("未找到匹配json")
 
-    print(table_json)
-    return table_json
+    prompt = """
+你是一个专业的表格读取员，拥有对表格内容的强大的语义理解能力。
+以下是一张excel总表，表格中许多项可能为空，表示数据缺失，用null表示。请注意:
+1. 总表里可能包含多个分表，即可能会分成多个主要部分，这些分表很有可能同行并排排列，也可能相隔几行排列，但不会重合。分表中不会再嵌套分表。请正确拆分表格！
+2. 总表或分表有一个表格标题，用table_title字段表示。
+3. 每个分表包含一个二维表格，用table_content字段表示，可认为是一个矩形，包含开始行、结束行、开始列、结束列四个位置参数。包含大量文字、项目名称、重要信息的行列一般都是表格内容的一部分，需要包括在矩形里，注意不要漏掉。示例格式如下：[start_row, end_row, start_col, end_col]
+每个分表有一个表头，除表头外的每一行都是一个数据项，表头分别是属性名。一般来说，几个分表可能共用一个表头，表头所在行或列中的数据也应该都不是缺失的，且一般不会是浮点数。含有日期、年份等且没有重复数据的行通常作为表头。
+你需要输出表格的四个位置参数，根据【表头能否作为同列数据的属性名，且没有重复项】来判断表头在哪一行。
+4. 总表或分表的属性信息在table_extra_info字段中表示，它们一般位于二维表格之外，是一些key-value对，例如时间、负责人等。如果一个属性可以被多个分表共享，那么它应该是总表的属性而不是某个分表。请尽可能完整地提取所有属性，并仔细区分该属性属于总表还是分表。一个属性值可能有多个key，请选择最重要的一个，也可能没有key，请自行补充最可能的key，即该值所代表的属性名称。如果value或key能在表格中定位到单元格，请输出单元格的行号和列号,否则用-1表示。示例格式如下：[key, value, key_row, key_col, value_row, value_col]
+其中，所有行号/列号都是从1开始。
+
+现在请输出一个表示总表和其中分表的json，格式大致如下：
+{
+    "table_title": <string>,
+    "table_extra_info": [
+        [key, value, key_row, key_col, value_row, value_col],
+        ...
+    ],
+    "subtables": [
+        {
+            "table_title": <string>,
+            "table_extra_info": [
+                [key, value, key_row, key_col, value_row, value_col],
+                ...
+            ]
+            "table_content": [start_row, end_row, start_col, end_col],
+            "header_row": [header_row1, header_row2, ...]
+        },
+        ...
+    ]
+}
+请仔细考虑key、表头这些信息的语义后给出完整json，不要有多余字符。
+最后，非常重要：记得拆分表格。含有日期、年份等且没有重复数据的行通常作为表头。
+    """
+
+    example_user = """
+|    | 1                                  | 2                | 3          | 4                                          |
+|---:|:-----------------------------------|:-----------------|:-----------|:-------------------------------------------|
+|  1 |                                    |                  | 北京控股   | LIMITED                                    |
+|  2 |                                    | ENTERPRISES      | 有限公司   |                                            |
+|  3 | 综合损益表                         |                  |            |                                            |
+|  4 |                                    |                  |            | 截至二零二二年十二月三十一日止年度BELJING* |
+|  5 |                                    |                  | 二零二二年 | 二零二一年                                 |
+|  6 |                                    | 附注             | 千港元     | 千港元                                     |
+|  7 |                                    |                  |            | (经重列）                                  |
+|  8 | 营业收入                           |                  | 92296553   | 80521838                                   |
+| 9 | 销售成本                           |                  | -80007875  | -68191138                                  |
+| 10 | 毛利                               |                  | 12288678   | 12330700                                   |
+| 11 | 视作出售联营公司部分权益之收益净额 | 22(a)            | 2479698    | 1627382                                    |
+| 12 | 2022年年报                         |                  |            |
+    """
+    example_assistant = """
+```json
+{
+    "table_title": "综合损益表",
+    "table_extra_info": [
+        ["报告期", "截至二零二二年十二月三十一日止年度", -1, -1, 4, 4],
+        ["公司", "北京控股有限公司", -1, -1, 1, 3],
+    ],
+    "subtables": [
+        {
+            "table_title": "综合损益表",
+            "table_extra_info": [],
+            "table_content": [8, 10, 1, 4],
+            "header_row": [5,6,7]
+        }
+    ]
+}
+```
+"""
+
+    for df_string in df_strings:
+        history = [construct_user(example_user), construct_assistant(example_assistant), construct_user(df_string)]
+        if extra_instruction_for_table_parsing != "":
+            history.append(construct_user(extra_instruction_for_table_parsing))
+        data_list.append((prompt, history))
+    
+    # gpt_responses = []
+    # for start_index in range(0, len(data_list), 4):
+    #     end_index = min(len(data_list), start_index+4)
+    #     gpt_responses.extend(gpt4s_bulk(data_list[start_index:end_index], parallel=True, temperature=0, top_p=0.1, response_format={ "type": "json_object" }))
+
+    gpt_responses = gpt4s_bulk(data_list, parallel=global_parallel, temperature=0, top_p=0.1, response_format={ "type": "json_object" })
+
+    table_jsons = []
+    for res in gpt_responses:
+        table_json = {}
+        pattern = r'\{.*\}'
+        match = re.search(pattern, res, re.S)
+        if match:
+            json_str = match.group()
+            try:
+                table_json = json.loads(json_str)
+            except json.JSONDecodeError as e:
+                print(f"JSON 解析失败：{e}")
+                print("解析失败的返回结果：" + res)
+                table_json = {'res': f'JSON 解析失败：{e}, 解析失败的返回结果：{res}'}
+        else:
+            print("未找到匹配json")
+            table_json = {'res': f'JSON 解析失败：{e}, 未找到匹配json'}
+        print(table_json)
+        table_jsons.append(table_json)
+    
+    return table_jsons
 
 def get_entity_pos(headers):
     prompt = """
-    下面是一个二维表格的表头，表格中每一行代表一个实体的所有信息。请从中挑选出最有可能代表该实体名称的一列表头，并直接输出index（index从0开始）。不要有多余信息。
-    实体可能是：人名、地名、班级、公司名称、项目名称等，行次、序号一般不作为实体。
+下面是一个二维表格的表头，表格中每一行代表一个实体的所有信息。请从中挑选出最有可能代表该实体名称的一列表头，并直接输出index（index从0开始）。不要有多余信息。
+实体可能是：人名、地名、班级、公司名称、项目名称等，行次、序号一般不作为实体。
+如果没有明显特征导致识别不出来，默认输出0。
     """
     print(prompt)
     print(headers)
@@ -381,16 +497,16 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
             print("table_content is None")
             continue
 
-        start_row, end_row, start_col, end_col, direction, header_row = subtable["table_content"]
-
-        # todo: 根据direction翻转表格
+        start_row, end_row, start_col, end_col = subtable["table_content"]
+        header_rows = subtable["header_row"]
 
         # 检查分表是否正确:如果只有一行或一列则不算表格
         if start_row == end_row or start_col == end_col:
             continue
 
-        header = df.iloc[header_row-1, start_col-1:end_col].tolist()
-        print()
+        headers = [df.iloc[header_row-1, start_col-1:end_col].tolist() for header_row in header_rows]
+        header = [" ".join([str(header[i]) for header in headers]) for i in range(len(headers[0]))]
+        print(header)
         # todo: 如果header是数字则出错了
         header = [str(i) for i in header]
         # print(header)
@@ -405,7 +521,7 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
 
         # 遍历子表格的每一行
         for row in range(start_row, end_row+1):
-            if row == header_row:
+            if row in header_rows:
                 continue
             row_data = df.iloc[row-1, start_col-1:end_col].tolist()
 
@@ -414,13 +530,13 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
                 continue
 
             data_dict = dict(zip(header, row_data))
-            print()
-            print(data_dict)
+            # print()
+            # print(data_dict)
             
             # print(row_data)
 
             entity = str(row_data[row_entity_col])
-            print(f"entity: {str(entity)} type: {str(header[row_entity_col])}")
+            # print(f"entity: {str(entity)} type: {str(header[row_entity_col])}")
             origin_name = entity
 
             # entity name去重
@@ -540,14 +656,16 @@ def get_relation(file_path, sheet_name, df_origin, table_json_quick, table_entit
             print("table_content is None")
             continue
 
-        start_row, end_row, start_col, end_col, direction, header_row = subtable["table_content"]
-
+        start_row, end_row, start_col, end_col = subtable["table_content"]
+        header_rows = subtable["header_row"]
+        
         # 检查分表是否正确:如果只有一行或一列则不算表格
         if start_row == end_row or start_col == end_col:
             continue
 
-        header = df_origin.iloc[header_row-1, start_col-1:end_col].tolist()
-        print()
+        headers = [df_origin.iloc[header_row-1, start_col-1:end_col].tolist() for header_row in header_rows]
+        header = [" ".join([str(header[i]) for header in headers]) for i in range(len(headers[0]))]
+        print(header)
         # todo: 如果header是数字则出错了
         header = [str(i) for i in header]
         # print(header)
@@ -562,7 +680,7 @@ def get_relation(file_path, sheet_name, df_origin, table_json_quick, table_entit
 
         entities = []
         for row in range(start_row, end_row+1):
-            if row == header_row:
+            if row in header_rows:
                 continue
             row_data = df_origin.iloc[row-1, start_col-1:end_col].tolist()
             entity = str(row_data[row_entity_col])
@@ -601,19 +719,18 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick, table_ext
         subtable_title = subtable["table_title"]
         subtable_extra_info = subtable["table_extra_info"]
         
-        start_row, end_row, start_col, end_col, direction, header_row = subtable["table_content"]
-
-        # todo: 根据direction翻转表格
-
+        start_row, end_row, start_col, end_col = subtable["table_content"]
+        header_rows = subtable["header_row"]
+        
         # 检查分表是否正确:如果只有一行或一列则不算表格
         if start_row == end_row or start_col == end_col:
             continue
-        
 
-        header = df.iloc[header_row-1, start_col-1:end_col].tolist()
-        # print()
+        headers = [df.iloc[header_row-1, start_col-1:end_col].tolist() for header_row in header_rows]
+        header = [" ".join([str(header[i]) for header in headers]) for i in range(len(headers[0]))]
+        print(header)
         # todo: 如果header是数字则出错了
-        header = [str(i) for i in header]
+        # header = [str(i) for i in header]
         # print(header)
         # print()
 
@@ -626,7 +743,7 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick, table_ext
 
         # 遍历子表格的每一行
         for row in range(start_row, end_row+1):
-            if row == header_row:
+            if row in header_rows:
                 continue
             row_data = df.iloc[row-1, start_col-1:end_col].tolist()
             entity = row_data[row_entity_col]
@@ -689,8 +806,15 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick, table_ext
 
         # 批量查询填写
         ans = 'replace' 
-        ans = get_answer_to_fill(query_all, query_rows, extra_instruction, extra_knowledge)
-        to_log_file("fill", ans)
+        # ans = get_answer_to_fill(query_all, query_rows, extra_instruction, extra_knowledge)
+        # to_log_file("fill", ans)
+        for progress_update in get_answer_to_fill(query_all, query_rows, extra_instruction, extra_knowledge):
+            if progress_update['progress'] == 100:
+                ans = progress_update['message']
+                to_log_file("fill", ans)
+                break
+            else:
+                yield {'progress': progress_update['progress']*0.9, 'message': progress_update['message']} 
 
         pattern = r'\{\s*"ans1":.*\}'
         match = re.search(pattern, ans, re.S)
@@ -724,6 +848,7 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick, table_ext
                 # print("解析失败的返回结果：" + ans)
         else:
             print("未找到匹配json")
+
         
         to_log_file("fill", "")
 
@@ -776,7 +901,7 @@ def fill_excel(input_path, extra_instruction_for_table_parsing="", extra_knowled
         json_path = input_path.replace(".xlsx", f"_quick_{sheet_name}.json")
 
         if not os.path.exists(json_path):
-            table_json_quick = get_table_quick(df.to_markdown(), extra_instruction_for_table_parsing)
+            table_json_quick = get_table_quick_bulk([df.to_markdown()], extra_instruction_for_table_parsing)[0]
             with open(json_path, 'w', encoding='utf-8') as f:
                 json.dump(table_json_quick, f, ensure_ascii=False, indent=4)
         else:
@@ -815,20 +940,24 @@ def get_answer_to_fill(query_all, query_rows, extra_instruction, extra_knowledge
     start_time = log_step_time(start_time, "get_onotology")
     
     contents = []
-    for query_row in query_rows:
-        # STEP 1.1: 识别带查询三元组
-        strategy = get_strategy(query_row, schema, filling_table=True, reasoning=False, extra_knowledge=extra_knowledge)
-        start_time = log_step_time(start_time, "get_strategy")
-        
-        # STEP 1.2: 查询向量数据库
+    # yield {'progress': 80*i/len(query_rows), 'message': f"识别意图{i+1}/{len(query_rows)}，查询向量数据库.."}
+    # STEP 1.1: 识别带查询三元组
+    strategies = get_strategy_bulk(query_rows, schema, parallel=global_parallel, filling_table=True, reasoning=False, extra_knowledge=extra_knowledge)
+    start_time = log_step_time(start_time, "get_strategy")
+    print()
+    
+    # STEP 1.2: 查询向量数据库
+    for query_row, strategy in zip(query_rows, strategies):
+        # print("all strategy: " + strategy)
         contexts, context_contents = get_contexts(query_row, strategy, filling_table=True)
         to_log_file("fill", query_row)
         to_log_file("fill", strategy)
         to_log_file("fill", context_contents)
-        start_time = log_step_time(start_time, "get_contexts")
         contents.extend(context_contents.split('\n'))
 
-        print("!!向量数据库中查询到的context：" + context_contents)
+    start_time = log_step_time(start_time, "get_contexts")
+    print("!!向量数据库中查询到的context：" + str(contents))
+    print()
 
     # STEP 3.0: 根据三元组获取节点所有属性
     context_contents_full = []
@@ -853,17 +982,20 @@ def get_answer_to_fill(query_all, query_rows, extra_instruction, extra_knowledge
     nodes_info = get_entities_info(entities_name)
     context_contents_full.extend(nodes_info) # node所有信息
     context_contents_full = "\n".join(context_contents_full)
+    start_time = log_step_time(start_time, "get_contexts_full")
     print("!!通过图数据库补充的完整context：" + context_contents_full)
+    print()
 
+    yield {'progress': 80, 'message': f"AI自动生成内容中..."}
     # STEP 3: 组成prompt得到答案
     system_str = """
 请你扮演一个知识管理系统中的聊天机器人，根据这些从知识库中检索出来的信息条目，简洁清晰地回答用户的任何问题。
 向量数据库检索到的段落、实体和关系条目为：
 {}
-{}
 可能需要用到的额外知识有：
 {}
-    """.format(context_contents_full, extra_instruction, extra_knowledge)#, CQL, graph_answer)
+{}
+    """.format(context_contents_full, extra_knowledge, extra_instruction)#, CQL, graph_answer)
 
     to_log_file("fill", "system +++++++++++++++")
     to_log_file("fill", system_str)
@@ -871,13 +1003,14 @@ def get_answer_to_fill(query_all, query_rows, extra_instruction, extra_knowledge
     to_log_file("fill", query_all)
     to_log_file("fill", "+++++++++++++++")
 
-    answer, token_probs = gpt4_api_logprobs(system_str, [construct_user(query_all)])
-    to_log_file("fill", token_probs)
+    answer = gpt4_api(system_str, [construct_user(query_all)])
+    # answer, token_probs = gpt4_api_logprobs(system_str, [construct_user(query_all)])
+    # to_log_file("fill", token_probs)
     start_time = log_step_time(start_time, "get final answer")
 
     print("!!gpt给出的回答：" + answer)
     to_log_file("fill", "!!gpt给出的回答：" + answer)
-    return answer
+    yield {'progress': 100, 'message': answer}
 
 
 if __name__ == "__main__":
@@ -888,7 +1021,7 @@ if __name__ == "__main__":
     # file_path = "./files/LS六月报表.xlsx"
     # file_path = "./files/高一二班学生信息统计表.xlsx"
     # file_path = "./files/LS财务信息搜集表.xlsx"
-    file_path = "./files/北京控股.xlsx"
+    file_path = "./files/test.xlsx"
     # file_path = "./files/YKY财务信息搜集表_short.xlsx"
     # file_path = "./files/LS财务信息搜集表_short.xlsx"
 
