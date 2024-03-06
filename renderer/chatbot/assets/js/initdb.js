@@ -24,6 +24,16 @@ btn_init.addEventListener('click', async () => {
     
 })
 
+const btn_cleardb = document.getElementById('btn_cleardb')
+btn_cleardb.addEventListener('click', async () => {
+    const res = await window.electronAPI.clearDB()
+    if (res == "success") {
+        alert("数据库已清空！")
+    } else {
+        alert("数据库连接失败！")
+    }
+})
+
 // 发送文件
 async function initDB(filePaths) {
     // const fs = require('fs');

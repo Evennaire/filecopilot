@@ -43,6 +43,9 @@ async function initDB(filePathsDB) {
     }
 }
 
+async function clearDB() {
+    const res = await sendPostRequest('http://127.0.0.1:5000/clearDatabase', {});
+}
 
 // input: user query
 // ret: string
@@ -73,7 +76,18 @@ async function fillFile(filepath) {
     } else return null
 }
 
+// download file
+// input: filename
+async function downloadFile(filepath) {
+    console.log("filling file: " + filepath)
+    const res = await sendPostRequest("http://127.0.0.1:5000/downloadFile", { "filepath" : filepath })
+    if (res != null && res.tempFilePath != null) {
+        console.log("file filled " + res.tempFilePath)
+        return res.tempFilePath
+    } else return null
+}
+
 
 module.exports={
-    initDB, scanFile, chatBot, uploadFile, fillFile,
+    initDB, clearDB, scanFile, chatBot, uploadFile, fillFile,downloadFile
 } 

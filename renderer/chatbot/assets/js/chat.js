@@ -15,9 +15,6 @@ function send_query(userMessage){
     
     // await window.electronAPI.chatBot(userMessage)
     socket.emit('chat_bot_query', userMessage);
-
-    // todo: 显示开始询问
-
 }
 
 
@@ -43,18 +40,32 @@ socket.on('request_input', () => {
     });
 });
 
-socket.on('fill_file_progress', (progressData) => {
-    console.log("received"+ progressData);
+socket.on('fill_file_progress', async (progressData) => {
+    console.log("on fill file progress return " + JSON.stringify(progressData))
     if (progressData.progress === 100){
-        addMessage("Bot", "填表完成！");
+        // 填写完成，下载文件
+        console.log(progressData)
+        // addMessage("Bot", progressData.message);
+        filled_file_name = progressData.message;
+        var download_info = await window.electronAPI.downloadFile(filled_file_name)
+
+        if (download_info != null) {
+            showDownloadButton(download_info)
+        } else {
+            // 上传填表失败
+            alert("Fill table failed!")
+        }
+
+
     } else {
         addMessage("Bot", JSON.stringify(progressData));
-    };
+    }
+    
+    // promptUserForInput().then(input => {
+    //     socket.emit('user_input', input);
+    // });
     
 });
-
-
-
 
 
 // UI 部分
