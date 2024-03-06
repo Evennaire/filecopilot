@@ -27,7 +27,9 @@ window.electronAPI = {
     initDB: () => ipcRenderer.invoke('init-db'),
     uploadFile: (filepath) => ipcRenderer.invoke('upload-file', filepath),
     fillFile: (filepath) => ipcRenderer.invoke('fill-file', filepath),
-    downloadFile: (url)=> ipcRenderer.invoke('download-file', url)
+    saveFile: (url)=> ipcRenderer.invoke('save-file', url),
+    downloadFile: (url)=> ipcRenderer.invoke('download-file', url),
+    clearDB: () => ipcRenderer.invoke('clear-db'),
 }
 
 // contextBridge.exposeInMainWorld('electronAPI', {

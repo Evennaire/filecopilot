@@ -28,15 +28,20 @@ async function fillFile(file) {
     addMessage("Bot", "正在填写文件：" + file.path + " ...");
     console.log("Filling table:", file.path);
     console.log(file.path)
-    var download_info = await window.electronAPI.fillFile(file.path)
-    console.log(file.path+ " filled!");
 
-    if (download_info != null) {
-        showDownloadButton(download_info)
-    } else {
-        // 上传填表失败
-        alert("Fill table failed!")
-    }
+    // http写法
+    // var download_info = await window.electronAPI.fillFile(file.path)
+    // console.log(file.path+ " filled!");
+
+    // if (download_info != null) {
+    //     showDownloadButton(download_info)
+    // } else {
+    //     // 上传填表失败
+    //     alert("Fill table failed!")
+    // }
+
+    // socket写法
+    socket.emit('fill_file', file.path);
 }
 
 function showDownloadButton(download_info) {
@@ -81,7 +86,7 @@ function addFileMessage(filename, url) {
                 这是你要获取的文件。
                 <div class="download-box">
                     <span id="download-filename">${filename}</span>
-                    <div id="download-icon" class="download-button" onclick="window.electronAPI.downloadFile('${url}')">
+                    <div id="download-icon" class="download-button" onclick="window.electronAPI.saveFile('${url}')">
                         <img src="./assets/icons/download.png" style="width:10px;height:10px;margin:2px;">
                     </div>
                 </div>

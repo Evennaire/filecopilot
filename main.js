@@ -12,7 +12,7 @@ const ioHook = require(iohookPath)  */
 const { sendPostRequest } = require("./modules/utils")
 const { getElementInfoFromCursor } = require('./modules/uicontroller');
 const { getCurrentFilepath } = require('./modules/filecontroller')
-const { chatBot, initDB, uploadFile, fillFile, } = require('./modules/api');
+const { chatBot, initDB, clearDB, uploadFile, fillFile, downloadFile, } = require('./modules/api');
 // const { func } = require('electron-edge-js');
 let mainWindow = null;
 let chatbotWindow = null;
@@ -58,10 +58,12 @@ app.whenReady().then(() => {
     // 主进程处理来自页面的消息
     ipcMain.handle('dialog:openFile', handleFileOpen)
     ipcMain.handle('init-db', hanleInitDB)
+    ipcMain.handle('clear-db', handleClearDB)
     ipcMain.handle('upload-file', handleUploadFile)
     ipcMain.handle('fill-file', handleFillFile)
     ipcMain.handle('download-file', handleDownloadFile)
-    
+    ipcMain.handle('save-file', handleSaveFile)
+
     createWindow()
     app.on('activate', function () {
         // On macOS it's common to re-create a window in the app when the
@@ -154,6 +156,11 @@ function hanleInitDB() {
     return filePathsDB
 }
 
+async function handleClearDB() {
+    var res = await clearDB()
+    return "success"
+}
+
 // 上传单个文件接口
 async function handleUploadFile(event, filepath) {
     console.log("backend handle upload file" + filepath)
@@ -173,8 +180,18 @@ async function handleFillFile(event, filepath) {
     return {"filename": path.basename(filled_file_path), "downloadUrl": filled_file_path}
 }
 
-async function handleDownloadFile(event, url) {
-    console.log("handleDownloadFile" + url)
+async function handleDownloadFile(event, filepath) {
+    var filled_file_path = await downloadFile(filepath)
+    if (filled_file_path != null) {
+        console.log("backend file filled" + filled_file_path)
+    } else {
+        console.log("backend file filled failed " + filepath)
+    }
+    return {"filename": path.basename(filled_file_path), "downloadUrl": filled_file_path}
+}
+
+async function handleSaveFile(event, url) {
+    console.log("handleSaveFile" + url)
 
     let win = BrowserWindow.getFocusedWindow();
 

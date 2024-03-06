@@ -3,6 +3,7 @@ import os
 import json
 import time
 from database import store_to_db, load_from_db, clear_db
+from milvus import store_to_db_milvus
 from embedding import process_embedding
 from readExcel import process_all_sheets
 from graph_database import create_graph, get_all_src_file_names
@@ -13,6 +14,9 @@ from form_fill import fill_excel, process_excel
 from search import get_answer
 from search2 import get_answer2
 from flask_socketio import SocketIO
+from readpdf_scanned import readpdf_scanned
+from milvus import clear_db
+from graph_database import clear_graphdb
 
 app = Flask(__name__)
 
@@ -42,6 +46,7 @@ def handle_upload(data):
         # print(f"File saved: {filepath}")
             json_content = process_file(filename, filepath, local_path)
             if json_content:
+                socketio.emit('init_file_progress', {'progress': int((0.8+ processed_cnt)/file_cnt * 100), 'message': local_path + "读取完成，正在加入数据库..."})
                 create_embedding(json_content)
             else:
                 socketio.emit('init_file_progress', {'progress': int(processed_cnt/file_cnt * 100), 'message': "Error: 文件格式错误，目前只支持xls, xlsx, docx, pdf"})
@@ -63,8 +68,45 @@ def chat_bot_query(content):
     print(f"Query time: {time.time() - start_time} s")
     
 @socketio.on('fill_file')
-def fill_file():
-    return {}
+def fill_file(content):
+    print("!!!!!!!!!!!!received: " + content)
+    local_filepath = content
+    filename = os.path.basename(local_filepath)
+    file_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+    if not os.path.exists(file_path):
+        socketio.emit('fill_file_progress', {"progress": -1, "message":"Error: 文件未上传成功"})
+
+    filled_file_path = ""
+    if filename.endswith(".xlsx") or file_path.endswith(".xls"):
+        # 处理xls格式为xlsx
+        if(os.path.splitext(file_path)[1] == '.xls'):
+            convert_xls_to_xlsx(file_path)
+            os.remove(file_path)
+            file_path +='x'
+
+        # 填表，返回填好的文件路径
+        for progress_update in fill_excel(file_path):
+            socketio.emit('fill_file_progress', progress_update)
+            print("emit" + str(progress_update))
+            if progress_update['progress'] == 100:
+                filled_file_path = progress_update['message']
+        
+    elif filename.endswith(".docx"):
+        output_path = os.path.splitext(file_path)[0] + "-生成" + os.path.splitext(file_path)[1]
+        if not os.path.exists(output_path):
+            for progress_update in fill_word(file_path, output_path):
+                if progress_update['progress'] == 100:
+                    break
+                else:
+                    print(progress_update)
+                    socketio.emit('fill_file_progress', progress_update)
+        filled_file_path = output_path
+    else:
+        socketio.emit('fill_file_progress', {"progress": -1, "message":"Error: 文件未上传成功"})
+
+    # socket_send_file(filled_file_path)
+    socketio.emit('fill_file_progress', {'progress': 100, 'message': os.path.basename(filled_file_path)})
+
     
 
 @socketio.on('get_src_files_in_db')
@@ -106,7 +148,7 @@ def process_file(filename, file_path, local_path):
         # 处理成json
         table_json = process_word_generate_excel(file_path, excel_path)
         # table_json = None#get_table_content_to_json(file_path) # todo:用哪种方法得到表格数据？
-        non_table_json = process_non_table_content(read_word_document(file_path), file_path)
+        non_table_json = process_non_table_content(read_word_document(file_path)[0], file_path)
         # print(non_table_json)
         combined_json = table_json + non_table_json
         
@@ -160,7 +202,7 @@ def create_embedding(json_contents):
     create_graph(json_contents)
     embeddings = process_embedding(json_contents, 1)
     print(f"len of embeddings: {len(embeddings)}")
-    embedding_cnt = store_to_db(embeddings)
+    embedding_cnt = store_to_db_milvus(embeddings)
     print("Processed Embedding Count: ", embedding_cnt)
 
     print(f"total time of store to db: {time.time() - t0}")
@@ -174,6 +216,103 @@ def create_embedding(json_contents):
 @app.route("/")
 def hello_world():
     return "<p>Hello, World!</p>"
+
+@app.route("/intelligent/v1/report", methods=['POST'])
+def report_http():
+    response = {
+        'status': 200,
+        'message': "success",
+        'payload': {}
+    }
+
+    if 'file' not in request.files:
+        response['status'] = 400
+        response['message'] = "No file part"
+        return response
+
+    file = request.files['file']
+
+    if file.filename == '':
+        response['status'] = 400
+        response['message'] = "No selected file"
+        return response
+    
+    file_path = os.path.join(app.config['UPLOAD_FOLDER'], file.filename)
+    file.save(file_path)
+
+    # 1 读取文件，从文件生成json（统一数据表示）
+    # 1.1 生成excel
+
+    if file_path.endswith(".pdf"):
+        # 0. 清空数据库
+        clear_db()
+        clear_graphdb()
+
+        # 1. 读取PDF
+        tmpDir = r"./tmp/" # 转换为图片
+        excel_path = os.path.splitext(file_path)[0] + ".xlsx"
+        json_path = os.path.splitext(file_path)[0] + ".json"
+
+        # 1.1 pdf转excel
+        if not os.path.exists(excel_path):
+            try:
+                readpdf_scanned(file_path, tmpDir, excel_path)
+            except:
+                response['status'] = 400
+                response['message'] = "Invalid file type. Currently we only support xlsx, xls, docx and pdf"
+                return response
+    elif file_path.endswith(".xlsx"):
+        # 0. 清空数据库
+        clear_db()
+        clear_graphdb()
+
+        # 1. （不用读取PDF）
+        excel_path = file_path
+        json_path = os.path.splitext(file_path)[0] + ".json"
+    
+    else:
+        response['status'] = 400
+        response['message'] = "Invalid file type. Currently we only support xlsx, xls, docx and pdf"
+        return response
+
+
+    # 1.2 excel转json
+    if not os.path.exists(json_path):
+        json_content = process_excel(excel_path, "unknown")
+        with open(json_path, 'w', encoding='utf-8') as f:
+            json.dump(json_content, f, ensure_ascii=False, indent=4)
+    else:
+        with open(json_path, 'r', encoding='utf-8') as f:
+            json_content = json.load(f)
+    
+    # 10min
+
+    # 1.3 json加入数据库
+    create_embedding(json_content)
+
+    # 2 填写word模板
+    input_path = "./files/盈利模板.docx"
+    output_path = "./files/盈利模板-生成.docx"
+    
+
+    for progress_update in fill_word(input_path, output_path):
+        if progress_update['progress'] == 100:
+            break
+        else:
+            print(progress_update)
+            # yield {'progress': , 'message': progress_update['message']} 
+
+
+    # 删除暂存文件
+    # if os.path.exists(file_path):
+    #     os.remove(file_path)
+    # if os.path.exists(excel_path):
+    #     os.remove(excel_path)
+    # if os.path.exists(json_path):
+    #     os.remove(json_path)
+
+    return send_file(output_path, as_attachment=True, mimetype='application/octet-stream')
+
 
 
 @app.route("/processFile", methods=['POST'])
@@ -265,6 +404,7 @@ def query_agent():
     print(response)
     return response
 
+# 清空数据库
 @app.route("/clearDatabase", methods=['POST'])
 def clear_database():
     response = {
@@ -274,6 +414,7 @@ def clear_database():
     }
 
     clear_db()
+    clear_graphdb()
 
     response['payload'] = {
     }
@@ -353,12 +494,48 @@ def fill_table():
         
         # 返回结果
         return send_file(filled_file_path, as_attachment=True, mimetype='application/octet-stream')
+    elif filename.endswith(".docx"):
+        # input_path = "./files/盈利模板.docx"
+        # output_path = "./files/盈利模板-生成.docx"
+        output_path = os.path.splitext(file_path)[0] + "-生成" + os.path.splitext(file_path)[1]
+        for progress_update in fill_word(file_path, output_path):
+            if progress_update['progress'] == 100:
+                break
+            else:
+                print(progress_update)
+                # yield {'progress': , 'message': progress_update['message']} 
+
+        return send_file(output_path, as_attachment=True, mimetype='application/octet-stream')
     
     else:
         response['status'] = 400
         response['message'] = "Invalid file type. Currently we only support xlsx, xls filling"
         return response
 
+
+@app.route("/downloadFile", methods=['POST'])
+def download_file():
+    response = {
+        'status': 200,
+        'message': "success",
+        'payload': {}
+    }
+
+    local_filepath = request.form.get("filepath")
+    if not local_filepath:
+        response['status'] = 400
+        response['message'] = "No file path"
+        return response
+    
+    filename = os.path.basename(local_filepath)
+
+    file_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+    if not os.path.exists(file_path):
+        response['status'] = 400
+        response['message'] = "File not exists. might be deleted"
+        return response
+
+    return send_file(file_path, as_attachment=True, mimetype='application/octet-stream')
 
 
 if __name__ == "__main__":

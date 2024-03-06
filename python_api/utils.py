@@ -5,6 +5,9 @@ import tiktoken
 import pandas as pd
 import os
 import time
+import requests
+import json
+import concurrent.futures
 
 log_dir = './logs/'
 if not os.path.exists(log_dir):
@@ -14,8 +17,8 @@ global_api_key = "REMOVED_SECRET"
 
 
 #pinecone_api_key = "REMOVED_SECRET" # csx
-pinecone_api_key = "REMOVED_SECRET" # 英诺yyw evenyin59@gmail.com
-# pinecone_api_key = "REMOVED_SECRET" # Project yyw yin_yw0509@163.com
+# pinecone_api_key = "REMOVED_SECRET" # 英诺yyw evenyin59@gmail.com
+pinecone_api_key = "REMOVED_SECRET" # Project yyw yin_yw0509@163.com
 # pinecone_api_key = "REMOVED_SECRET" # ywt
 # pinecone_api_key = "REMOVED_SECRET" # ywt2
 pinecone_index_name = "filecopilot"
@@ -25,8 +28,8 @@ pinecone_index_name = "filecopilot"
 # neo4j_auth = ("neo4j", "REMOVED_SECRET")
 
 # 英诺yyw: yinyw21@tsinghua.edu.cn
-neo4j_uri = "neo4j+s://c3fd6c18.databases.neo4j.io:7687"
-neo4j_auth = ("neo4j", "REMOVED_SECRET")
+# neo4j_uri = "neo4j+s://c3fd6c18.databases.neo4j.io:7687"
+# neo4j_auth = ("neo4j", "REMOVED_SECRET")
 
 # By ywt:
 # neo4j_uri = "neo4j+s://27a69d31.databases.neo4j.io:7687"
@@ -36,9 +39,27 @@ neo4j_auth = ("neo4j", "REMOVED_SECRET")
 # neo4j_uri = "neo4j+s://558ee9c4.databases.neo4j.io:7687"
 # neo4j_auth = ("neo4j", "REMOVED_SECRET")
 
+
+### 服务器上的数据库
+
 # local (download COMMUNITY from https://neo4j.com/deployment-center/ and deploy)
 # neo4j_uri = "neo4j://localhost:7687"
 # neo4j_auth = ("neo4j", "REMOVED_SECRET")
+
+# neo4j图数据库只有一个，demo的话数据混在一起存储暂不影响，如果需要另开数据库需要在服务器上设置
+neo4j_uri = "neo4j://175.27.154.12:7687"
+neo4j_auth = ("neo4j", "REMOVED_SECRET")
+
+# milvus向量数据库可以开多个
+# milvus_host = "127.0.0.1" # 本地
+milvus_host="101.6.41.93" # 实验室服务器
+milvus_port = "19530"
+# test: 富佳数据
+# 可以再开别的数据库，比如yn: 英诺数据
+milvus_collection_name = "zhongchengxin"
+
+
+global_parallel = True
 
 def construct_system(text):
     return construct_text("system", text)
@@ -51,6 +72,72 @@ def construct_user(text):
 
 def construct_assistant(text):
     return construct_text("assistant", text)
+
+# 批量执行，data_list: [(system, history), ]
+def gpt4s_bulk(data_list, parallel=True, model="gpt-4-1106-preview", temperature=0.2, top_p=0.1, response_format=None):
+    res_list = [None] * len(data_list)
+    t0 = time.time()
+
+    if parallel:
+        # 并发异步请求
+        # Using ThreadPoolExecutor to send requests in parallel
+        with concurrent.futures.ThreadPoolExecutor(max_workers=len(data_list)) as executor:
+            # Create a future for each POST request
+            futures_to_indices = {executor.submit(gpt4_parallel_api, data[0], data[1], 1, model, temperature, top_p, response_format):i for i, data in enumerate(data_list)}
+            # Wait for all futures to complete and get their results
+            for future in concurrent.futures.as_completed(futures_to_indices):
+                index = futures_to_indices[future]
+                try:
+                    response_data = future.result()
+                    print(f"response of future {index} : {str(response_data)[:100]}")  # Or process the response data as needed
+                    res_list[index] = response_data
+                except Exception as e:
+                    print(f"Request failed: {e}")
+                    res_list[index] = None
+    else:
+        # 同步串行
+        res_list = []
+        for data in data_list:
+            response = gpt4_api(data[0], data[1], model=model, temperature=temperature, top_p=top_p, response_format=response_format)
+            res_list.append(response)
+
+    total_time = time.time() - t0
+    print(f"Total time for all requests to complete: {total_time} seconds")
+    if None in res_list:
+        raise Exception
+    return res_list
+
+def gpt4_parallel_api(system, history, parallel=1, model="gpt-4-1106-preview", temperature=0.2, top_p=0.1, response_format=None):
+    url = "https://www.ijiaodui.com/scheduler/check/v1/"
+    data = {
+        "algo_para": {
+            "model": model,
+            "temperature": temperature, 
+            "top_p": top_p,
+            "response_format": response_format,
+            "max_wait_time": 600000
+        },
+        "parallel": parallel,
+        "text": [construct_system(system), *history],
+        "type": 1088
+    }
+    print("sending request " + str(data)[:200] + "...")
+    # Set headers indicating that the request body is JSON
+    headers = {'Content-Type': 'application/json'}
+
+    # Send the POST request
+    response = requests.post(url, data=json.dumps(data), headers=headers)
+
+    # Check if the request was successful
+    if response.status_code == 200:
+        print("Success!")
+        # Process the response if needed
+        # print(response.json())
+    else:
+        print("Failed to send POST request:")
+        print(response.json())
+    return response.json()['result'][0]
+
 
 def gpt4_api(system, history, model="gpt-4-1106-preview", temperature=0.2, top_p=0.1, response_format=None):
     """ 返回str，参数为str,List """
@@ -84,7 +171,7 @@ def gpt4_api_logprobs(system, history, model="gpt-4-1106-preview", temperature=0
     openai.api_key = global_api_key
 
     try:  # gpt-4-1106-preview: Returns a maximum of 4,096 output tokens. CONTEXT WINDOW 128,000 tokens
-        print("[GPT]: calling gpt4... prompt: " + str([construct_system(system), *history])[:] + "...")
+        print("[GPT]: calling gpt4... prompt: " + str([construct_system(system), *history])[:100] + "...")
         response = openai.ChatCompletion.create(
             model=model, 
             messages=[construct_system(system), *history],
@@ -92,7 +179,7 @@ def gpt4_api_logprobs(system, history, model="gpt-4-1106-preview", temperature=0
             top_p=top_p,
             logprobs=True
         )
-        print("[GPT]: response from gpt4: " + str(response)[:] + "...")
+        print("[GPT]: response from gpt4: " + str(response)[:100] + "...")
         tokens = []
         probs = []
         for token in response['choices'][0]['logprobs']['content']:
@@ -107,14 +194,19 @@ def gpt4_api_logprobs(system, history, model="gpt-4-1106-preview", temperature=0
         print(f'Unexpected error occurred: {e}')
         return None
     
-def turbo_api(system, history, model="gpt-3.5-turbo-16k-0613"):
+def turbo_api(system, history, model="gpt-3.5-turbo-16k", temperature=0,
+            top_p=0.1):
     """ 返回str，参数为str,List """
     openai.api_key = global_api_key
 
     try:
         print("[GPT]: calling gpt3.5... " + str([construct_system(system), *history])[:50] + "...")
-        to_log_file("fill", "[GPT]: response from gpt3.5: " + str(response['choices'][0]['message']['content']))
-        response = openai.ChatCompletion.create(model=model, messages=[construct_system(system), *history])
+        to_log_file("fill", "[GPT]: calling gpt3.5... " + str([construct_system(system), *history])[:50] + "...")
+        response = openai.ChatCompletion.create(
+            model=model, 
+            messages=[construct_system(system), *history],
+            temperature=temperature,
+            top_p=top_p,)
         print("[GPT]: response from gpt3.5: " + str(response['choices'][0]['message']['content'])[:50] + "...")
         to_log_file("fill", "[GPT]: response from gpt3.5: " + str(response['choices'][0]['message']['content']))
         return response['choices'][0]['message']['content']
@@ -171,5 +263,18 @@ def to_log_file(type, log):
         f.write(str(log) + '\n')
 
 if __name__ == "__main__":
-    res = gpt4_api_logprobs("你好",[])
+    # res = gpt4_parallel("你好",[], 1)
+    # print(res)
+
+    data_list = [
+        ("你好，请回答1+1=？", []), 
+        ("你好，请回答5+6=？", []), 
+        ("你好，请回答10+10=？", []), 
+        ("你好，请回答10+20=？", []),
+    ] 
+
+    res = gpt4s_bulk(data_list)
     print(res)
+    
+
+    
