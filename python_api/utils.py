@@ -43,16 +43,16 @@ pinecone_index_name = "filecopilot"
 ### 服务器上的数据库
 
 # local (download COMMUNITY from https://neo4j.com/deployment-center/ and deploy)
-neo4j_uri = "neo4j://localhost:7687"
-neo4j_auth = ("neo4j", "REMOVED_SECRET")
-
-# neo4j图数据库只有一个，demo的话数据混在一起存储暂不影响，如果需要另开数据库需要在服务器上设置
-# neo4j_uri = "neo4j://175.27.154.12:7687"
+# neo4j_uri = "neo4j://localhost:7687"
 # neo4j_auth = ("neo4j", "REMOVED_SECRET")
 
+# neo4j图数据库只有一个，demo的话数据混在一起存储暂不影响，如果需要另开数据库需要在服务器上设置
+neo4j_uri = "neo4j://175.27.154.12:7687"
+neo4j_auth = ("neo4j", "REMOVED_SECRET")
+
 # milvus向量数据库可以开多个
-milvus_host = "127.0.0.1" # 本地
-# milvus_host="101.6.41.93" # 实验室服务器
+# milvus_host = "127.0.0.1" # 本地
+milvus_host="101.6.41.93" # 实验室服务器
 milvus_port = "19530"
 # test: 富佳数据
 # 可以再开别的数据库，比如yn: 英诺数据
