@@ -66,41 +66,6 @@ def chat_bot_query(content):
     for progress_update in get_answer2(content):
         socketio.emit('chat_bot_answer_progress', progress_update)
     print(f"Query time: {time.time() - start_time} s")
-
-@socketio.on('test')
-def test(content):
-    print("!!!!!!!!!test" + content)
-    local_filepath = content
-    filename = os.path.basename(local_filepath)
-    file_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
-    if not os.path.exists(file_path):
-        socketio.emit('fill_file_progress', {"progress": -1, "message":"Error: 文件未上传成功"})
-
-    filled_file_path = ""
-    if filename.endswith(".xlsx") or file_path.endswith(".xls"):
-        pass
-    elif filename.endswith(".docx"):
-        output_path = os.path.splitext(file_path)[0] + "-生成" + os.path.splitext(file_path)[1]
-        if not os.path.exists(output_path):
-
-            for progress_update in fill_word(file_path, output_path):
-
-                if progress_update['progress'] == 100:
-                    break
-                else:
-                    print(progress_update)
-                    yield progress_update
-            print("正在填写word")
-        else:
-            print("填好的文件已存在")
-
-        filled_file_path = output_path
-    else:
-        socketio.emit('fill_file_progress', {"progress": -1, "message":"Error: 不支持的文件格式"})
-    
-    
-    socketio.emit('fill_file_progress', {"progress": 100, "message": os.path.basename(filled_file_path)})
-    print("发送成功")
     
 @socketio.on('fill_file')
 def fill_file(content):
@@ -134,8 +99,7 @@ def fill_file(content):
                     break
                 else:
                     print(progress_update)
-                    yield progress_update
-
+                    socketio.emit('fill_file_progress', progress_update)
         filled_file_path = output_path
     else:
         socketio.emit('fill_file_progress', {"progress": -1, "message":"Error: 文件未上传成功"})

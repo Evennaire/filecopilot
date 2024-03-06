@@ -41,11 +41,7 @@ async function fillFile(file) {
     // }
 
     // socket写法
-    console.log("sending fill file" + file.path );
-    // socket.emit('test', "test")
-    socket.emit('test', file.path);
-    console.log("sent!")
-
+    socket.emit('fill_file', file.path);
 }
 
 function showDownloadButton(download_info) {
