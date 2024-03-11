@@ -15,5 +15,5 @@ function closePopup() {
 
 // 在页面加载完成后调用 showPopup 函数
 window.onload = function () {
-    showPopup();
+    showPopup();   
 }

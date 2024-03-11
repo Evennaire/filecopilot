@@ -1,4 +1,5 @@
 const { sendPostRequest } = require("./utils")
+const { server_ip, server_port } = require("./utils")
 var path = require('path');
 
 
@@ -19,7 +20,7 @@ async function initDB(filePathsDB) {
         var filepath = filePathsDB[i]
         // 读取文件
         if (isFileToProcess(filepath)) {
-            const structuredContent = await sendPostRequest('http://127.0.0.1:5000/processFile', { 
+            const structuredContent = await sendPostRequest(`http://${server_ip}:${server_port}/processFile`, { 
                 "file" : filepath, 
                 "filepath": filepath 
             });
@@ -30,7 +31,7 @@ async function initDB(filePathsDB) {
                 const fileName = path.basename(filepath);
 
 
-                await sendPostRequest('http://127.0.0.1:5000/createEmbedding', {
+                await sendPostRequest(`http://${server_ip}:${server_port}/createEmbedding`, {
                     stringList: jsonList,
                     name: fileName,
                 });
@@ -44,14 +45,14 @@ async function initDB(filePathsDB) {
 }
 
 async function clearDB() {
-    const res = await sendPostRequest('http://127.0.0.1:5000/clearDatabase', {});
+    const res = await sendPostRequest(`http://${server_ip}:${server_port}/clearDatabase`, {});
 }
 
 // input: user query
 // ret: string
 async function chatBot(query) {
     console.log("User query: " + query)
-    const res = await sendPostRequest("http://127.0.0.1:5000/queryAgent", { "string" : query })
+    const res = await sendPostRequest(`http://${server_ip}:${server_port}/queryAgent`, { "string" : query })
     console.log("Query Ans: " + res)
     return res.answer
 }
@@ -60,7 +61,7 @@ async function chatBot(query) {
 // ret: string
 async function uploadFile(filepath) {
     console.log("uploading file: " + filepath)
-    const res = await sendPostRequest("http://127.0.0.1:5000/uploadFile", { "file" : filepath })
+    const res = await sendPostRequest(`http://${server_ip}:${server_port}/uploadFile`, { "file" : filepath })
     console.log("file uploaeded " + res.status)
     return res
 }
@@ -69,7 +70,7 @@ async function uploadFile(filepath) {
 // ret: filled table
 async function fillFile(filepath) {
     console.log("filling file: " + filepath)
-    const res = await sendPostRequest("http://127.0.0.1:5000/fillFile", { "filepath" : filepath })
+    const res = await sendPostRequest(`http://${server_ip}:${server_port}/fillFile`, { "filepath" : filepath })
     if (res != null && res.tempFilePath != null) {
         console.log("file filled " + res.tempFilePath)
         return res.tempFilePath
@@ -80,7 +81,7 @@ async function fillFile(filepath) {
 // input: filename
 async function downloadFile(filepath) {
     console.log("filling file: " + filepath)
-    const res = await sendPostRequest("http://127.0.0.1:5000/downloadFile", { "filepath" : filepath })
+    const res = await sendPostRequest(`http://${server_ip}:${server_port}/downloadFile`, { "filepath" : filepath })
     if (res != null && res.tempFilePath != null) {
         console.log("file filled " + res.tempFilePath)
         return res.tempFilePath

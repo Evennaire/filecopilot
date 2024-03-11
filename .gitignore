@@ -7,3 +7,6 @@ python_api/ontology.json
 python_api/logs/*
 python_api/test.py
 python_api/tmp/*
+build/*
+FileCopilot-darwin-x64/*
+logs/*

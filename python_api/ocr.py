@@ -123,6 +123,7 @@ def ocr_api(pic_path, return_pos=False):
 
     text = ""
     text_pos = []
+    text_pos_full = []
     pages = finalResult["pages"]
     for page in pages:
         lines = page["lines"] if "lines" in page.keys() else []
@@ -136,11 +137,12 @@ def ocr_api(pic_path, return_pos=False):
                     coord = "|".join([str(item['x']) + "," + str(item['y']) for item in word['coord']])
                     line_text += coord + " "
                 text_pos.append([content, word['coord'][0]['x'],word['coord'][1]['x'], word['coord'][0]['y'], word['coord'][3]['y']])
+                text_pos_full.append([content, word['coord'][0]['x'],word['coord'][0]['y'], word['coord'][1]['x'], word['coord'][1]['y'],word['coord'][2]['x'],word['coord'][2]['y'],word['coord'][3]['x'],word['coord'][3]['y']])
             if line_text != "":
                 text += line_text
                 text += "\n"
     # print(text)
-    return text_pos
+    return text_pos, text_pos_full
 
 if __name__ == "__main__":
     ocr_api("./tmp/1.png")
