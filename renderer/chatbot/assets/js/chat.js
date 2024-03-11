@@ -1,5 +1,6 @@
 const io = require('socket.io-client');
-const socket = io('http://183.173.136.145:5050');
+// const socket = io('http://183.173.136.145:5050');
+const socket = io('http://127.0.0.1:5000');
 
 var chatContainer = document.getElementById("chat-container");
 var userInput = document.getElementById("user-input");

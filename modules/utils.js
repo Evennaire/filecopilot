@@ -4,8 +4,10 @@ var FormData = require('form-data');
 const path = require('path')
 const { app } = require('electron')
 
-const server_ip = '183.173.136.145'
-const server_port = '5050'
+// const server_ip = '183.173.136.145'
+// const server_port = '5050'
+const server_ip = '127.0.0.1'
+const server_port = '5000'
 
 async function sendPostRequest(url, data) {
     // 设置参数
