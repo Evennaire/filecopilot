@@ -71,12 +71,14 @@ def process_excel(input_path, local_path):
     t3 = time.time()
     print(f"2 get all sheet quick tables time: {t3-t2}")
 
+    all_nodes_data = get_all_nodes_with_attributes()
+
     all_sheets_data = []
     for sheet_name in wb.sheetnames:
         df = dfs[sheet_name]
         table_json_quick = table_json_quicks[sheet_name]
         # 3. 从表格结构转化为完整数据
-        table_json_all = get_table_from_quick(input_path, sheet_name, df, table_json_quick, table_entity, table_entity_label, local_path)
+        table_json_all = get_table_from_quick(input_path, sheet_name, df, table_json_quick, table_entity, table_entity_label, local_path, all_nodes_data)
 
         # 4. 得到实体间关系
         # res = get_relation(input_path, sheet_name, df_origin, table_json_quick, table_entity, table_entity_label, local_path)
@@ -225,7 +227,7 @@ def get_table_quick_bulk(df_strings, extra_instruction_for_table_parsing=""):
 以下是一张excel总表，表格中许多项可能为空，表示数据缺失，用null表示。请注意:
 1. 总表里可能包含多个分表，即可能会分成多个主要部分，这些分表很有可能同行并排排列，也可能相隔几行排列，但不会重合。分表中不会再嵌套分表。请正确拆分表格！
 2. 总表或分表有一个表格标题，用table_title字段表示。
-3. 每个分表包含一个二维表格，用table_content字段表示，可认为是一个矩形，包含开始行、结束行、开始列、结束列四个位置参数。包含大量文字、项目名称、重要信息的行列一般都是表格内容的一部分，需要包括在矩形里，注意不要漏掉。示例格式如下：[start_row, end_row, start_col, end_col]
+3. 每个分表包含一个二维表格，用table_content字段表示，可认为是一个矩形，包含开始行、结束行、开始列、结束列四个位置参数。示例格式如下：[start_row, end_row, start_col, end_col]
 每个分表有一个表头，除表头外的每一行都是一个数据项，表头分别是属性名。一般来说，几个分表可能共用一个表头，表头所在行或列中的数据也应该都不是缺失的，且一般不会是浮点数。含有日期、年份等且没有重复数据的行通常作为表头。
 你需要输出表格的四个位置参数，根据【表头能否作为同列数据的属性名，且没有重复项】来判断表头在哪一行。
 4. 总表或分表的属性信息在table_extra_info字段中表示，它们一般位于二维表格之外，是一些key-value对，例如时间、负责人等。如果一个属性可以被多个分表共享，那么它应该是总表的属性而不是某个分表。请尽可能完整地提取所有属性，并仔细区分该属性属于总表还是分表。一个属性值可能有多个key，请选择最重要的一个，也可能没有key，请自行补充最可能的key，即该值所代表的属性名称。如果value或key能在表格中定位到单元格，请输出单元格的行号和列号,否则用-1表示。示例格式如下：[key, value, key_row, key_col, value_row, value_col]
@@ -252,7 +254,7 @@ def get_table_quick_bulk(df_strings, extra_instruction_for_table_parsing=""):
     ]
 }
 请仔细考虑key、表头这些信息的语义后给出完整json，不要有多余字符。
-最后，非常重要：记得拆分表格。含有日期、年份等且没有重复数据的行通常作为表头。
+最后，非常重要：记得拆分表格。含有日期、年份等且没有重复数据的行通常作为表头。包含大量文字、项目名称、重要信息的行列一般都是表格内容的一部分，即使对应的表头是空的，也需要包括在表格矩形里，注意不要漏掉。
     """
 
     example_user = """
@@ -290,9 +292,43 @@ def get_table_quick_bulk(df_strings, extra_instruction_for_table_parsing=""):
 }
 ```
 """
+    example_user2 = """
+|    | 1                                  | 2                      | 3                     | 4          | 5                       | 6                    | 7                      | 8                       |
+|---:|:-----------------------------------|:-----------------------|:----------------------|:-----------|:------------------------|:---------------------|:-----------------------|:------------------------|
+|  1 | 二零二一年十二月三十一日           |                        |                       |            |                         |                      |                        |                         |
+|  2 | 经营分部资料（续）                 |                        |                       |            |                         |                      |                        |                         |
+|  3 |                                    | 管道                   |                       | 水务及环境 | 固废处理                | 企业及               |                        |                         |
+|  4 |                                    | 燃气业务               | 啤酒业务              | 业务       | 业务                    | 其他业务             | 分部间撇销             | 综合                    |
+|  5 |                                    | 千港元                 | 千港元                | 千港元     | 千港元                  | 千港元               | 千港元                 | 千港元                  |
+|  6 | 分部收入（附注5)销售成本           | (52,462,793)58,094,041 | 12,841,809(8,542,920) |            | 二（7,148,003)9,499,601 |                      |                        | -(68,153,716)80,435,451 |
+|  7 | 毛利                               | 5631248                | 4298889               |            | 2351598                 |                      |                        | -12281735               |
+| 8 | 经营业务溢利财务费用               | 3139365                | 582826                |            | 1703731                 | (1,225,950)1,551,692 |                        | 二（1,646,388)6,977,614 |
+| 9 | 分占下列公司溢利及亏损：合营企业   | (195,014)(10,081)      | -25784                |            | -199640                 | -1225950             |                        | 二（1,646,388)(10,081)  |
+| 10 | 联营公司                           | 4583069                | 25989                 | 1720336    | -16852                  |                      |                        | 6312542                 |
+| 11 | 税前溢利                           | 7517339                | 583031                | 1720336    | 1487239                 | 325742               | -                      | 11633687                |
+| 12 |                                    |                        |                       |            |                         |                      | 北京控股有限公司       | 113                     |
+| 13 |                                    |                        |                       |            |                         |                      | 2021年年报             |                         |
+"""
+    example_assistant2 = """
+{
+    "table_title": "财务报表附注",
+    "table_extra_info": [
+        ["报告日期", "二零二一年十二月三十一日", 1, 1, 1, 1],
+        ["文档类型", "2021年年报", -1, -1, 13, 7]
+    ],
+    "subtables": [
+        {
+            "table_title": "经营分部资料（续）",
+            "table_extra_info": [],
+            "table_content": [6, 11, 1, 8],
+            "header_row": [3, 4, 5]
+        }
+    ]
+}
+"""
 
     for df_string in df_strings:
-        history = [construct_user(example_user), construct_assistant(example_assistant), construct_user(df_string)]
+        history = [construct_user(example_user), construct_assistant(example_assistant), construct_user(example_user2), construct_assistant(example_assistant2), construct_user(df_string)]
         if extra_instruction_for_table_parsing != "":
             history.append(construct_user(extra_instruction_for_table_parsing))
         data_list.append((prompt, history))
@@ -325,7 +361,7 @@ def get_table_quick_bulk(df_strings, extra_instruction_for_table_parsing=""):
     
     return table_jsons
 
-def get_entity_pos(headers):
+def get_entity_pos_gpt(headers):
     prompt = """
 下面是一个二维表格的表头，表格中每一行代表一个实体的所有信息。请从中挑选出最有可能代表该实体名称的一列表头，并直接输出index（index从0开始）。不要有多余信息。
 实体可能是：人名、地名、班级、公司名称、项目名称等，行次、序号一般不作为实体。
@@ -343,6 +379,39 @@ def get_entity_pos(headers):
         print("解析失败的返回结果：" + res)
     
     return entity_pos
+
+def get_entity_pos_algo(headers, data_cols):
+    print(headers)
+    # print(data_cols)
+    possible_headers = []
+    # 判断能否作为实体列
+    for i, header in enumerate(headers):
+        col = data_cols[i]
+
+        # None的比率不能超过50%
+        # 数字比率不超过10%
+        # 重复比率不超过20%
+        none_num = 0
+        numb_num = 0
+        for cell in col:
+            if cell == None:
+                none_num += 1
+            if isinstance(cell, (float, int)):
+                numb_num += 1
+        none_percent = none_num / len(col)
+        numb_percent = numb_num / len(col)
+        col_without_none = [i for i in col if i!= None]
+        reap_percent = (len(col_without_none) - len(list(set(col_without_none)))) / len(col)
+        if none_percent < 0.5 and numb_percent < 0.1 and reap_percent < 0.2:
+            possible_headers.append(i)
+    
+    if len(possible_headers) > 0:
+        print("可能的实体列:", possible_headers)
+        header_index = possible_headers[0]
+    else:
+        header_index = get_entity_pos_gpt(headers)
+
+    return header_index
 
 def get_entity_from_title(table_title, predefined_labels=[]):
     ontology = get_ontology()
@@ -426,11 +495,9 @@ def should_merge(old_entity, new_entity):
 
 
 # 返回正式json，无gpt
-def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_entity, table_entity_label, local_path):
+def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_entity, table_entity_label, local_path, all_nodes_data):
     print("get_table_from_quick: " + str(file_path) + " " + sheet_name)
     # 分表只是表格划分，不单独作为实体
-
-    all_nodes_data = get_all_nodes_with_attributes()
 
     results = []
 
@@ -500,10 +567,17 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
         start_row, end_row, start_col, end_col = subtable["table_content"]
         header_rows = subtable["header_row"]
 
-        # 检查分表是否正确:如果只有一行或一列则不算表格
-        if start_row == end_row or start_col == end_col:
-            continue
+        # 修正分表范围，不能超出df
+        start_row = start_row if start_row > 0 else 1
+        start_col = start_col if start_col > 0 else 1
+        end_row = end_row if end_row <= df.shape[0] else df.shape[0]
+        end_col = end_col if end_col <= df.shape[1] else df.shape[1]
+        header_rows = [header_row for header_row in header_rows if header_row <= df.shape[0]]
 
+        # 检查分表是否正确:如果只有一行或一列则不算表格
+        if start_row == end_row or start_col == end_col or len(header_rows) == 0:
+            continue
+        
         headers = [df.iloc[header_row-1, start_col-1:end_col].tolist() for header_row in header_rows]
         header = [" ".join([str(header[i]) for header in headers]) for i in range(len(headers[0]))]
         print(header)
@@ -513,7 +587,12 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
         # print()
 
         # 用gpt重新判断实体在哪一列
-        gpt_row_entity_col = get_entity_pos(header)
+        # gpt_row_entity_col = get_entity_pos_gpt(header)
+        data_cols = []
+        for col in range(start_col-1, end_col):
+            col_data = df.iloc[start_row-1:end_row, col].tolist()
+            data_cols.append(col_data)
+        gpt_row_entity_col = get_entity_pos_algo(header, data_cols)
         if gpt_row_entity_col != None:
             row_entity_col = gpt_row_entity_col
         else:
@@ -621,8 +700,9 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
         relations = []
 
         for item in table_extra_info_all:
-            key, value, key_row, key_col, value_row, value_col = item
-            properties.append([table_entity, key, value])
+            if len(item) == 6:
+                key, value, key_row, key_col, value_row, value_col = item
+                properties.append([table_entity, key, value])
         
         properties.append([table_entity, "name", table_origin_name])
 
@@ -672,7 +752,11 @@ def get_relation(file_path, sheet_name, df_origin, table_json_quick, table_entit
         # print()
 
         # 用gpt重新判断实体在哪一列
-        gpt_row_entity_col = get_entity_pos(header)
+        data_cols = []
+        for col in range(start_col-1, end_col):
+            col_data = df_origin.iloc[start_row-1:end_row, col].tolist()
+            data_cols.append(col_data)
+        gpt_row_entity_col = get_entity_pos_algo(header, data_cols)
         if gpt_row_entity_col != None:
             row_entity_col = gpt_row_entity_col
         else:
@@ -728,14 +812,18 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick, table_ext
 
         headers = [df.iloc[header_row-1, start_col-1:end_col].tolist() for header_row in header_rows]
         header = [" ".join([str(header[i]) for header in headers]) for i in range(len(headers[0]))]
-        print(header)
+        # print(header)
         # todo: 如果header是数字则出错了
         # header = [str(i) for i in header]
         # print(header)
         # print()
 
         # 用gpt重新判断一遍
-        gpt_row_entity_col = get_entity_pos(header)
+        data_cols = []
+        for col in range(start_col-1, end_col):
+            col_data = df.iloc[start_row-1:end_row, col].tolist()
+            data_cols.append(col_data)
+        gpt_row_entity_col = get_entity_pos_algo(header, data_cols)
         if gpt_row_entity_col != None:
             row_entity_col = gpt_row_entity_col
         else:
@@ -816,7 +904,7 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick, table_ext
             else:
                 yield {'progress': progress_update['progress']*0.9, 'message': progress_update['message']} 
 
-        pattern = r'\{\s*"ans1":.*\}'
+        pattern = r'\{\s*"ans.*\}'
         match = re.search(pattern, ans, re.S)
         if match:
             json_str = match.group()
@@ -945,6 +1033,8 @@ def get_answer_to_fill(query_all, query_rows, extra_instruction, extra_knowledge
     strategies = get_strategy_bulk(query_rows, schema, parallel=global_parallel, filling_table=True, reasoning=False, extra_knowledge=extra_knowledge)
     start_time = log_step_time(start_time, "get_strategy")
     print()
+
+    yield {'progress': 80, 'message': f"识别意图完成，正在查询向量数据库.."}
     
     # STEP 1.2: 查询向量数据库
     for query_row, strategy in zip(query_rows, strategies):
@@ -986,7 +1076,7 @@ def get_answer_to_fill(query_all, query_rows, extra_instruction, extra_knowledge
     print("!!通过图数据库补充的完整context：" + context_contents_full)
     print()
 
-    yield {'progress': 80, 'message': f"AI自动生成内容中..."}
+    yield {'progress': 80, 'message': f"向量查询完成，AI自动生成内容中..."}
     # STEP 3: 组成prompt得到答案
     system_str = """
 请你扮演一个知识管理系统中的聊天机器人，根据这些从知识库中检索出来的信息条目，简洁清晰地回答用户的任何问题。
@@ -1024,6 +1114,9 @@ if __name__ == "__main__":
     file_path = "./files/test.xlsx"
     # file_path = "./files/YKY财务信息搜集表_short.xlsx"
     # file_path = "./files/LS财务信息搜集表_short.xlsx"
+    file_path = "./files/北京控股有限公司2022年年度报告-部分.xlsx"
+    # file_path = "./files/原始报表.xlsx"
+    file_path = "./files/北京控股有限公司2021年度经审计的合并财务报告_115-121.xlsx"
 
     if(os.path.splitext(file_path)[1] == '.xls'):
         convert_xls_to_xlsx(file_path)

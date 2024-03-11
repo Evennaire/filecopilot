@@ -44,7 +44,13 @@ def handle_upload(data):
         # with open(filepath, 'wb') as file:
         #     file.write(file_content)
         # print(f"File saved: {filepath}")
-            json_content = process_file(filename, filepath, local_path)
+            for progress_message in process_file(filename, filepath, local_path):
+                if progress_message['progress'] == 100:
+                    json_content = progress_message['message']
+                    break
+                else:
+                    socketio.emit('init_file_progress', {'progress': int((0.8*progress_message['progress']/100+ processed_cnt)/file_cnt * 100), 'message': local_path + " " + progress_message['message']})
+
             if json_content:
                 socketio.emit('init_file_progress', {'progress': int((0.8+ processed_cnt)/file_cnt * 100), 'message': local_path + "读取完成，正在加入数据库..."})
                 create_embedding(json_content)
@@ -92,7 +98,7 @@ def fill_file(content):
                 filled_file_path = progress_update['message']
         
     elif filename.endswith(".docx"):
-        output_path = os.path.splitext(file_path)[0] + "-生成" + os.path.splitext(file_path)[1]
+        output_path = os.path.splitext(file_path)[0] + "-生成-" + str(uuid4()) + os.path.splitext(file_path)[1]
         if not os.path.exists(output_path):
             for progress_update in fill_word(file_path, output_path):
                 if progress_update['progress'] == 100:
@@ -140,7 +146,7 @@ def process_file(filename, file_path, local_path):
         # print("\nExcel Process Results:")
         # print(process_res)
             
-        return process_res
+        yield {'progress': 100, 'message': process_res}
     elif filename.endswith(".docx"):
         excel_path = os.path.splitext(file_path)[0] + ".xlsx"
         json_path = os.path.splitext(file_path)[0] + ".json"
@@ -148,7 +154,7 @@ def process_file(filename, file_path, local_path):
         # 处理成json
         table_json = process_word_generate_excel(file_path, excel_path)
         # table_json = None#get_table_content_to_json(file_path) # todo:用哪种方法得到表格数据？
-        non_table_json = process_non_table_content(read_word_document(file_path)[0], file_path)
+        non_table_json = process_non_table_content(read_word_document(file_path)[0], file_path, local_path)
         # print(non_table_json)
         combined_json = table_json + non_table_json
         
@@ -166,33 +172,50 @@ def process_file(filename, file_path, local_path):
         print("\nWord Process Results:")
         print(combined_json)
         
-        return combined_json
+        yield {'progress': 100, 'message': combined_json}
     elif filename.endswith(".pdf"):
+        tmpDir = r"./tmp/" # 转换为图片
         excel_path = os.path.splitext(file_path)[0] + ".xlsx"
         json_path = os.path.splitext(file_path)[0] + ".json"
 
-        # 处理成json(todo)
-        table_json = process_pdf_generate_excel(file_path, excel_path, local_path)
-        non_table_json = process_non_table_content(read_pdf(file_path), file_path, local_path)
-        combined_json = table_json + non_table_json
+        # # 处理成json(todo)
+        # table_json = process_pdf_generate_excel(file_path, excel_path, local_path)
+        # non_table_json = process_non_table_content(read_pdf(file_path), file_path, local_path)
+        # combined_json = table_json + non_table_json
+
+
+        # pdf转excel
+        if not os.path.exists(excel_path):
+            try:
+                readpdf_scanned(file_path, tmpDir, excel_path)
+            except:
+                yield {'progress': 100, 'message': None}
+        
+        yield {'progress': 50, 'message': "PDF读取完成，正在理解表格..."}
+        
+        if not os.path.exists(json_path):
+            json_content = process_excel(excel_path, local_path)
+            with open(json_path, 'w', encoding='utf-8') as f:
+                json.dump(json_content, f, ensure_ascii=False, indent=4)
+        else:
+            with open(json_path, 'r', encoding='utf-8') as f:
+                json_content = json.load(f)
 
         # 删除暂存文件
-        if os.path.exists(file_path):
-            os.remove(file_path)
+        # if os.path.exists(file_path):
+        #     os.remove(file_path)
         # if os.path.exists(excel_path):
         #     os.remove(excel_path)
         # if os.path.exists(json_path):
         #     os.remove(json_path)
 
         # 返回结果
-        with open(json_path, 'w', encoding='utf-8') as f:
-            json.dump(combined_json, f, ensure_ascii=False, indent=4)
         print("\PDF Process Results:")
-        print(combined_json)
+        print(json_content)
         
-        return combined_json
+        yield {'progress': 100, 'message': json_content}
     else:
-        return None
+        yield {'progress': 100, 'message': None}
     
 
 
@@ -259,7 +282,7 @@ def report_http():
                 readpdf_scanned(file_path, tmpDir, excel_path)
             except:
                 response['status'] = 400
-                response['message'] = "Invalid file type. Currently we only support xlsx, xls, docx and pdf"
+                response['message'] = "Reading pdf failed"
                 return response
     elif file_path.endswith(".xlsx"):
         # 0. 清空数据库
@@ -497,7 +520,7 @@ def fill_table():
     elif filename.endswith(".docx"):
         # input_path = "./files/盈利模板.docx"
         # output_path = "./files/盈利模板-生成.docx"
-        output_path = os.path.splitext(file_path)[0] + "-生成" + os.path.splitext(file_path)[1]
+        output_path = os.path.splitext(file_path)[0] + "-生成-" + str(uuid4()) + os.path.splitext(file_path)[1]
         for progress_update in fill_word(file_path, output_path):
             if progress_update['progress'] == 100:
                 break

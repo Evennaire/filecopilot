@@ -69,13 +69,19 @@ def write_tables_to_excel(document_ordered_content, output_path):
 
 def process_word_generate_excel(input_path, output_path):
     document_ordered_content, document_ordered_content_pos = read_word_document(input_path)
-    write_tables_to_excel(document_ordered_content, output_path)
-    all_sheets_data = {}
-    try:
-        all_sheets_data = process_all_sheets(output_path)
-    except Exception as e:
-        print(f"Error processing file:'{input_path}': {e}", file=sys.stderr)
-        
+    table_cnt = 0
+    for index, content in enumerate(document_ordered_content):
+        if isinstance(content, pd.DataFrame) and not content.empty:
+            table_cnt += 1
+    if table_cnt > 0:
+        write_tables_to_excel(document_ordered_content, output_path)
+        try:
+            all_sheets_data = process_all_sheets(output_path)
+        except Exception as e:
+            print(f"Error processing file:'{input_path}': {e}", file=sys.stderr)
+            all_sheets_data = []
+    else:
+        all_sheets_data = []
     return all_sheets_data
 
 def get_non_table_content(input_path):
@@ -158,9 +164,10 @@ def fill_word(input_path, output_path, extra_instruction_for_table_parsing=""):
                     table_json_quick = json.load(f)
 
             # 填表
-            table_extra_info_from_title = {'公司名称': '北京控股', '单位': '亿港元'}
+            table_extra_info_from_title = {} #{'公司名称': '北京控股', '单位': '亿港元'}
             extra_knowledge = """
 净利润=年内溢利
+税前利润=利润总额
 营业毛利率=毛利/营业收入
 应占合营企业、联营公司溢利=合营企业+联营公司
 期间费用=销售及分销费用+管理费用+其他经营费用净额+财务费用-银行利息收入，所有计算后转换成正数表示

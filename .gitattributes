@@ -1,0 +1,4 @@
+/python_api/models/pubtables1m_detection_detr_r18.pth filter=lfs diff=lfs merge=lfs -text
+/python_api/models/pubtables1m_structure_detr_r18.pth filter=lfs diff=lfs merge=lfs -text
+/python_api/table_transformer/src/models/pubtables1m_detection_detr_r18.pth filter=lfs diff=lfs merge=lfs -text
+/python_api/table_transformer/src/models/pubtables1m_structure_detr_r18.pth filter=lfs diff=lfs merge=lfs -text

@@ -132,6 +132,13 @@ template3 = """请你扮演一个知识管理系统中的聊天机器人，根�
 {}
 """
 
+template_fill_table = """
+为了便于语义检索，知识以三元组的形式被存储在一个向量数据库中。根据用户输入的检索问题，请参考额外知识，输出查询哪些三元组可能对回答问题有帮助，用json给出答案。其中，三元组只需要填充需要查询的关键词即可，其它可以留空。如需要查询关键词A、B和C，你只需要输出：{{"triples": [ {{ "s": A,"p": "", "o":"" }}, {{ "s": B,"p": "", "o":"" }}, {{ "s": C,"p": "", "o":"" }}]}}
+可以参考的额外知识：
+{}
+三元组数量控制在5个以内，尽量简短。直接输出json，不要输出额外内容。
+"""
+
 
 def get_answer2(query):
     '''
@@ -155,7 +162,7 @@ def get_answer2(query):
     yield {'progress': 20, 'message': 'STEP 1.1 识别带查询三元组 done', 'result': str(strategy)}
     
     # STEP 1.2: 查询向量数据库
-    contexts, context_contents = get_contexts(query, strategy)
+    contexts, context_contents = get_contexts(query, strategy, 10)
     print(context_contents)
     start_time = log_step_time(start_time, "get_contexts")
     yield {'progress': 40, 'message': 'STEP 1.2 查询向量数据库 done', 'result': str(context_contents)}
@@ -195,6 +202,7 @@ def get_answer2(query):
             print(e)
             print("content is not json: "+ content)
             # 向量内容不是三元组，不含node
+            context_contents_full.append(content)
             pass
 
     nodes_info = get_entities_info(entities_name)
@@ -203,6 +211,7 @@ def get_answer2(query):
     print(context_contents_full)
 
     system_str = template3.format(context_contents_full, CQL, graph_answer)
+    print(system_str, query)
 
     answer = gpt4_api(system_str, [construct_user(query)], temperature=0, top_p=0.1)
     start_time = log_step_time(start_time, "get final answer")
@@ -275,7 +284,7 @@ def generate_CQL(query, schema, contexts):
     
 #     return contexts
 
-def get_contexts(query, strategy, filling_table=False):
+def get_contexts(query, strategy, filling_table=False, top_k=5):
     def query_pinecone(text, top_k=8):
         embedding = process_embedding(text, 2)
         # results = index.query(
@@ -304,7 +313,7 @@ def get_contexts(query, strategy, filling_table=False):
         to_log_file("fill", f"=== query: {query} ===")
         to_log_file("fill", "content_with_score (origin query):\n" + "\n".join(content_with_score))
 
-    top_k = 8#min(8, 20 // len(triples)) # 控制总结果数不要太多
+    # top_k = #min(8, 20 // len(triples)) # 控制总结果数不要太多
     if top_k < 1:
         top_k = 1
     for triple in triples:
@@ -364,12 +373,12 @@ def get_strategy(query, schema, reasoning=False, filling_table=False, extra_know
     return {"intention": "b", "triples": []}
 
 def get_strategy_bulk(queries, schema, parallel=False, reasoning=False, filling_table=False, extra_knowledge=""):
-    template = template1_table if filling_table else template1_qa
+    template = template_fill_table if filling_table else template1_qa
     response_format = None if reasoning else { "type": "json_object" }
 
     data_list = []
     for query in queries:
-        sys_prompt = template.format(schema, "简短分析一下，并" if reasoning else "不输出额外内容，直接", f"可能需要的额外知识：{extra_knowledge}" if extra_knowledge != "" else "")
+        sys_prompt = template.format(f"可能需要的额外知识：{extra_knowledge}" if extra_knowledge != "" else "")
         data_list.append((sys_prompt, [construct_user("你好"), construct_assistant("你好，需要查询什么信息？"), construct_user(query)]))
     
     raw_answers = gpt4s_bulk(data_list, parallel=parallel, response_format=response_format) # 强制用json回答
@@ -411,6 +420,8 @@ if __name__ == "__main__":
     start_time = time.time()
     #  单号是1858-2的吸尘器定了多少箱，谁发的货？
     # print(get_answer2("查一下表格“发货联系单xlsx”的货物信息，我想知道编号是1858-2的吸尘器的数量"))
-    print(get_answer2("查一下在杨某审批的表格里，型号编号是WS642AE的吸尘器的重量"))
+    # print(get_answer2("查一下在杨某审批的表格里，型号编号是WS642AE的吸尘器的重量"))
+    for progress_upadate in get_answer2("河北省的企业政策有哪些"):
+        print(progress_upadate)
     # print(get_answer2("YKY公司2023年5月的资产总计是多少"))
     print("[Total Time Used]: ", time.time() - start_time, "s")
