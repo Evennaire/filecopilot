@@ -10,7 +10,8 @@ from graph_database import create_graph, get_all_src_file_names
 from readWord import *
 from search import *
 from readPDF import *
-from form_fill import fill_excel, process_excel
+from read_table import process_excel
+from fill_form import fill_excel, fill_word
 from search import get_answer
 from search2 import get_answer2
 from flask_socketio import SocketIO
