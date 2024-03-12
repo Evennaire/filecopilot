@@ -1039,7 +1039,7 @@ def get_answer_to_fill(query_all, query_rows, extra_instruction, extra_knowledge
     # STEP 1.2: 查询向量数据库
     for query_row, strategy in zip(query_rows, strategies):
         # print("all strategy: " + strategy)
-        contexts, context_contents = get_contexts(query_row, strategy, filling_table=True)
+        contexts, context_contents, contexts_with_metadatas = get_contexts(query_row, strategy, filling_table=True)
         to_log_file("fill", query_row)
         to_log_file("fill", strategy)
         to_log_file("fill", context_contents)
@@ -1069,7 +1069,7 @@ def get_answer_to_fill(query_all, query_rows, extra_instruction, extra_knowledge
             # 向量内容不是三元组，不含node
             pass
 
-    nodes_info = get_entities_info(entities_name)
+    nodes_info, srcs = get_entities_info(entities_name)
     context_contents_full.extend(nodes_info) # node所有信息
     context_contents_full = "\n".join(context_contents_full)
     start_time = log_step_time(start_time, "get_contexts_full")

@@ -32,7 +32,8 @@ def init_db():
         fields = [
             FieldSchema(name="id", dtype=DataType.VARCHAR, max_length=10000, is_primary=True, auto_id=False),
             FieldSchema(name="data", dtype=DataType.VARCHAR, max_length=10000),
-            FieldSchema(name="embeddings", dtype=DataType.FLOAT_VECTOR, dim=1536)
+            FieldSchema(name="embeddings", dtype=DataType.FLOAT_VECTOR, dim=1536),
+            FieldSchema(name="metadata", dtype=DataType.JSON)
         ]
         schema = CollectionSchema(fields, "a description")
         collection = Collection(milvus_collection_name, schema)
@@ -44,7 +45,7 @@ def store_to_db_milvus(embeddings: Dict[str, List]) -> int:
     # 初始化 Pinecone
     collection = init_db()
 
-    inputs = [[],[],[]] # 
+    inputs = [[],[],[],[]] # 
     count = 0
     embedding_length = len(embeddings)
     contents = [item[0] for item in embeddings]
@@ -64,9 +65,11 @@ def store_to_db_milvus(embeddings: Dict[str, List]) -> int:
     for i in range(embedding_length):
         content = contents[i]
         embedding = vectors[i]
+        metadata = metadatas[i]
         inputs[0].append(hash(content))
         inputs[1].append(str(content))
         inputs[2].append(embedding)
+        inputs[3].append(metadata)
 
     BATCH_SIZE = 200  # 根据需要调整批处理的大小
 
@@ -125,7 +128,7 @@ def search_db(embedding, top_k) -> list:
         "metric_type": "L2",
         "params": {"nprobe": 10},
     }
-    result = collection.search(embedding, "embeddings", search_params, limit=top_k, output_fields=["data"])
+    result = collection.search(embedding, "embeddings", search_params, limit=top_k, output_fields=["data", "metadata"])
     
     assert len(result) == 1
     hits = result[0]

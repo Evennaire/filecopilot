@@ -126,9 +126,7 @@ template3 = """请你扮演一个知识管理系统中的聊天机器人，根�
 
 向量数据库检索到的段落、实体和关系条目为：
 {}
-图数据库的检索语句为：
 {}
-图数据库的检索结果为：
 {}
 """
 
@@ -159,19 +157,19 @@ def get_answer2(query):
     if "intention" in strategy and strategy["intention"] == "a":
         yield {'progress': 100, 'message': strategy["response"]} # 纯聊天
     
-    yield {'progress': 20, 'message': 'STEP 1.1 识别带查询三元组 done', 'result': str(strategy)}
+    # yield {'progress': 20, 'message': 'STEP 1.1 识别待查询三元组 done', 'result': str(strategy)}
     
     # STEP 1.2: 查询向量数据库
-    contexts, context_contents = get_contexts(query, strategy, 10)
+    contexts, context_contents, contexts_with_metadatas = get_contexts(query, strategy, 10)
     print(context_contents)
     start_time = log_step_time(start_time, "get_contexts")
-    yield {'progress': 40, 'message': 'STEP 1.2 查询向量数据库 done', 'result': str(context_contents)}
+    # yield {'progress': 40, 'message': 'STEP 1.2 查询向量数据库 done', 'result': str(context_contents)}
 
     # STEP 2.1: 生成CQL
     # CQL = generate_CQL(query, schema, contexts)
     CQL = generate_CQL(query, schema, context_contents)
     start_time = log_step_time(start_time, "generate_CQL")
-    yield {'progress': 60, 'message': 'STEP 2.1 生成CQL done', 'result': str(CQL)}
+    # yield {'progress': 60, 'message': 'STEP 2.1 生成CQL done', 'result': str(CQL)}
 
     # STEP 2.2: 查询图数据库
     # graph_answer = graph_search(query, schema, strategy)
@@ -179,16 +177,19 @@ def get_answer2(query):
         graph_answer = "未生成CQL"
     graph_answer = exec_query(CQL)
     if graph_answer == None or len(graph_answer) == 0:
-        graph_answer = "对不起，没有查询到相关信息"
+        graph_answer = ""
 
     print("graph_answer: ", graph_answer)
     start_time = log_step_time(start_time, "graph_search")
-    yield {'progress': 80, 'message': 'STEP 2.2 查询图数据库 done', 'result': str(graph_answer)}
+    # yield {'progress': 80, 'message': 'STEP 2.2 查询图数据库 done', 'result': str(graph_answer)}
 
     # STEP 3: 总结得到最终答案
     context_contents_full = []
     entities_name = []
-    for content in context_contents.split('\n'):
+    metadata_srcs = []
+    for context_with_metadata in contexts_with_metadatas:
+        content = context_with_metadata['data']
+        metadata = context_with_metadata['metadata']
         try:
             content_json = json.loads(content.replace("None", "\"None\"").replace("\'", "\""))
             if isinstance(content_json, (list)) and len(content_json) == 3:
@@ -197,21 +198,34 @@ def get_answer2(query):
                 entities_name.append(entity_name)
                 entities_name.append(subject_name)
             else:
-                context_contents_full.append(" - " + content)
+                context_contents_full.append(" - " + content +  " （来源：" +  metadata['src_file_name'] + "）")
+                metadata_srcs.append({'src_file_name': metadata['src_file_name'],
+                                      'src_file_path': metadata['src_file_path'],
+                                      'src_row': metadata['src_row'],
+                                      'src_page': metadata['src_page']
+                                      })
         except Exception as e:
             print(e)
             print("content is not json: "+ content)
             # 向量内容不是三元组，不含node
-            context_contents_full.append(content)
+            context_contents_full.append(" - " +content+ " （来源：" +  metadata['src_file_name'] + "）")
+            metadata_srcs.append({'src_file_name': metadata['src_file_name'],
+                                'src_file_path': metadata['src_file_path'],
+                                'src_row': metadata['src_row'],
+                                'src_page': metadata['src_page']
+                                })
             pass
 
-    nodes_info = get_entities_info(entities_name)
+    nodes_info, srcs = get_entities_info(entities_name)
     context_contents_full.extend(nodes_info) # node所有信息
+    metadata_srcs.extend(srcs)
     context_contents_full = "\n".join(context_contents_full)
     print(context_contents_full)
+    for src in metadata_srcs:
+        print(src['src_file_name'])
 
-    system_str = template3.format(context_contents_full, CQL, graph_answer)
-    print(system_str, query)
+    system_str = template3.format(context_contents_full, f"图数据库的检索语句为：{CQL}" if graph_answer != "" else "", f"图数据库的检索结果为：{graph_answer} "if graph_answer != "" else "")
+    # print(system_str, query)
 
     answer = gpt4_api(system_str, [construct_user(query)], temperature=0, top_p=0.1)
     start_time = log_step_time(start_time, "get final answer")
@@ -299,10 +313,11 @@ def get_contexts(query, strategy, filling_table=False, top_k=5):
         if strategy is not None:
             triples = strategy["triples"]
     except:
-        return "", ""
+        return "", "", []
     
     contexts = []
     context_contents = []
+    contexts_with_metadatas = []
     if not filling_table:
         results = query_pinecone(query, 5)
         # print("[results]: ", results)
@@ -310,6 +325,7 @@ def get_contexts(query, strategy, filling_table=False, top_k=5):
         # 只要metadata中的content(data)
         context_contents = [item.entity.data for item in results]
         content_with_score = [f"({item.entity.data}, {item.score})" for item in results]
+        contexts_with_metadatas = [{'data': item.entity.data, 'metadata': item.entity.metadata} for item in results]
         to_log_file("fill", f"=== query: {query} ===")
         to_log_file("fill", "content_with_score (origin query):\n" + "\n".join(content_with_score))
 
@@ -329,17 +345,22 @@ def get_contexts(query, strategy, filling_table=False, top_k=5):
         new_contexts = [str(item.entity.data) for item in results]
         new_context_contents = [item.entity.data for item in results]
         content_with_score = [f"({item.entity.data}, {item.score})" for item in results]
+        new_contexts_with_metadatas = [{'data': item.entity.data, 'metadata': item.entity.metadata} for item in results]
         to_log_file("fill", f"=== triple_str: {triple_str} ===")
         to_log_file("fill", "content_with_score (triple query):\n" + "\n".join(content_with_score))
         
         contexts += new_contexts
         context_contents += new_context_contents
+        contexts_with_metadatas += new_contexts_with_metadatas
     # 用set去重
     print("Number of contexts before deduplication: ", len(contexts))
     contexts = list(set(contexts))
     print("Number of contexts after deduplication: ", len(contexts))
 
     context_contents = list(set(context_contents))
+
+    seen = set()
+    contexts_with_metadatas = [d for d in contexts_with_metadatas if d['data'] not in seen and not seen.add(d['data'])]
     # if(len(results["matches"]) == 0):
     #     print("Didn't find any results, try again without filter")
     #     results = index.query(
@@ -350,7 +371,7 @@ def get_contexts(query, strategy, filling_table=False, top_k=5):
     # 返回字符串
     contexts = "\n".join(contexts)
     context_contents = "\n".join(context_contents)
-    return contexts, context_contents
+    return contexts, context_contents, contexts_with_metadatas
 
 
 
@@ -421,7 +442,7 @@ if __name__ == "__main__":
     #  单号是1858-2的吸尘器定了多少箱，谁发的货？
     # print(get_answer2("查一下表格“发货联系单xlsx”的货物信息，我想知道编号是1858-2的吸尘器的数量"))
     # print(get_answer2("查一下在杨某审批的表格里，型号编号是WS642AE的吸尘器的重量"))
-    for progress_upadate in get_answer2("河北省的企业政策有哪些"):
+    for progress_upadate in get_answer2("现有一家公司主营：畜牧机械科技，请搜索相关企业政策，给出所有涉及的文件名和其中的原文"):
         print(progress_upadate)
     # print(get_answer2("YKY公司2023年5月的资产总计是多少"))
     print("[Total Time Used]: ", time.time() - start_time, "s")

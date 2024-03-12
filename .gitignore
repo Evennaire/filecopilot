@@ -10,3 +10,4 @@ python_api/tmp/*
 build/*
 FileCopilot-darwin-x64/*
 logs/*
+*.pyc

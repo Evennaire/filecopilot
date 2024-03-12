@@ -19,7 +19,7 @@ import matplotlib.pyplot as plt
 import matplotlib.patches as patches
 from matplotlib.patches import Patch
 
-import postprocess
+import detr.postprocess as postprocess
 sys.path.append("./detr")
 from models import build_model
 
@@ -878,9 +878,9 @@ def table_inference(rootDir, img_paths, tokens):
     print("Creating inference pipeline")
     pipe = TableExtractionPipeline(det_device="cpu",
                                    str_device="cpu",
-                                   det_config_path=os.path.join(rootDir, "detection_config.json"), 
+                                   det_config_path=os.path.join(rootDir, "detr", "detection_config.json"), 
                                    det_model_path=os.path.join(rootDir, "models", "pubtables1m_detection_detr_r18.pth"),
-                                   str_config_path=os.path.join(rootDir, "structure_config.json"), 
+                                   str_config_path=os.path.join(rootDir, "detr", "structure_config.json"), 
                                    str_model_path=os.path.join(rootDir, "models", "pubtables1m_structure_detr_r18.pth")
     )
 

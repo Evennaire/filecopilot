@@ -205,8 +205,10 @@ def get_entities_info(entities_name):
             relations_info = []
             # 提取所有独特节点的属性信息
             nodes_info = []
+            srcs = []
             for k, v in all_nodes.items():
                 origin_name = None
+                src = {}
                 if "name" in v:
                     origin_name = v['name']
                     del v["name"]
@@ -214,17 +216,35 @@ def get_entities_info(entities_name):
                     del v["path"]
                 if "unique_name" in v:
                     del v["unique_name"]
-                if "src_file_name" in v:
-                    del v["src_file_name"]
-                if "src_row" in v:
-                    del v["src_row"]
-                if "src_page" in v:
-                    del v["src_page"]
-                if "src_file_path" in v:
-                    del v["src_file_path"]
-                nodes_info.append(f"'{origin_name}', properties: {v}")
 
-            return [f"[{str(i)}] {str(info)}" for i, info in enumerate(nodes_info + relations_info)]
+                if "src_file_name" in v:
+                    src['src_file_name'] = v["src_file_name"]
+                    del v["src_file_name"]
+                else:
+                    src['src_file_name'] = ""
+
+                if "src_row" in v:
+                    src['src_row'] = v["src_row"]
+                    del v["src_row"]
+                else:
+                    src['src_row'] = ''
+
+                if "src_page" in v:
+                    src['src_page'] = v["src_page"]
+                    del v["src_page"]
+                else:
+                    src['src_page'] = ''
+
+                if "src_file_path" in v:
+                    src['src_file_path'] = v["src_file_path"]
+                    del v["src_file_path"]
+                else:
+                    src['src_file_path'] = ''
+
+                nodes_info.append(f"'{origin_name}', properties: {v}")
+                srcs.append(src)
+
+            return [f"[{str(i)}] {str(info)}" for i, info in enumerate(nodes_info + relations_info)], srcs
         
     except Exception as e:
         print("Error occurred in get_entities_info: " + str(e))
