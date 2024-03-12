@@ -16,6 +16,7 @@ def process_excel(input_path, local_path):
     table_entity_label = table_entity_info["label"] if "label" in table_entity_info else "表格"
     # todo: 加入表格其它属性
 
+    # 1. 读取表格数据
     dfs = {}
     table_json_quicks = {}
     sheet_names_to_get_quick = []
@@ -28,7 +29,6 @@ def process_excel(input_path, local_path):
             continue
         
         t1 = time.time()
-        # 1. 读取数据
         df = read_sheet(ws)
         df_origin = read_sheet_origin(ws)
 
@@ -49,8 +49,8 @@ def process_excel(input_path, local_path):
     t2 = time.time()
     print(f"1 read all sheets time: {t2-t1}")
 
-    print("sheet_names_to_get_quick:" + str(sheet_names_to_get_quick))
     # 2. 解析表格结构
+    print("sheet_names_to_get_quick:" + str(sheet_names_to_get_quick))
     data_list = [df.to_markdown() for df in dfs_to_get_quick]
     gpt_responses = []
     for start_index in range(0, len(data_list), 4):
@@ -58,7 +58,7 @@ def process_excel(input_path, local_path):
         gpt_responses.extend(get_table_quick_bulk(data_list[start_index:end_index]))
 
     for sheet_name, table_json_quick in zip(sheet_names_to_get_quick, gpt_responses):
-        print(table_json_quick)
+        # print(table_json_quick)
         table_json_quicks[sheet_name] = table_json_quick
 
         json_path = input_path.replace(".xlsx", f"_quick_{sheet_name}.json")
@@ -68,13 +68,16 @@ def process_excel(input_path, local_path):
     t3 = time.time()
     print(f"2 get all sheet quick tables time: {t3-t2}")
 
+    # 3. 从表格结构转化为完整数据
     all_nodes_data = get_all_nodes_with_attributes()
-
     all_sheets_data = []
-    for sheet_name in wb.sheetnames:
+    for sheet_name in wb.sheetnames: 
+        if wb[sheet_name].sheet_state == 'hidden':
+            print("skip hidden sheet: " + sheet_name)
+            continue
         df = dfs[sheet_name]
         table_json_quick = table_json_quicks[sheet_name]
-        # 3. 从表格结构转化为完整数据
+        
         table_json_all = get_table_from_quick(input_path, sheet_name, df, table_json_quick, table_entity, table_entity_label, local_path, all_nodes_data)
 
         # 4. 得到实体间关系
@@ -182,7 +185,7 @@ def get_table_quick_bulk(df_strings, extra_instruction_for_table_parsing=""):
     if len(df_strings) == 0:
         return []
     
-    print(df_strings[-1])
+    print(df_strings[0])
 
     data_list = []
     prompt_used = """
@@ -255,35 +258,41 @@ def get_table_quick_bulk(df_strings, extra_instruction_for_table_parsing=""):
     """
 
     example_user = """
-|    | 1                                  | 2                | 3          | 4                                          |
-|---:|:-----------------------------------|:-----------------|:-----------|:-------------------------------------------|
-|  1 |                                    |                  | 北京控股   | LIMITED                                    |
-|  2 |                                    | ENTERPRISES      | 有限公司   |                                            |
-|  3 | 综合损益表                         |                  |            |                                            |
-|  4 |                                    |                  |            | 截至二零二二年十二月三十一日止年度BELJING* |
-|  5 |                                    |                  | 二零二二年 | 二零二一年                                 |
-|  6 |                                    | 附注             | 千港元     | 千港元                                     |
-|  7 |                                    |                  |            | (经重列）                                  |
-|  8 | 营业收入                           |                  | 92296553   | 80521838                                   |
-| 9 | 销售成本                           |                  | -80007875  | -68191138                                  |
-| 10 | 毛利                               |                  | 12288678   | 12330700                                   |
-| 11 | 视作出售联营公司部分权益之收益净额 | 22(a)            | 2479698    | 1627382                                    |
-| 12 | 2022年年报                         |                  |            |
+|    | 1                                            | 2          | 3            | 4                                                    | 5            | 6            |
+|---:|:---------------------------------------------|:-----------|:-------------|:-----------------------------------------------------|:-------------|:-------------|
+|  1 | 资产负债表                                   |            |              |                                                      |              |              |
+|  2 | LS公司                                   |            |              | 2023-05-31 00:00:00                                  |              | 单位：元     |
+|  3 | 资 产                                        | 期末余额   | 上年年末余额 | 负债和所有者权益(或股东权益)                         | 期末余额     | 上年年末余额 |
+|  4 | 流动资产：                                   |            |              | 流动负债：                                           |              |              |
+|  5 | 货币资金                                     | 1775770.69 | 455724.23    | 短期借款                                             | 2460760      | 0            |
+|  6 | 以公允价值计量且其变动计入当期损益的金融资产 | 0          | 1502126.42   | 以公允价值计量且其变动计入_x000D_ 当期损益的金融负债 | 0            | 0            |
+| 7 | 其他非流动资产                               |            |              | 其他权益工具                                         | 0            | 0            |
+| 8 | 非流动资产合计                               | 1453726.1  | 1430898.52   | 其中：优先股                                         | 0            | 0            |
+| 9 |                                              |            |              | 永续债                                               | 0            | 0            |
+| 10 |                                              |            |              | 所有者权益(或股东权益)合计                           | 1915648.11   | 4264378.17   |
+| 11 | 资产总计                                     | 4845097.41 | 4573310.57   | 负债和所有者权益(或股东权益)总计                     | 4845097.41   | 4573310.57   |
+| 12 | 制表人：                                     | 负责人：   |              | 财务负责人：                                         | 单位负责人： |              |
     """
     example_assistant = """
 ```json
 {
-    "table_title": "综合损益表",
+    "table_title": "资产负债表",
     "table_extra_info": [
-        ["报告期", "截至二零二二年十二月三十一日止年度", -1, -1, 4, 4],
-        ["公司", "北京控股有限公司", -1, -1, 1, 3],
+        ["公司", "LS公司", -1, -1, 2, 1],
+        ["时间", "2023-05-31", 2, 4, 2, 4]
     ],
     "subtables": [
         {
-            "table_title": "综合损益表",
+            "table_title": "资产负债表-资产",
             "table_extra_info": [],
-            "table_content": [8, 10, 1, 4],
-            "header_row": [5,6,7]
+            "table_content": [3, 11, 1, 3],
+            "header_row": [3]
+        },
+        {
+            "table_title": "资产负债表-负债",
+            "table_extra_info": [],
+            "table_content": [3, 11, 4, 6],
+            "header_row": [3]
         }
     ]
 }
@@ -378,8 +387,6 @@ def get_entity_pos_gpt(headers):
     return entity_pos
 
 def get_entity_pos_algo(headers, data_cols):
-    print(headers)
-    # print(data_cols)
     possible_headers = []
     # 判断能否作为实体列
     for i, header in enumerate(headers):
@@ -577,14 +584,10 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
         
         headers = [df.iloc[header_row-1, start_col-1:end_col].tolist() for header_row in header_rows]
         header = [" ".join([str(header[i]) for header in headers]) for i in range(len(headers[0]))]
-        print(header)
-        # todo: 如果header是数字则出错了
         header = [str(i) for i in header]
-        # print(header)
-        # print()
+        print(header)
 
         # 用gpt重新判断实体在哪一列
-        # gpt_row_entity_col = get_entity_pos_gpt(header)
         data_cols = []
         for col in range(start_col-1, end_col):
             col_data = df.iloc[start_row-1:end_row, col].tolist()
@@ -606,30 +609,15 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
                 continue
 
             data_dict = dict(zip(header, row_data))
-            # print()
-            # print(data_dict)
-            
-            # print(row_data)
 
             entity = str(row_data[row_entity_col])
             # print(f"entity: {str(entity)} type: {str(header[row_entity_col])}")
             origin_name = entity
 
-            # entity name去重
-            # 查询，并（根据已有属性是否冲突来判断是否合并）
-            # node包括label
+            # --- entity name去重
+            # 查询重名节点
             nodes = all_nodes_data[origin_name] if origin_name in all_nodes_data else []
-            # print("重名节点：" + str(nodes))
-            merged = False
-            for node in nodes:
-                # 匹配是同一个实体则合并
-                if False:#should_merge(node, data_dict):
-                    merged = True
-                    print("与节点合并: "+ str(node))
-                    entity = node["unique_name"]
-                    break
-
-            if not merged and len(nodes) > 0:
+            if len(nodes) > 0:
                 # 如果已有重名但都不匹配
                 old_numbers = []
                 for node in nodes:
@@ -657,6 +645,7 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
                 all_nodes_data[origin_name].append(data_dict_with_label)
             else: 
                 all_nodes_data[origin_name] = [data_dict_with_label]
+            # --- entity name去重
  
             # 构建实体、属性和关系
             nodes = [[entity, "rdf:type", header[row_entity_col]]]
@@ -671,18 +660,50 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
                 properties.append([entity, table_entity_label, table_origin_name])
             # properties.append([entity, "sheet", sheet_name])
 
-            # 构建结果字典
-            result = {
-                "src": {"src_file_name": main_table_title, "src_file_path": local_path, "src_page": sheet_name, "src_row": row},
-                "para": data_dict,
-                "nodes": nodes,
-                "properties": properties,
-                "relations": relations
-            }
-            # print(json.dumps(result, indent=4, ensure_ascii=False))
-            # print(result)
-            # print()
-            results.append(result)
+            # # 构建结果字典
+            # result = {
+            #     "src": {"src_file_name": main_table_title, "src_file_path": local_path, "src_page": sheet_name, "src_row": row},
+            #     "para": data_dict,
+            #     "nodes": nodes,
+            #     "properties": properties,
+            #     "relations": relations
+            # }
+            # # print(json.dumps(result, indent=4, ensure_ascii=False))
+            # results.append(result)
+
+            # 构建kv tree
+            # 所有v
+            for col_i in range(len(header)):
+                col_origin_index = col_i + start_col-1
+                if col_i == row_entity_col:
+                    continue
+
+                table_k = table_origin_name
+                entity_k = origin_name
+                header_k = header[col_i]
+                v = row_data[col_i]
+                ks = [table_k, entity_k, header_k]
+
+                for prop in subtable_extra_info + table_extra_info:
+                    prop_k = prop[0]
+                    prop_v = prop[1]
+                    if prop_v != None:
+                        print(prop_k, prop_v)
+                        ks.append(prop_v)
+                print(ks, v)
+            
+                ks.append(v)
+                # 构建结果字典
+                result = {
+                    "src": {"src_file_name": main_table_title, "src_file_path": local_path, "src_page": sheet_name, "src_row": row, "src_col": col_origin_index},
+                    "para": ks,
+                    "nodes": [],
+                    "properties": [],
+                    "relations": []
+                }
+                # print(json.dumps(result, indent=4, ensure_ascii=False))
+                results.append(result)
+            
 
             # 记录entity
             all_entity.extend(nodes)
@@ -708,13 +729,13 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
             relations.append([table_entity, type, entity_name])
     
 
-        results.append({
-            "src": {"src_file_name": main_table_title, "src_file_path": local_path, "src_page": sheet_name, "src_row": 0},
-            "para": None,
-            "nodes": nodes,
-            "properties": properties,
-            "relations": relations
-        })
+        # results.append({
+        #     "src": {"src_file_name": main_table_title, "src_file_path": local_path, "src_page": sheet_name, "src_row": 0},
+        #     "para": None,
+        #     "nodes": nodes,
+        #     "properties": properties,
+        #     "relations": relations
+        # })
         
     return results
 
@@ -776,12 +797,12 @@ if __name__ == "__main__":
     # file_path = "./files/LS六月报表.xlsx"
     # file_path = "./files/高一二班学生信息统计表.xlsx"
     # file_path = "./files/LS财务信息搜集表.xlsx"
-    file_path = "./files/test.xlsx"
     # file_path = "./files/YKY财务信息搜集表_short.xlsx"
     # file_path = "./files/LS财务信息搜集表_short.xlsx"
-    file_path = "./files/北京控股有限公司2022年年度报告-部分.xlsx"
+    # file_path = "./files/北京控股有限公司2022年年度报告-部分.xlsx"
     # file_path = "./files/原始报表.xlsx"
-    file_path = "./files/北京控股有限公司2021年度经审计的合并财务报告_115-121.xlsx"
+    # file_path = "./files/北京控股有限公司2021年度经审计的合并财务报告_115-121.xlsx"
+    file_path = "./files/LS公司五月报表.xlsx"
 
     if(os.path.splitext(file_path)[1] == '.xls'):
         convert_xls_to_xlsx(file_path)
