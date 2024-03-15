@@ -38,6 +38,7 @@ def handle_upload(data):
 
     for local_path in local_paths: #file_content不在socket里上传
         print("processing " + local_path)
+        local_path = local_path.replace("\\", "/")
         filename = os.path.basename(local_path)
         filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
         print("file path in server: " + filepath)
@@ -77,7 +78,7 @@ def chat_bot_query(content):
 @socketio.on('fill_file')
 def fill_file(content):
     print("!!!!!!!!!!!!received: " + content)
-    local_filepath = content
+    local_filepath = content.replace("\\", "/")
     filename = os.path.basename(local_filepath)
     file_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
     if not os.path.exists(file_path):
@@ -112,7 +113,7 @@ def fill_file(content):
         socketio.emit('fill_file_progress', {"progress": -1, "message":"Error: 文件未上传成功"})
 
     # socket_send_file(filled_file_path)
-    socketio.emit('fill_file_progress', {'progress': 100, 'message': os.path.basename(filled_file_path)})
+    socketio.emit('fill_file_progress', {'progress': 100, 'message': os.path.basename(filled_file_path.replace("\\", "/"))})
 
     
 
@@ -494,7 +495,7 @@ def fill_table():
         response['message'] = "No file path"
         return response
     
-    filename = os.path.basename(local_filepath)
+    filename = os.path.basename(local_filepath.replace("\\", "/"))
 
     file_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
     if not os.path.exists(file_path):
@@ -552,7 +553,7 @@ def download_file():
         response['message'] = "No file path"
         return response
     
-    filename = os.path.basename(local_filepath)
+    filename = os.path.basename(local_filepath.replace("\\", "/"))
 
     file_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
     if not os.path.exists(file_path):
