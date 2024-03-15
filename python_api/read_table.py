@@ -504,6 +504,7 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
     # 分表只是表格划分，不单独作为实体
 
     results = []
+    all_keys = []
 
     main_table_title = os.path.split(file_path)[-1]
     print(main_table_title)
@@ -691,6 +692,8 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
                         print(prop_k, prop_v)
                         ks.append(prop_v)
                 print(ks, v)
+
+                all_keys.extend(ks)
             
                 ks.append(v)
                 # 构建结果字典
@@ -736,7 +739,7 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
         #     "properties": properties,
         #     "relations": relations
         # })
-        
+    print(list(set(all_keys)))
     return results
 
 
@@ -794,7 +797,7 @@ def get_relation(file_path, sheet_name, df_origin, table_json_quick, table_entit
 if __name__ == "__main__":
 
     # file_path = "./files/发货联系单.xlsx"
-    # file_path = "./files/LS六月报表.xlsx"
+    file_path = "./files/LS六月报表.xlsx"
     # file_path = "./files/高一二班学生信息统计表.xlsx"
     # file_path = "./files/LS财务信息搜集表.xlsx"
     # file_path = "./files/YKY财务信息搜集表_short.xlsx"
@@ -802,7 +805,7 @@ if __name__ == "__main__":
     # file_path = "./files/北京控股有限公司2022年年度报告-部分.xlsx"
     # file_path = "./files/原始报表.xlsx"
     # file_path = "./files/北京控股有限公司2021年度经审计的合并财务报告_115-121.xlsx"
-    file_path = "./files/LS公司五月报表.xlsx"
+    # file_path = "./files/LS公司五月报表.xlsx"
 
     if(os.path.splitext(file_path)[1] == '.xls'):
         convert_xls_to_xlsx(file_path)
@@ -814,3 +817,14 @@ if __name__ == "__main__":
     with open(json_path, 'w', encoding='utf-8') as f:
         json.dump(res, f, ensure_ascii=False, indent=4)
     
+    # 用文件模拟数据库
+    db_path = "db.json"
+    db = []
+    if os.path.exists(db_path):
+        with open(db_path, 'r', encoding='utf-8') as f:
+            db = json.load(f)
+
+    db_index_base = len(db)
+    db.extend([{'id': db_index_base + i, 'content': item} for i, item in enumerate(res)])
+    with open(db_path, 'w', encoding='utf-8') as f:
+        json.dump(db, f, ensure_ascii=False, indent=4)
