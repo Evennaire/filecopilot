@@ -1,19 +1,11 @@
 from typing import List, Dict, Tuple
 
 import json
-import openai
 from utils import *
 
 LOG_FILE = 'api.log'
 
 def process_embedding(text, mode: int, model: str ="text-embedding-ada-002") -> Dict[str, List]:
-    # openai.api_key = global_api_key
-
-    client = AzureOpenAI(
-        api_key=global_api_key_azure,
-        api_version="2023-12-01-preview",
-        azure_endpoint = global_endpoint_azure,
-    )
 
     #* Excel or Word Mode
     #* Output:
@@ -71,12 +63,12 @@ def process_embedding(text, mode: int, model: str ="text-embedding-ada-002") -> 
             for i in range(0, len(contents)//chunk_size + 1):
                 contents_chunk = contents[i*chunk_size : min(len(contents), (i+1)*chunk_size)]
                 metadatas_chunk = metadatas[i*chunk_size : min(len(metadatas), (i+1)*chunk_size)]
-                response = client.embeddings.create(
+                response = openai.Embedding.create(
                     model=model,
                     input=contents_chunk
                 )
-                if response and len(response.data):
-                    vectors = [item.embedding for item in response.data]
+                if response and "data" in response and len(response["data"]):
+                    vectors = [item.embedding for item in response["data"]]
                     assert len(vectors) == len(contents_chunk)
                     embeddings = list(zip(contents_chunk, vectors, metadatas_chunk))
                 else:
@@ -96,12 +88,12 @@ def process_embedding(text, mode: int, model: str ="text-embedding-ada-002") -> 
     #*     vectors = [vector1, vector2, ... vectorN]
     if mode == 2:
         try:
-            response = client.embeddings.create(
+            response = openai.Embedding.create(
                 model=model,
                 input=text
             )
-            if response and len(response.data):
-                vectors = [item.embedding for item in response.data]
+            if response and "data" in response and len(response["data"]):
+                vectors = [item.embedding for item in response["data"]]
                 return vectors
             else:
                 raise ValueError("No data returned")

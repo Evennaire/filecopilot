@@ -1,4 +1,5 @@
 # -*- coding: UTF-8 -*-
+# from openai import OpenAI
 import openai
 import re
 import tiktoken
@@ -9,7 +10,7 @@ import requests
 import json
 import concurrent.futures
 from uuid import uuid4
-from openai import AzureOpenAI
+# from openai import AzureOpenAI
 
 log_dir = './logs/'
 if not os.path.exists(log_dir):
@@ -18,6 +19,17 @@ if not os.path.exists(log_dir):
 global_api_key = "REMOVED_SECRET"
 global_api_key_azure = "REMOVED_SECRET"
 global_endpoint_azure = "https://pcg-east-us-2.openai.azure.com/"
+
+openai.api_key = global_api_key
+# client = AzureOpenAI(
+#     api_key=global_api_key_azure,
+#     api_version="2023-12-01-preview",
+#     azure_endpoint = global_endpoint_azure,
+# )
+# client = OpenAI(
+#     # This is the default and can be omitted
+#     api_key=global_api_key,
+# )
 
 
 #pinecone_api_key = "REMOVED_SECRET" # csx
@@ -145,29 +157,22 @@ def gpt4_parallel_api(system, history, parallel=1, model="gpt-4-1106-preview", t
 
 def gpt4_api(system, history, model="gpt-4-1106-preview", temperature=0.2, top_p=0.1, response_format=None):
     """ 返回str，参数为str,List """
-    # api_key = os.getenv('OPENAI_API_KEY')
-    # openai.api_key = global_api_key
-
-    client = AzureOpenAI(
-        api_key=global_api_key_azure,
-        api_version="2023-12-01-preview",
-        azure_endpoint = global_endpoint_azure,
-    )
-
     try:  # gpt-4-1106-preview: Returns a maximum of 4,096 output tokens. CONTEXT WINDOW 128,000 tokens
         print("[GPT]: calling gpt4... prompt: " + str([construct_system(system), *history])[:100] + "...")
         to_log_file("fill", "[GPT]: calling gpt4... prompt: " + str([construct_system(system), *history]))
-        response = client.chat.completions.create(
+        response = openai.ChatCompletion.create(
             model=model, 
             messages=[construct_system(system), *history],
             temperature=temperature,
             top_p=top_p,
             response_format=response_format
         )
-        print("[GPT]: response from gpt4: " + str(response.choices[0].message.content)[:100] + "...")
-        to_log_file("fill", "[GPT]: response from gpt4: " + str(response.choices[0].message.content))
+        # response_content = response.choices[0].message.content
+        response_content = response["choices"][0]["message"]["content"]
+        print("[GPT]: response from gpt4: " + str(response_content)[:100] + "...")
+        to_log_file("fill", "[GPT]: response from gpt4: " + str(response_content))
 
-        return response.choices[0].message.content
+        return response_content
     # except openai.error.ServiceUnavailableError:
     #     print('The server is overloaded or not ready yet. Please try again later.')
     #     return None
@@ -177,18 +182,9 @@ def gpt4_api(system, history, model="gpt-4-1106-preview", temperature=0.2, top_p
 
 def gpt4_api_logprobs(system, history, model="gpt-4-1106-preview", temperature=0.2, top_p=0.1):
     """ 返回str，参数为str,List """
-    # api_key = os.getenv('OPENAI_API_KEY')
-    openai.api_key = global_api_key
-
-    client = AzureOpenAI(
-        api_key=global_api_key_azure,
-        api_version="2023-12-01-preview",
-        azure_endpoint = global_endpoint_azure,
-    )
-
     try:  # gpt-4-1106-preview: Returns a maximum of 4,096 output tokens. CONTEXT WINDOW 128,000 tokens
         print("[GPT]: calling gpt4... prompt: " + str([construct_system(system), *history])[:100] + "...")
-        response = client.chat.completions.create(
+        response = openai.ChatCompletion.create(
             model=model, 
             messages=[construct_system(system), *history],
             temperature=temperature,
@@ -198,11 +194,13 @@ def gpt4_api_logprobs(system, history, model="gpt-4-1106-preview", temperature=0
         print("[GPT]: response from gpt4: " + str(response)[:100] + "...")
         tokens = []
         probs = []
-        for token in response.choices[0].logprobs.content:
+        for token in response["choices"][0]["logprobs"]["content"]:
             tokens.append(token['token'])
             probs.append(round(10**token['logprob'], 2))
+        
+        response_content = response["choices"][0]["message"]["content"]
 
-        return response.choices[0].message.content, list(zip(tokens, probs))
+        return response_content, list(zip(tokens, probs))
     # except openai.error.ServiceUnavailableError:
     #     print('The server is overloaded or not ready yet. Please try again later.')
     #     return None
@@ -213,25 +211,19 @@ def gpt4_api_logprobs(system, history, model="gpt-4-1106-preview", temperature=0
 def turbo_api(system, history, model="gpt-35-turbo", temperature=0,
             top_p=0.1):
     """ 返回str，参数为str,List """
-    # openai.api_key = global_api_key
-
-    client = AzureOpenAI(
-        api_key=global_api_key_azure,
-        api_version="2023-12-01-preview",
-        azure_endpoint = global_endpoint_azure,
-    )
-
     try:
         print("[GPT]: calling gpt3.5... " + str([construct_system(system), *history])[:50] + "...")
         to_log_file("fill", "[GPT]: calling gpt3.5... " + str([construct_system(system), *history])[:50] + "...")
-        response = client.chat.completions.create(
+        response = openai.ChatCompletion.create(
             model=model, 
             messages=[construct_system(system), *history],
             temperature=temperature,
             top_p=top_p,)
-        print("[GPT]: response from gpt3.5: " + str(response.choices[0].message.content)[:50] + "...")
-        to_log_file("fill", "[GPT]: response from gpt3.5: " + str(response.choices[0].message.content))
-        return response.choices[0].message.content
+        # response_content = response.choices[0].message.content
+        response_content = response["choices"][0]["message"]["content"]
+        print("[GPT]: response from gpt3.5: " + str(response_content)[:50] + "...")
+        to_log_file("fill", "[GPT]: response from gpt3.5: " + str(response_content))
+        return response_content
     # except openai.error.ServiceUnavailableError:
     #     print('The server is overloaded or not ready yet. Please try again later.')
     #     return None
