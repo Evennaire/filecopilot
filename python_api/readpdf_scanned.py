@@ -181,13 +181,13 @@ def readpdf_scanned(pdfPath, imgDir, output_path, zoom_x=3, zoom_y=3, rotation_a
             try:
                 ocr_res, ocr_res_full = future.result()
                 print(f"response of future {index}")  # Or process the response data as needed
-                ocrs[index] = ocr_res_full
+                ocrs[index] = ocr_res
             except Exception as e:
                 print(f"Request failed: {e}")
                 ocrs[index] = None
                 raise Exception
-            
-    
+
+
     # for i, imgPath in enumerate(imgs):
     #     print(f"page {i+1} / {len(imgs)}")
     #     ocr_res, ocr_res_full = ocr_api(imgPath)
@@ -208,12 +208,16 @@ def readpdf_scanned(pdfPath, imgDir, output_path, zoom_x=3, zoom_y=3, rotation_a
 #     for ocr_res in ocrs:
 #         data_list.append((prompt, [construct_user(ocr_res)]))
     
-    table_inference_reses = table_inference("", imgs, [])
+    # table_inference_reses = table_inference("", imgs, [])
+    table_inference_reses = [None] * len(ocrs)
 
 
     dfs_all = []
+    paragraphs_all = []
     for ocr_res,imgPath, table_inference_res in zip(ocrs,imgs, table_inference_reses):
-        # df = ocr_to_markdown(ocr_res, col_align_tolerance=80, row_align_tolerance=13)
+        df, paragraphs = ocr_to_markdown(ocr_res, col_align_tolerance=80, row_align_tolerance=13)
+        dfs_all.append(df)
+        paragraphs_all.extend(paragraphs)
         
         # df = ocr_to_df(ocr_res)
 
@@ -221,22 +225,11 @@ def readpdf_scanned(pdfPath, imgDir, output_path, zoom_x=3, zoom_y=3, rotation_a
         # tokens = []
         # for word in ocr_res:
         #     tokens.append({'bbox':[word[1], word[2], word[5], word[6]], 'text': word[0]})
-
-        table_extraction_res, crop_bboxes, csvs, rotateds = table_inference_res
-
-        dfs = ocr_and_extracted_table_to_df(ocr_res, table_extraction_res, crop_bboxes, rotateds, imgPath)
+        # table_extraction_res, crop_bboxes, csvs, rotateds = table_inference_res
+        # dfs = ocr_and_extracted_table_to_df(ocr_res, table_extraction_res, crop_bboxes, rotateds, imgPath)
         # print(table_extraction_res)
         # dfs = csv2df(csvs)
-
-        # from ExtractTable import ExtractTable
-        # et_sess = ExtractTable(api_key="REMOVED_SECRET")        # Replace your VALID API Key here
-        # print(et_sess.check_usage())        # Checks the API Key validity as well as shows associated plan usage
-        # df = et_sess.process_file(filepath=imgPath, output_format="df")[0]
-
-        # # To process PDF, make use of pages ("1", "1,3-4", "all") params in the read_pdf function
-        # # table_data = et_sess.process_file(filepath=Location_of_PDF_with_Tables, output_format="df", pages="all")
-
-        dfs_all.extend(dfs)
+        # dfs_all.extend(dfs)
         
         
     # gpt解析全部表格
@@ -298,6 +291,10 @@ def readpdf_scanned(pdfPath, imgDir, output_path, zoom_x=3, zoom_y=3, rotation_a
                 df.to_excel(writer, header=False, index=False, sheet_name=f'Sheet{i}')
             else:
                 print(f"no df {i+1} / {len(dfs_all)}...")
+    
+    # 保存文本到TXT文件
+    with open("test.txt", 'w', encoding='utf-8') as f:
+        f.writelines([para+"\n" for para in paragraphs_all])
 
 def ocr_to_markdown(ocr_results, col_align_tolerance=80, row_align_tolerance=10):
     # print(ocr_results)
@@ -314,7 +311,7 @@ def ocr_to_markdown(ocr_results, col_align_tolerance=80, row_align_tolerance=10)
             rows.append(current_row)
             current_row = [(text, left, right, top, bottom)]
     rows.append(current_row)  # Add the last row
-
+    print(rows)
     item_to_row_index = {}
     # Sort each row's elements by pos_left to prepare for column grouping
     for i, row in enumerate(rows):
@@ -367,10 +364,38 @@ def ocr_to_markdown(ocr_results, col_align_tolerance=80, row_align_tolerance=10)
     print('columns before moving:')
     for col in cols:
         print(col)
-    
+
     # 3. 识别表格区域
     df = array_to_df(rows, cols)
     table_areas = get_table_areas(df)
+
+    # 3.5 把非表格区域（目前暂时是所有区域）的文字保存为txt，后续可以以文本形式加入数据库
+    paragraphs = []
+    # for i in range(0, len(table_areas)+1, 2):
+    #     if i == 0:
+    #         text_start = 0
+    #         text_end = table_areas[i] - 1 if len(table_areas) > 0 else len(rows)-1
+    #     elif i == len(table_areas):
+    #         text_start = table_areas[i-1] + 1
+    #         text_end = len(rows) - 1
+    #     else:
+    #         text_start = table_areas[i-1] + 1
+    #         text_end = table_areas[i]-1
+
+    #     if text_end >= text_start and text_end < len(rows) and text_start >= 0:
+    #         # [text_start : text_end+1]
+    #         paragraph = ""
+    #         for row in rows[text_start:text_end+1]:
+    #             for cell in row:
+    #                 paragraph += cell[0] + " "
+    #         paragraphs.append(paragraph)
+    paragraph = ""
+    for row in rows:
+        for cell in row:
+            paragraph += cell[0] + " "
+    paragraphs.append(paragraph)
+    
+    # 4. 分区域删除空余的columns，使得表格紧密排列
     for i in range(1, len(table_areas), 2):
         table_areas[i] = table_areas[i] + 1
     if len(table_areas) > 0:
@@ -378,8 +403,7 @@ def ocr_to_markdown(ocr_results, col_align_tolerance=80, row_align_tolerance=10)
             table_areas.insert(0, 0)
         if table_areas[-1] < len(rows):
             table_areas.append(len(rows))
-    
-    # 4. 分区域删除空余的columns，使得表格紧密排列
+
     for i in range(len(table_areas)-1):
         start_row = table_areas[i]
         end_row = table_areas[i+1]
@@ -422,7 +446,7 @@ def ocr_to_markdown(ocr_results, col_align_tolerance=80, row_align_tolerance=10)
     # 5. Normalize rows to have the same number of columns and fill missing cells with empty strings
     df = array_to_df(rows, cols)
 
-    return df
+    return df, paragraphs
 
 
 def ocr_and_extracted_table_to_df(ocr_res, table_extraction_res, crop_bboxes, rotateds, img_path):
@@ -682,6 +706,7 @@ if __name__ == "__main__":
     # pdf_path = "./files/周口城投发展集团有限公司2022年审计报告-部分.pdf" # 营业收入被章遮住了
     # pdf_path = "./files/泰州市兴化国有资产投资控股有限公司2020-2022年度经审计的合并及母公司财务报告-部分.pdf"
     # pdf_path = "./files/桂林银行股份有限公司2022年度审计报告-部分.pdf"
+    pdf_path = "./files/重庆市渝南资产经营有限公司2022年度经审计的合并及母公司财务报告.pdf"
     tmpDir = r"./tmp/"
     output_path = pdf_path.replace(".pdf", ".xlsx")
     readpdf_scanned(pdf_path, tmpDir, output_path)
