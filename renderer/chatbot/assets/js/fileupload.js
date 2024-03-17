@@ -86,7 +86,7 @@ function addFileMessage(filename, url) {
                 这是你要获取的文件。
                 <div class="download-box">
                     <span id="download-filename">${filename}</span>
-                    <div id="download-icon" class="download-button" onclick="window.electronAPI.saveFile('${url}')">
+                    <div id="download-icon" class="download-button" onclick="window.electronAPI.saveFile('${url.replace(/\\/g, '/')}')">
                         <img src="./assets/icons/download.png" style="width:10px;height:10px;margin:2px;">
                     </div>
                 </div>
