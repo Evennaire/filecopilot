@@ -27,6 +27,7 @@ def get_answer_to_fill(query_all, query_rows, extra_instruction, extra_knowledge
     # STEP 1.2: 查询向量数据库
     for query_row, strategy in zip(query_rows, strategies):
         # print("all strategy: " + strategy)
+        #! TODO
         contexts, context_contents, contexts_with_metadatas = get_contexts(query_row, strategy, filling_table=True)
         to_log_file("fill", query_row)
         to_log_file("fill", strategy)
@@ -403,10 +404,14 @@ def fill_word(input_path, output_path, extra_instruction_for_table_parsing=""):
             # 文本模板
             yield {'progress': 90, 'message': 'AI 正在生成分析文本..'} 
 
-            new_content = gpt4_api(f"根据表格数据仿写以下文本模板：{content}", [construct_user("\n".join([df.to_markdown() for df in dfs]))])
+            new_content = gpt4_api(f"请你根据以下规则与提供的文本模板生成相应文段。\n\n规则：1. 使用知识库中的具体数据填充模板中的xxx字段，保证你给出的结果不含xxx字段。\n2. 填充后的结果必须形成确定的陈述性语句。如果知识库中不存在符合要求的数据，导致填充内容包含“不确定”的无效信息，你需要在结果中删去这句话。\n3. 必要时，你需要改写模板中的语句，保证返回文段的语义与实际情况相符。例如，实际情况下2022年毛利润盈利了，而模板中给出了2022年毛利润亏损的结果，你需要根据实际情况修改模板内容。\n模板如下：“{content}", [construct_user("\n".join([df.to_markdown() for df in dfs]))])
             
-            print(new_content)
-            document_ordered_content[i] = new_content
+            # print(new_content)
+            
+            checked_content = gpt4_api(f"请你检查给出的生成文本是否符合如下规则，如果违背了规则，请你修改相关文段。\n\n规则：1. 使用知识库中的具体数据填充模板中的xxx字段，保证你给出的结果不含xxx字段。\n2. 填充后的结果必须形成确定的陈述性语句。如果知识库中不存在符合要求的数据，导致填充内容包含“不确定”的无效信息，你需要在结果中删去这句话。\n3. 必要时，你需要改写模板中的语句，保证返回文段的语义与实际情况相符。例如，实际情况下2022年毛利润盈利了，而模板中给出了2022年毛利润亏损的结果，你需要根据实际情况修改模板内容。",[construct_user(new_content)])
+   
+            # print(checked_content)        
+            document_ordered_content[i] = checked_content
 
 
     # =======================================

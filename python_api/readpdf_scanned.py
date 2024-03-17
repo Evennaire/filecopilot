@@ -181,11 +181,20 @@ def readpdf_scanned(pdfPath, imgDir, output_path, zoom_x=3, zoom_y=3, rotation_a
             try:
                 ocr_res, ocr_res_full = future.result()
                 print(f"response of future {index}")  # Or process the response data as needed
+                # print(ocr_res)
+                # print(ocr_res_full)
                 ocrs[index] = ocr_res_full
             except Exception as e:
                 print(f"Request failed: {e}")
                 ocrs[index] = None
                 raise Exception
+            
+    # for index, data in enumerate(data_list):
+    #     ocr_res, ocr_res_full = ocr_api(data)
+    #     print(f"response of future {index}")  # Or process the response data as needed
+    #     print(ocr_res)
+    #     print(ocr_res_full)
+    #     ocrs[index] = ocr_res_full
             
     
     # for i, imgPath in enumerate(imgs):
