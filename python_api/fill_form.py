@@ -417,8 +417,8 @@ def fill_word(input_path, output_path, extra_instruction_for_table_parsing=""):
             
             knowledge = []
             for query in query_list:
-                strategy = get_strategy(query, schema)
-                _, _, contexts = get_contexts(query, strategy, 10)            
+                strategy = None#get_strategy(query, schema)
+                _, _, contexts = get_contexts(query, strategy, top_k=10)            
                 knowledge.append(str([item["metadata"] for item in contexts]))
 
             new_content = gpt4_api(f"请你根据以下规则与提供的文本模板生成相应文段。\n\n规则：1. 使用知识库中的具体数据填充模板中的xxx字段，保证你给出的结果不含xxx字段。\n2. 填充后的结果必须形成确定的陈述性语句。如果知识库中不存在符合要求的数据，导致填充内容包含“不确定”的无效信息，你需要在结果中删去这句话。\n3. 必要时，你需要改写模板中的语句，保证返回文段的语义与实际情况相符。例如，实际情况下2022年毛利润盈利了，而模板中给出了2022年毛利润亏损的结果，你需要根据实际情况修改模板内容。\n模板如下：{content}, 知识库如下：{knowledge}", [construct_user("\n".join([df.to_markdown() for df in dfs]))])
