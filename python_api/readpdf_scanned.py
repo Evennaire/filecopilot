@@ -31,6 +31,7 @@ def get_table_areas(df):
     prompt = """
 你是一个专业的表格读取员，拥有对表格内容的强大的语义理解能力。输入一个excel总表，表格中许多项可能为空，表示数据缺失，用null表示。总表可能包含多个分表区域，即可能会分成多个主要部分，分表区域必须包括表头和数据行，不包括表格标题。
 请输出这些表格区域的开始行和结束行，以json列表的格式输出，示例格式如下：[subtable1_start_row, subtable1_end_row, subtable2_start_row, subtable2_end_row]，不要输出多余内容。请考虑语义后正确拆分表格。注意：一定要把表头包含进去，表头可能有多行。
+如果你认为输入的内容不包含表格，请返回空列表。
     """
     user_example = """
 |    | 1                                            | 2               | 3                | 4          | 5           |
@@ -295,7 +296,7 @@ def readpdf_scanned(pdfPath, imgDir, output_path, zoom_x=3, zoom_y=3, rotation_a
     # 保存DataFrame到Excel文件
     with pd.ExcelWriter(output_path, engine='openpyxl') as writer:
         for i, df in enumerate(dfs_all):
-            if isinstance(df, pd.DataFrame):
+            if df is not None and isinstance(df, pd.DataFrame):
                 print(f"writing df {i+1} / {len(dfs_all)}...")
                 df.to_excel(writer, header=False, index=False, sheet_name=f'Sheet{i}')
             else:
@@ -403,6 +404,8 @@ def ocr_to_markdown(ocr_results, col_align_tolerance=80, row_align_tolerance=10)
         for cell in row:
             paragraph += cell[0] + " "
     paragraphs.append(paragraph)
+    if len(table_areas) == 0:
+        return None, paragraphs
     
     # 4. 分区域删除空余的columns，使得表格紧密排列
     for i in range(1, len(table_areas), 2):
