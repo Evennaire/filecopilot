@@ -1,6 +1,7 @@
 # -*- coding: UTF-8 -*-
 from readExcel import *
 from graph_database import *
+from grounding import *
 import time
 
 # input: file path
@@ -792,7 +793,9 @@ def get_relation(file_path, sheet_name, df_origin, table_json_quick, table_entit
         print(entities)
         return entities
 
-import numpy as np
+
+
+
 if __name__ == "__main__":
 
     # file_path = "./files/发货联系单.xlsx"
@@ -805,73 +808,40 @@ if __name__ == "__main__":
     # file_path = "./files/原始报表.xlsx"
     # file_path = "./files/北京控股有限公司2021年度经审计的合并财务报告_115-121.xlsx"
     # file_path = "./files/LS公司五月报表.xlsx"
-    file_path = "./files/LS.xlsx"
+    for file_path in ["./files/LS.xlsx", "./files/YKY.xlsx"]:
 
-    if(os.path.splitext(file_path)[1] == '.xls'):
-        convert_xls_to_xlsx(file_path)
-        os.remove(file_path)
-        file_path +='x'
+        if(os.path.splitext(file_path)[1] == '.xls'):
+            convert_xls_to_xlsx(file_path)
+            os.remove(file_path)
+            file_path +='x'
 
-    json_path = file_path.replace(".xlsx", ".json")
-    res = process_excel(file_path, "unknown")
-    with open(json_path, 'w', encoding='utf-8') as f:
-        json.dump(res, f, ensure_ascii=False, indent=4)
+        json_path = file_path.replace(".xlsx", ".json")
+        res = process_excel(file_path, "unknown")
 
 
-    # 提取出res列表中每项的"para"
-    paras = [{str(i): res[i]["para"]} for i in range(len(res))]
-    with open(json_path.replace(".json", "_paras.json"), 'w', encoding='utf-8') as f:
-        json.dump(paras, f, ensure_ascii=False, indent=None, separators=(', ', ': \n'))
 
-    keys = set()
-    for item in res:
-        keys.update(item["para"][:-1])
-    print(keys)
-    keys = list(keys)
+        # 提取出res列表中每项的"para"
+        # paras = [{str(i): res[i]["para"]} for i in range(len(res))]
+        # with open(json_path.replace(".json", "_paras.json"), 'w', encoding='utf-8') as f:
+        #     json.dump(paras, f, ensure_ascii=False, indent=None, separators=(', ', ': \n'))
 
-    embeddings = {}
-    # for key in keys:
-    #     print(key)
-    if os.path.exists(json_path.replace(".json", "_embeddings.json")):
-        with open(json_path.replace(".json", "_embeddings.json"), 'r', encoding='utf-8') as f:
-            embeddings = json.load(f)
-    else:
-        response = openai.Embedding.create(
-                        model="text-embedding-ada-002",
-                        input=keys
-                    )
-        
-        # if response and 'data' in response and len(response['data']):
-        #     vector = response['data'][0]['embedding']
-        #     embeddings["key"] = vector
-        if response and 'data' in response and len(response['data']):
-            vectors = [item['embedding'] for item in response['data']]
-            assert len(vectors) == len(keys)
-            embeddings = list(zip(keys, vectors))
-        else:
-            raise ValueError("No data returned")
-        
-    # print(embeddings[:5])
-    with open(json_path.replace(".json", "_embeddings.json"), 'w', encoding='utf-8') as f:
-        json.dump(embeddings, f, ensure_ascii=False, indent=None, separators=(', ', ': \n'))
+        keys = set()
+        for item in res:
+            keys.update(item["para"][:-1])
+        keys = list(keys)
+        print(keys)
+        to_log_file("fill", keys)
 
-    # 对输入的query，计算相似度
-    test_targets = ['2023-05-31', "2023-05", '二、营业利润（亏损以“－”号填列）', '研发费用', 'LS', '元', '本年累计金额']
-    test_querys = ["23年5月31日", "2023-06", "营业利润", "科技支出", "LS公司", "千元", "年度总额"]
+        groundings = grounding(keys)
+        # 使用grounding结果，替换res中的key
+        for item in res:
+            for i in range(len(item["para"])-1):
+                item["para"][i] = groundings[item["para"][i]]
+
+        with open(json_path, 'w', encoding='utf-8') as f:
+            json.dump(res, f, ensure_ascii=False, indent=4)
 
     
-    for i in range(len(test_querys)):
-        response = openai.Embedding.create(
-            model="text-embedding-ada-002",
-            input=test_querys[i]
-        )
-        embed = response['data'][0]['embedding']
-        # 用数学库，计算和embedding中相似度最大的一批向量
-        similarities = []
-        for key, vector in embeddings:
-            similarity = np.dot(embed, vector)
-            similarities.append((key, similarity))
-        similarities = sorted(similarities, key=lambda x: -x[1])
-        print("测试query:", test_querys[i], "  比对目标: ", test_targets[i])
-        print("top 10:", similarities[:8])
+
+
         
