@@ -263,6 +263,12 @@ def to_log_file(type, log):
     with open(os.path.join(log_dir, f"log_{type}_{log_time}.log"), 'a', encoding='utf-8') as f:
         f.write(str(log) + '\n')
 
+def log_step_time(start_time, step_name, log_tag="fill"):
+    log_str = f"[Time Used]: [{step_name}] {time.time() - start_time}s"
+    to_log_file(log_tag, log_str)
+    print(log_str)
+    return time.time()
+
 if __name__ == "__main__":
     # res = gpt4_parallel("你好",[], 1)
     # print(res)

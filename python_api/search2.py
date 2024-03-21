@@ -415,11 +415,11 @@ def get_strategy_bulk(queries, schema, parallel=False, reasoning=False, filling_
             strategies.append(strategy)
     return strategies
 
-def log_step_time(start_time, step_name):
-    log_str = f"[Time Used]: [{step_name}] {time.time() - start_time}s"
-    to_log_file("fill", log_str)
-    print(log_str)
-    return time.time()
+# def log_step_time(start_time, step_name):
+#     log_str = f"[Time Used]: [{step_name}] {time.time() - start_time}s"
+#     to_log_file("fill", log_str)
+#     print(log_str)
+#     return time.time()
 
 def extract_json_key(raw_str, pattern):
     match = re.search(pattern, raw_str, re.S)

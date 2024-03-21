@@ -1,6 +1,7 @@
 # -*- coding: UTF-8 -*-
 from readExcel import *
 from graph_database import *
+from grounding import *
 import time
 
 # input: file path
@@ -69,7 +70,8 @@ def process_excel(input_path, local_path):
     print(f"2 get all sheet quick tables time: {t3-t2}")
 
     # 3. 从表格结构转化为完整数据
-    all_nodes_data = get_all_nodes_with_attributes()
+    # all_nodes_data = get_all_nodes_with_attributes()
+    all_nodes_data = {}
     all_sheets_data = []
     for sheet_name in wb.sheetnames: 
         if wb[sheet_name].sheet_state == 'hidden':
@@ -568,7 +570,7 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
         if subtable["table_content"] == None:
             print("table_content is None")
             continue
-
+        print(subtable["table_content"])
         start_row, end_row, start_col, end_col = subtable["table_content"]
         header_rows = subtable["header_row"]
 
@@ -794,6 +796,9 @@ def get_relation(file_path, sheet_name, df_origin, table_json_quick, table_entit
         print(entities)
         return entities
 
+
+
+
 if __name__ == "__main__":
 
     # file_path = "./files/发货联系单.xlsx"
@@ -807,24 +812,58 @@ if __name__ == "__main__":
     # file_path = "./files/北京控股有限公司2021年度经审计的合并财务报告_115-121.xlsx"
     # file_path = "./files/LS公司五月报表.xlsx"
 
-    if(os.path.splitext(file_path)[1] == '.xls'):
-        convert_xls_to_xlsx(file_path)
-        os.remove(file_path)
-        file_path +='x'
+#     if(os.path.splitext(file_path)[1] == '.xls'):
+#         convert_xls_to_xlsx(file_path)
+#         os.remove(file_path)
+#         file_path +='x'
 
-    json_path = file_path.replace(".xlsx", ".json")
-    res = process_excel(file_path, "unknown")
-    with open(json_path, 'w', encoding='utf-8') as f:
-        json.dump(res, f, ensure_ascii=False, indent=4)
+#     json_path = file_path.replace(".xlsx", ".json")
+#     res = process_excel(file_path, "unknown")
+#     with open(json_path, 'w', encoding='utf-8') as f:
+#         json.dump(res, f, ensure_ascii=False, indent=4)
     
-    # 用文件模拟数据库
-    db_path = "db.json"
-    db = []
-    if os.path.exists(db_path):
-        with open(db_path, 'r', encoding='utf-8') as f:
-            db = json.load(f)
+#     # 用文件模拟数据库
+#     db_path = "db.json"
+#     db = []
+#     if os.path.exists(db_path):
+#         with open(db_path, 'r', encoding='utf-8') as f:
+#             db = json.load(f)
 
-    db_index_base = len(db)
-    db.extend([{'id': db_index_base + i, 'content': item} for i, item in enumerate(res)])
-    with open(db_path, 'w', encoding='utf-8') as f:
-        json.dump(db, f, ensure_ascii=False, indent=4)
+#     db_index_base = len(db)
+#     db.extend([{'id': db_index_base + i, 'content': item} for i, item in enumerate(res)])
+#     with open(db_path, 'w', encoding='utf-8') as f:
+#         json.dump(db, f, ensure_ascii=False, indent=4)
+
+
+    for file_path in ["./files/LS.xlsx", "./files/YKY.xlsx"]:
+
+        if(os.path.splitext(file_path)[1] == '.xls'):
+            convert_xls_to_xlsx(file_path)
+            os.remove(file_path)
+            file_path +='x'
+
+        json_path = file_path.replace(".xlsx", ".json")
+        res = process_excel(file_path, "unknown")
+
+
+
+        # 提取出res列表中每项的"para"
+        # paras = [{str(i): res[i]["para"]} for i in range(len(res))]
+        # with open(json_path.replace(".json", "_paras.json"), 'w', encoding='utf-8') as f:
+        #     json.dump(paras, f, ensure_ascii=False, indent=None, separators=(', ', ': \n'))
+
+        keys = set()
+        for item in res:
+            keys.update(item["para"][:-1])
+        keys = list(keys)
+        print(keys)
+        to_log_file("fill", keys)
+
+        groundings = grounding(keys)
+        # 使用grounding结果，替换res中的key
+        for item in res:
+            for i in range(len(item["para"])-1):
+                item["para"][i] = groundings[item["para"][i]]
+
+        with open(json_path, 'w', encoding='utf-8') as f:
+            json.dump(res, f, ensure_ascii=False, indent=4)
