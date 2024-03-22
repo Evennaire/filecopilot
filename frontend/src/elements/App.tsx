@@ -52,6 +52,25 @@ import {
 
 
 import { useReactTable } from '@tanstack/react-table'
+import io from 'socket.io-client';
+
+function UserMessage({ message }) {
+  const cardStyle = {
+    marginTop: '10px',
+    border: '1px solid #CBD5E1',
+    borderBottomRightRadius: message.role === 'user' ? '0px' : '10px',
+    borderBottomLeftRadius: message.role === 'assistant' ? '0px' : '10px',
+    backgroundColor: message.role === 'user' ? '#F1F5F9' : '#FFFFFF',
+    boxShadow: '0 0 0 0',
+  };
+
+  return (
+    <Card style={cardStyle}>
+      <p style={{ margin: '10px' }}>{message.content}</p>
+    </Card>
+  );
+}
+
 
 function App(): JSX.Element {
 
@@ -64,7 +83,17 @@ function App(): JSX.Element {
 
   const [open, setOpen] = React.useState(false)
 
+  const [messages, setMessages] = useState([
+    { content: 'Hi! Could you help me do something?', role: 'user' },
+    { content: 'Sure! What do you want me to do?', role: 'assistant' },
+    { content: 'Could you tell me what’s today’s accounting report talking about?', role: 'user' },
+  ]);
 
+  // 处理用户发送消息的函数
+  const sendMessage = (content, role) => {
+    const newMessage = { content, role };
+    setMessages([...messages, newMessage]);
+  };
 
 
   const invoices = [
@@ -175,15 +204,13 @@ function App(): JSX.Element {
               </Card>
 
               <div className='chat-area'>
-                <Card style={{ marginTop: '10px', border: '1px solid #CBD5E1', borderBottomRightRadius: '0px', backgroundColor: '#F1F5F9', boxShadow: '0 0 0 0' }}>
-                  <p style={{ margin: '10px' }}>Hi! Could you help me do something?</p>
-                </Card>
-                <Card style={{ marginTop: '10px', border: '1px solid #CBD5E1', borderBottomLeftRadius: '0px', backgroundColor: '#FFFFFF', boxShadow: '0 0 0 0' }}>
-                  <p style={{ margin: '10px' }}>Sure! What do you want me to do?</p>
-                </Card>
-                <Card style={{ marginTop: '10px', border: '1px solid #CBD5E1', borderBottomRightRadius: '0px', backgroundColor: '#F1F5F9', boxShadow: '0 0 0 0' }}>
-                  <p style={{ margin: '10px' }}>Could you tell me what’s today’s accounting report talking about?</p>
-                </Card>
+                <div>
+                  {messages.map((message, index) => (
+                    <UserMessage key={index} message={message} />
+                  ))}
+                  <button onClick={() => sendMessage('test', 'user')}>发送用户消息</button>
+                </div>
+
                 <Card className='gap-3' style={{ marginTop: '10px', padding: '10px', border: '1px solid #CBD5E1', backgroundColor: '#FFFFFF', boxShadow: '0 0 0 0' }}>
                   <div className='process-part flex gap-2'>
 
