@@ -6,7 +6,8 @@
   "scripts": {
     "start": "electron .",
     "rebuildnew": "npm rebuild --runtime=electron --target=12.2.3 --disturl=https://electronjs.org/headers --abi=87",
-    "package": "electron-forge package",
+    "package": "electron-packager . FileCopilot --ignore=python_api,FileCopilot-darwin-x64 --overwrite",
+    "package-win": "electron-builder --win --x64",
     "make": "electron-forge make"
   },
   "repository": "https://github.com/electron/electron-quick-start",

@@ -11,6 +11,8 @@ pdfplumber==0.10.3
 python-socketio==5.4.1
 eventlet==0.34.2
 pymilvus==2.3.6
-PyMuPDF==1.23.25
-fitz==0.0.1.dev2
+PyMuPDF==1.24.0
 torch==1.8.1
+Flask-SocketIO==5.1.1
+torchvision==0.9.1
+matplotlib==3.3.4

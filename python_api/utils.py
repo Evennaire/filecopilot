@@ -44,8 +44,8 @@ pinecone_index_name = "filecopilot"
 ### 服务器上的数据库
 
 # local (download COMMUNITY from https://neo4j.com/deployment-center/ and deploy)
-# neo4j_uri = "neo4j://localhost:7687"
-# neo4j_auth = ("neo4j", "REMOVED_SECRET")
+neo4j_uri = "neo4j://localhost:7687"
+neo4j_auth = ("neo4j", "REMOVED_SECRET")
 
 # neo4j图数据库只有一个，demo的话数据混在一起存储暂不影响，如果需要另开数据库需要在服务器上设置
 neo4j_uri = "neo4j://175.27.154.12:7687"
@@ -262,6 +262,12 @@ def to_log_file(type, log):
         log_time = time.strftime("%y%m%d_%H%M%S", time.localtime())
     with open(os.path.join(log_dir, f"log_{type}_{log_time}.log"), 'a', encoding='utf-8') as f:
         f.write(str(log) + '\n')
+
+def log_step_time(start_time, step_name, log_tag="fill"):
+    log_str = f"[Time Used]: [{step_name}] {time.time() - start_time}s"
+    to_log_file(log_tag, log_str)
+    print(log_str)
+    return time.time()
 
 if __name__ == "__main__":
     # res = gpt4_parallel("你好",[], 1)
