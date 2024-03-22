@@ -22,11 +22,12 @@ def get_answer_to_fill(query_all, query_rows, extra_instruction, extra_knowledge
     start_time = log_step_time(start_time, "get_strategy")
     print()
 
-    yield {'progress': 80, 'message': f"识别意图完成，正在查询向量数据库.."}
+    yield {'progress': 60, 'message': f"识别意图完成，正在查询向量数据库.."}
     
     # STEP 1.2: 查询向量数据库
     for query_row, strategy in zip(query_rows, strategies):
         # print("all strategy: " + strategy)
+        #! TODO
         contexts, context_contents, contexts_with_metadatas = get_contexts(query_row, strategy, filling_table=True)
         to_log_file("fill", query_row)
         to_log_file("fill", strategy)
@@ -359,7 +360,7 @@ def fill_word(input_path, output_path, extra_instruction_for_table_parsing=""):
 
             json_path = input_path.replace(".docx", f"_quick_table{pos[1]}.json")
 
-            if not os.path.exists(json_path):
+            if True: # not os.path.exists(json_path):
                 table_json_quick = get_table_quick_bulk([df.to_markdown()], extra_instruction_for_table_parsing)[0]
                 with open(json_path, 'w', encoding='utf-8') as f:
                     json.dump(table_json_quick, f, ensure_ascii=False, indent=4)
@@ -402,11 +403,34 @@ def fill_word(input_path, output_path, extra_instruction_for_table_parsing=""):
         if isinstance(content, str) and "xxx" in content:
             # 文本模板
             yield {'progress': 90, 'message': 'AI 正在生成分析文本..'} 
-
-            new_content = gpt4_api(f"根据表格数据仿写以下文本模板：{content}", [construct_user("\n".join([df.to_markdown() for df in dfs]))])
             
-            print(new_content)
-            document_ordered_content[i] = new_content
+            # schema = get_ontology()
+            # knowledge = []
+            # query_example = [
+            #     "核心经营业务",
+            #     "盈利能力的影响因素",
+            #     "公司盈利水平",
+            #     "营业收入",
+            #     "参股公司",
+            # ]
+
+            # query_list = gpt4_api(f"你是一位财务分析报告专家，请你分析以下财务报告模板，从中提取财务报告写作中会用到的关键词，用于从数据库中查询相关数据。你需要按照格式严格返回一个 Python List 格式的字符串，用于后续代码分析中, 一个可能的格式如下：{str(query_example)}。", [construct_user("模板如下：" + content)])
+            
+            # print(query_list)
+            # query_list = eval(query_list)
+            
+            # for query in query_list:
+            #     strategy = None#get_strategy(query, schema)
+            #     _, _, contexts = get_contexts(query, strategy, top_k=10)            
+            #     knowledge.append(str([item["metadata"] for item in contexts]))
+            with open('test.txt', 'r', encoding='utf-8') as f:
+                knowledge = f.read()
+
+            new_content = gpt4_api(f"你是一位财务分析报告专家，请你根据以下规则、提供的模板与知识库生成相应文段。\n\n规则：1. 使用【表格知识库】与【额外知识库】中的数据填充模板中的xxx字段。\n2. 填充结果是【确定语气】的陈述性语句。如果知识库中不存在符合要求的数据，导致填充内容包含“不确定”的无效信息，你需要在结果中删去这句话。\n3. 你需要根据【实际数据】生成分析性的文段，保证文段语义与实际情况相符。\n4. 你可以根据知识库中【未被使用的数据】生成其他语段，但使用的数据与分析过程必须【符合实际】。\n模板如下：{content}, 额外知识库如下：{knowledge}", [construct_user("\n".join([df.to_markdown() for df in dfs]))], temperature=0.4)
+
+            checked_content = gpt4_api(f"你是一位财务分析报告专家，请你检查生成的文段是否符合如下规则，在必要时修改相关文段。\n\n规则：1. 使用【表格知识库】与【额外知识库】中的数据填充模板中的xxx字段。\n2. 填充结果是【确定语气】的陈述性语句。如果知识库中不存在符合要求的数据，导致填充内容包含“不确定”的无效信息，你需要在结果中删去这句话。\n3. 你需要根据【实际数据】生成分析性的文段，保证文段语义与实际情况相符。\n4. 你可以根据知识库中【未被使用的数据】生成其他语段，但使用的数据与分析过程必须【符合实际】。\n不要删除原有的重要信息，如主营业务等。直接输出修改后的文段结果，不要输出额外过程。",[construct_user(new_content)], temperature=0.4)
+   
+            document_ordered_content[i] = checked_content
 
 
     # =======================================

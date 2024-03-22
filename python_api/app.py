@@ -198,6 +198,21 @@ def process_file(filename, file_path, local_path):
         
         if not os.path.exists(json_path):
             json_content = process_excel(excel_path, local_path)
+            # 将 test.txt 中的内容写入 json 中 para 为 null 的地方
+            # test.txt 是按行的文字格式
+            # with open("test.txt", "r", encoding="utf-8") as f:
+            #     file_content = f.readlines()
+            #     cnt = 0
+            #     for content in json_content:
+            #         if not content["para"] and cnt < len(file_content):
+            #             content["para"] = file_content[cnt]
+            #             cnt += 1
+            #? 将 json 中的 NaN 处理为 null
+            json_str = json.dumps(json_content)
+            while "NaN" in json_str:
+                json_str = json_str.replace("NaN", "null")
+            json_content = json.loads(json_str)
+
             with open(json_path, 'w', encoding='utf-8') as f:
                 json.dump(json_content, f, ensure_ascii=False, indent=4)
         else:

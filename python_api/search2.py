@@ -312,6 +312,8 @@ def get_contexts(query, strategy, filling_table=False, top_k=5):
     try:
         if strategy is not None:
             triples = strategy["triples"]
+        else:
+            triples = []
     except:
         return "", "", []
     
@@ -319,7 +321,7 @@ def get_contexts(query, strategy, filling_table=False, top_k=5):
     context_contents = []
     contexts_with_metadatas = []
     if not filling_table:
-        results = query_pinecone(query, 5)
+        results = query_pinecone(query, top_k)
         # print("[results]: ", results)
         contexts = [str(item.entity.data) for item in results]
         # 只要metadata中的content(data)
