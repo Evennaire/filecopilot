@@ -93,6 +93,9 @@ function App(): JSX.Element {
   const sendMessage = (content, role) => {
     const newMessage = { content, role };
     setMessages([...messages, newMessage]);
+
+    //socket
+    
   };
 
 
