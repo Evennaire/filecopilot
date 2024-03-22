@@ -1,4 +1,3 @@
-node_modules
 .DS_Store
 python_api/__pycache__/*
 python_api/files/*
@@ -9,6 +8,7 @@ python_api/test.py
 python_api/test_*
 python_api/tmp/*
 build/*
-FileCopilot-darwin-x64/*
+**/FileCopilot-darwin-x64/*
 logs/*
 *.pyc
+**/node_modules/*
