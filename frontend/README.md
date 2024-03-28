@@ -5,8 +5,8 @@
 * 进入audit page中,点击列表中的任意一个单元格可以打开source/relations的dropdown.再次点击可以关闭
 * 右边的对话窗口是解析功能,因为没有后端所以只是一个壳子
 * 前端框架使用了 shadcn: https://ui.shadcn.com/
-### 3.27 push
-三个位置需要接口，搜索“缺接口”关键词 可以定位
+### 3.28 push
+5个位置需要接口，搜索“缺接口”关键词 可以定位
 
 ### How to run
 * cd到frontend

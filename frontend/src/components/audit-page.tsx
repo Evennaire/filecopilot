@@ -25,7 +25,11 @@ import {
     TableRow,
   } from "@/components/ui/table"
 import AuditInfo from "@/components/audit-info"
-
+/* 缺接口：【文件复核界面的数据】
+内容有：
+1. datafile:解析过/生成出的文件 
+2. sourcefile:这个文件所对应的来源信息
+目前都是下面这样的json格式 */
   const datafile = {
     "items": [
         {

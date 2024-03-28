@@ -99,7 +99,8 @@ function App(): JSX.Element {
     //socket
   };
 
-
+/* （不重要）缺接口：【已经操作过的文件列表】
+这个列表对应的ui是进入某一特定文件复核界面的入口，因此做demo可能需要把复核demo的文件放在这个列表里面 */
   const invoices = [
     {
       invoice: "Today's accounting report",
