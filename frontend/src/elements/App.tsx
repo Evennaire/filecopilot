@@ -1,5 +1,11 @@
 import * as React from "react"
+import { useState } from "react"
+
+//shadcn组件
 import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
+import { PaperPlaneIcon } from "@radix-ui/react-icons"
+
 import {
   Card,
   CardContent,
@@ -8,16 +14,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { useState } from "react"
+import { ScrollArea } from "@/components/ui/scroll-area"
 
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+import { CaretUpIcon } from "@radix-ui/react-icons"
 
 
 import {
@@ -27,6 +26,7 @@ import {
 } from "@/components/ui/resizable"
 
 import { Input } from "@/components/ui/input"
+
 import {
   Command,
   CommandDialog,
@@ -49,9 +49,12 @@ import {
   TableRow,
 } from "@/components/ui/table"
 
+//自己的组件
+//1.query过程可视化
+import QueryCompleted from "@/components/process-visualization";
+import Query1 from "@/components/process-2";
+import AuditPage from "@/components/audit-page";
 
-
-import { useReactTable } from '@tanstack/react-table'
 import io from 'socket.io-client';
 
 function UserMessage({ message }) {
@@ -93,13 +96,31 @@ function App(): JSX.Element {
   const sendMessage = (content, role) => {
     const newMessage = { content, role };
     setMessages([...messages, newMessage]);
-
     //socket
-    
   };
 
 
   const invoices = [
+    {
+      invoice: "Today's accounting report",
+
+    },
+    {
+      invoice: "Today's accounting report",
+
+    },
+    {
+      invoice: "Today's accounting report",
+
+    },
+    {
+      invoice: "Today's accounting report",
+
+    },
+    {
+      invoice: "Today's accounting report",
+
+    },
     {
       invoice: "Today's accounting report",
 
@@ -142,10 +163,11 @@ function App(): JSX.Element {
   }, [])
 
   return (
-    <main className="px-6 py-2 flex justify-between items-center">
+    <main className="px-6 py-2 flex justify-between items-center" style={{}}>
       <Card style={{ float: 'left', width: '240px', height: '680px' }}>
         <CardHeader>
           <CardTitle>Filemind</CardTitle>
+
         </CardHeader>
 
         <Command>
@@ -166,123 +188,67 @@ function App(): JSX.Element {
 
       {!showReview ? (
 
-        <div className="Dashboard" style={{  }}>
-          <ResizablePanelGroup direction="horizontal" style={{ float: 'left', width: '930px', height: '700px' }}>
+        <div className="Dashboard" style={{ height: '660px' }}>
+          <ResizablePanelGroup direction="horizontal" style={{ float: 'left', width: '930px', height: '660px' }}>
             <ResizablePanel className="py-2" style={{ float: 'left', width: '800px' }}>
               <div className=" items-center justify-center p-6">
-                <Table>
-                  <TableCaption>A list of your tasks</TableCaption>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-[100px]">Name</TableHead>
-                      <TableHead className="w-[100px]">Action</TableHead>
-
-
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {invoices.map((invoice) => (
-                      <TableRow key={invoice.invoice} style={{backgroundColor:'#F1F5F9',borderRadius:'80px'}} >
-                        <TableCell className="font-medium" style={{width:'300px'}}>{invoice.invoice}</TableCell>
-                        <TableCell className="font-medium">
-                        <Button  onClick={() => handleTableCellClick()} style={{height:'20px'}}>audit</Button>
-                        </TableCell>
-                       
-                        {/* <TableCell>{invoice.paymentStatus}</TableCell>
-                    <TableCell>{invoice.paymentMethod}</TableCell>
-                    <TableCell className="text-right">{invoice.totalAmount}</TableCell> */}
-                      </TableRow>
-                    ))}
-                  </TableBody>
-
-                </Table>
+                <div className=" space-y-2">
+                  {invoices.map((invoice) => (
+                    <div className="flex rounded-md border px-4 py-2 text-sm shadow-sm jusify-between" key={invoice.invoice} style={{ backgroundColor: '#F1F5F9', border: '1px solid #666F8D', padding: '10px', paddingRight: '-100px' }} >
+                      <div className="font-medium" style={{ width: '300px' }}>{invoice.invoice}</div>
+                      <div className="font-medium">
+                        <Badge variant="outline" onClick={() => handleTableCellClick()} style={{ cursor: 'pointer', backgroundColor: '#ffffff' }}>audit</Badge>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
 
             </ResizablePanel>
             <ResizableHandle withHandle />
-            <ResizablePanel className="gap-2" defaultSize={35} style={{ padding: '10px' }}>
-              <Card className="flex justify-between items-center" style={{ width: '300px' }}>
-                <CardTitle style={{ margin: '10px', fontSize: '20px' }}>My Copilot</CardTitle>
 
-              </Card>
-
-              <div className='chat-area'>
-                <div>
-                  {messages.map((message, index) => (
-                    <UserMessage key={index} message={message} />
-                  ))}
-                  <button onClick={() => sendMessage('test', 'user')}>发送用户消息</button>
-                </div>
-
-                <Card className='gap-3' style={{ marginTop: '10px', padding: '10px', border: '1px solid #CBD5E1', backgroundColor: '#FFFFFF', boxShadow: '0 0 0 0' }}>
-                  <div className='process-part flex gap-2'>
-
-                    <div style={{ margin: '10px' }}>
-                      <CardTitle style={{ margin: '10px', fontSize: '20px', fontFamily: 'Inter, sans-serif' }}>Graph database query completed.</CardTitle>
-                      <CardDescription>Show More</CardDescription>
-                    </div>
-                  </div>
-                  <div className="gap-10">
-                    <p style={{ margin: '6px' }}>Here is your result.</p>
-                    <Card className="flex justify-between" style={{ margin: '6px', padding: '10px', borderRadius: '6px', backgroundColor: '#F1F5F9', border: '1px solid #CBD5E1' }}>
-                      <CardDescription>Today's report</CardDescription>
-                      <div className='flex gap-1'>
-
-                      </div>
-
-                    </Card>
-                    <p style={{ margin: '6px' }}>Do you want to save it in your task?</p>
-                    <div className="button-container flex gap-2 px-2 py-2" >
-                      <Button style={{ paddingTop: '3px', paddingBottom: '3px', border: '1px solid #E2E8F0', backgroundColor: '#FFFFFF', color: '#0F172A' }}>Cancel</Button>
-                      <Button style={{ paddingTop: '3px', paddingBottom: '3px' }}>Yes</Button>
-                    </div>
-                  </div>
+            <ResizablePanel className="gap-2" defaultSize={52} style={{ padding: '10px' }}>
+              <ScrollArea className="h-[600px] rounded-md border p-4">
+                <Card className="flex justify-between items-center" style={{ width: '100%' }}>
+                  <CardTitle style={{ margin: '10px', fontSize: '20px' }}>My Copilot</CardTitle>
                 </Card>
 
-              </div>
+                <div className='chat-area'>
+                  <div>
+                    {messages.map((message, index) => (
+                      <UserMessage key={index} message={message} />
+                    ))}
+                    {/* 缺接口：【过程可视化和展示部分1/2】
+                    过程可视化查询/解析的不同阶段->可以显示不同的组件，
+                    （下面的QueryCompleted是全部四个查询进程结束后的组件，
+                    被注释掉的Query1是进程4进行中的组件（这个组件后面应该也会扩充到3个variant：前三个进程进行中的场景）
+                    每个组件中的内容：
+                    1.CardTitle中的文字指示当前进程
+                    2.点最上面的小箭头可以看前面的进程
+                    3.点每个可见进程下的show more可以查看 具体的查询/解析过程的内容（也需要接口，在component/process-title那个文件里）
+                    目前的组件文案是数据查询的文案，不是表格解析/生成表格的文案，这个需要多写几个组件的variant去改，不过不确定不同场景的文案可不可以一并定义？
+                     */}
+                    <QueryCompleted></QueryCompleted>
+                    {/* <Query1></Query1> */}
+                  </div>
+                </div>
+              </ScrollArea>
 
+              <div className="send-area flex gap-2 py-2">
+                    <Input style={{ width: "80%", marginLeft: '10px' }}></Input>
+                    <Button variant="secondary" size="icon" onClick={() => sendMessage('test', 'user')}>
+                      <PaperPlaneIcon className="h-4 w-4" />
+                    </Button>
+              </div>
 
             </ResizablePanel>
           </ResizablePanelGroup>
 
         </div>) : (
-        <div className="audit-page justify-between items-center" style={{ float: 'left', width: '900px', height: '700px' }}>
-          <Button onClick={() => handleTableCellClick()}>back to main page</Button>
-          <Table>
-          <TableCaption>这是一个例子列表,只有一行</TableCaption>
-            
-            <TableBody>
-              <TableRow>
-                <TableCell className="font-medium"><DropdownMenu>
-                <DropdownMenuTrigger>Name</DropdownMenuTrigger>
-                <DropdownMenuContent><DropdownMenuLabel>Source</DropdownMenuLabel></DropdownMenuContent>
-                  </DropdownMenu></TableCell>
-                <TableCell><DropdownMenu>
-                <DropdownMenuTrigger>Paid</DropdownMenuTrigger>
-                <DropdownMenuContent><DropdownMenuLabel>Source</DropdownMenuLabel></DropdownMenuContent>
-                  </DropdownMenu></TableCell>
-                <TableCell>
-                <DropdownMenu>
-                <DropdownMenuTrigger>Credit Card</DropdownMenuTrigger>
-                <DropdownMenuContent><DropdownMenuLabel>Source</DropdownMenuLabel></DropdownMenuContent>
-                  </DropdownMenu>
-                  </TableCell>
-                <TableCell className="text-right">
-                <DropdownMenu>
-  <DropdownMenuTrigger>$250.00</DropdownMenuTrigger>
-  <DropdownMenuContent>
-    <DropdownMenuLabel>Source</DropdownMenuLabel>
-    <DropdownMenuSeparator />
-    <DropdownMenuItem>source pic</DropdownMenuItem>
-  </DropdownMenuContent>
-</DropdownMenu>
-
-                 </TableCell>
-              </TableRow>
-            </TableBody>
-          </Table>
+        <div style={{ float: 'left', width: '900px', height: '660px' }}>
+          <AuditPage />
+          <Button variant="outline" onClick={() => handleTableCellClick()}>back to main page</Button>
         </div>
-
       )}
     </main>
   )

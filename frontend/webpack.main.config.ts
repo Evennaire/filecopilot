@@ -1,4 +1,5 @@
 import type { Configuration } from 'webpack';
+import * as path from 'path'; // 引入 path 模块
 
 import { rules } from './webpack.rules';
 
@@ -13,6 +14,9 @@ export const mainConfig: Configuration = {
     rules,
   },
   resolve: {
+    alias:{
+      '@': path.resolve('./src')
+    },
     extensions: ['.js', '.ts', '.jsx', '.tsx', '.css', '.json'],
   },
 };
