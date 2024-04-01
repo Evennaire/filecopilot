@@ -54,10 +54,17 @@ import {
 import QueryCompleted from "@/components/process-visualization";
 import Query1 from "@/components/process-2";
 import AuditPage from "@/components/audit-page";
+  
+// import io from 'socket.io-client';
+import axios from "axios"
 
-import io from 'socket.io-client';
+interface Message {
+  content: string;
+  role: string;
+}
 
-function UserMessage({ message }) {
+
+function UserMessage({ message }: { message: Message }) {
   const cardStyle = {
     marginTop: '10px',
     border: '1px solid #CBD5E1',
@@ -76,6 +83,12 @@ function UserMessage({ message }) {
 
 
 function App(): JSX.Element {
+  const baseURL = 'http://127.0.0.1:5000';    
+  const [userInput, setUserInput] = useState("");
+
+  const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setUserInput(event.target.value); // 更新状态中的值
+  };
 
   const [showReview, setShowReview] = React.useState(false);
 
@@ -92,11 +105,33 @@ function App(): JSX.Element {
     { content: 'Could you tell me what’s today’s accounting report talking about?', role: 'user' },
   ]);
 
+  const [sendingMessage, setSendingMessage] = useState(false);
+
   // 处理用户发送消息的函数
-  const sendMessage = (content, role) => {
-    const newMessage = { content, role };
-    setMessages([...messages, newMessage]);
-    //socket
+  const sendMessage = () => {
+    if (userInput.trim() !== "") {
+      const newQuery = { content: userInput, role: 'user' };
+      setUserInput("");
+      setSendingMessage(true); // 发送消息时禁用发送按钮
+      setMessages(messages => [...messages, newQuery]);
+
+      axios.postForm(baseURL + '/queryAgent', {
+        string: userInput.trim()
+      })
+      .then((response) => {
+        const newResponse = { content: response.data['payload']['message'], role: 'assistant' };
+        setMessages(messages => [...messages, newResponse]);
+      })
+      .finally(() => {
+        setSendingMessage(false); // 发送完成后恢复发送按钮
+      });
+    }
+  };
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter") {
+      sendMessage(); // 按下回车，发送消息函数
+    }
   };
 
 /* （不重要）缺接口：【已经操作过的文件列表】
@@ -236,8 +271,8 @@ function App(): JSX.Element {
               </ScrollArea>
 
               <div className="send-area flex gap-2 py-2">
-                    <Input style={{ width: "80%", marginLeft: '10px' }}></Input>
-                    <Button variant="secondary" size="icon" onClick={() => sendMessage('test', 'user')}>
+                    <Input style={{ width: "80%", marginLeft: '10px' }} value={userInput} disabled={sendingMessage} onChange={handleInputChange} onKeyDown={handleKeyDown} placeholder="在此输入消息"></Input>
+                    <Button variant="secondary" size="icon" disabled={sendingMessage} onClick={() => sendMessage()}>
                       <PaperPlaneIcon className="h-4 w-4" />
                     </Button>
               </div>

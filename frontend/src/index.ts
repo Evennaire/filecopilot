@@ -16,6 +16,7 @@ const createWindow = (): void => {
     height: 700,
     width: 1225,
     webPreferences: {
+      webSecurity: false,
       preload: MAIN_WINDOW_PRELOAD_WEBPACK_ENTRY,
     },
   });

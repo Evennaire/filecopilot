@@ -438,10 +438,9 @@ def query_agent():
     answer = get_answer2(content)
     print(f"Query time: {time.time() - start_time} s")
 
+    for progress in answer:
+        response['payload'] = progress
 
-    response['payload'] = {
-        "answer": answer
-    }
     print(response)
     return response
 
