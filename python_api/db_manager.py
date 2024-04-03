@@ -1,0 +1,112 @@
+# -*- coding: utf-8 -*-
+import json
+
+# 用文件模拟数据库
+class DBManager:
+    file_path = "db.json"
+    _data = []
+    
+    # @staticmethod
+    def load():
+        try:
+            with open(DBManager.file_path, 'r', encoding='utf-8') as file:
+                DBManager._data = json.load(file)
+        except FileNotFoundError:
+            # DBManager._data = []
+            DBManager.save()
+
+    @staticmethod
+    def save():
+        with open(DBManager.file_path, 'w', encoding='utf-8') as file:
+            json.dump(DBManager._data, file, ensure_ascii=False, indent=4)
+
+    @staticmethod
+    def get_data():
+        return DBManager._data
+    
+    @staticmethod
+    def get_unique_str(item):
+        if "src" in item:
+            return "_".join([str(i) for i in item["src"].values()])
+        elif "para" in item:
+            return "_".join([str(i) for i in item["para"]])
+        return ""
+
+    @staticmethod
+    def update(res: list):
+        # 重复的不要创建新id
+        cur_id = len(DBManager._data)
+        data_dict = {DBManager.get_unique_str(item["content"]): item for item in DBManager._data}
+
+        for item in res:
+            unique_str = DBManager.get_unique_str(item)
+            if unique_str not in data_dict:
+                data_dict[unique_str] = ({'id': cur_id, 'content': item})
+                cur_id += 1
+                # data_dict[unique_str] = item
+            else:
+                # 更新
+                data_dict[unique_str]["content"] = item
+
+        DBManager._data = list(data_dict.values())
+        # db.extend([{'id': db_index_base + i, 'content': item} for i, item in enumerate(res)])
+        DBManager.save()
+
+    @staticmethod
+    def get_data_by_filename(file_name):
+        if len(file_name.split(".")) == 1: # 如果没有后缀
+            file_name += ".xlsx" # 默认后缀为xlsx
+
+        res = {}
+        for data in DBManager._data:
+            if data["content"]["src"]["src_file_name"] == file_name:
+                res.setdefault(data["content"]["subtable_title"], []).append(data)
+        # res = [data for data in DBManager._data if data["content"]["src"]["src_file_name"] == file_name]
+        res = [{"subtable_title": key, "data": value} for key, value in res.items()]
+        return res
+    
+    def get_table_data_by_filename(file_name):
+        all_data = DBManager.get_data_by_filename(file_name)
+        # 按照src_row和src_col排序
+        res = []
+        for subtable in all_data:
+            rows = {}
+            for item in subtable["data"]:
+                rows.setdefault(item["content"]["src"]["src_row"], []).append(item)
+            rows = sorted(rows.items(), key=lambda x: x[0])
+            rows = [x[1] for x in rows]
+            simplified_rows = {}
+            ids = {}
+
+            # ["para"][1] 是 entity，["para"][2] 是 header
+            for row in rows:
+                row.sort(key=lambda x: x["content"]["src"]["src_col"])
+                # 格式： {"entity": {"header1": value1, "header2": value2}}
+                entity_name = row[0]["content"]["para"][1]
+                simplified_rows[entity_name] = {item["content"]["para"][2]: item["content"]["para"][-1] for item in row}
+                ids[entity_name] = [item["id"] for item in row]
+            
+            res.append({"subtable_title": subtable["subtable_title"], "data": simplified_rows, "ids": ids})
+        return res
+    
+    @staticmethod
+    def get_data_by_id(id):
+        for data in DBManager._data:
+            if data["id"] == id:
+                return data
+        return None
+
+DBManager.load() # 不要忘记加载数据
+
+
+if __name__ == "__main__":
+    import json
+    from utils import *
+    # print(DBManager.get_data())
+    data_str = json.dumps(DBManager.get_data_by_filename("LS"), ensure_ascii=False, indent=4)
+    to_log_file("db_test", "LS data\n" + data_str)
+    to_log_file("db_test", "\n\nid 100 data\n" + json.dumps(DBManager.get_data_by_id(100), ensure_ascii=False, indent=4))
+    data_str = json.dumps(DBManager.get_table_data_by_filename("LS"), ensure_ascii=False, indent=4)
+    to_log_file("db_test", "\n\nLS table\n" + data_str)
+
+    

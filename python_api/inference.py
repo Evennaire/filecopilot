@@ -976,4 +976,4 @@ def table_inference(rootDir, img_paths, tokens):
     return reses
 
 if __name__ == "__main__":
-    table_inference("", "./tmp/0.png", [])
+    table_inference("", ["./tmp/0.png"], [])

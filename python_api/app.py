@@ -438,9 +438,10 @@ def query_agent():
     answer = get_answer2(content)
     print(f"Query time: {time.time() - start_time} s")
 
-    for progress in answer:
-        response['payload'] = progress
 
+    response['payload'] = {
+        "answer": answer
+    }
     print(response)
     return response
 
@@ -576,6 +577,83 @@ def download_file():
         return response
 
     return send_file(file_path, as_attachment=True, mimetype='application/octet-stream')
+
+# 若不带后缀，默认后缀为xlsx
+from db_manager import DBManager
+@app.route("/getAllDataByFilename", methods=['GET'])
+def get_all_data_by_filename():
+    # 从请求中获取文件名
+    filename = request.args.get('filename') 
+    # 检查文件名是否提供
+    if not filename:
+        return {
+            'status': 400,
+            'message': 'Bad request: File name is required.',
+            'payload': {}
+        }, 400
+    res = DBManager.get_all_data_by_filename(filename)
+    if not res:
+        return {
+            'status': 404,
+            'message': 'Not found: File not found.',
+            'payload': {}
+        }, 404
+    response = {
+        'status': 200,
+        'message': "success",
+        'payload': res
+    }
+    return response
+
+@app.route("/getTableDataByFilename", methods=['GET'])
+def get_table_data_by_filename():
+    # 从请求中获取文件名
+    filename = request.args.get('filename') 
+    # 检查文件名是否提供
+    if not filename:
+        return {
+            'status': 400,
+            'message': 'Bad request: File name is required.',
+            'payload': {}
+        }, 400
+    res = DBManager.get_table_data_by_filename(filename)
+    if not res:
+        return {
+            'status': 404,
+            'message': 'Not found: File not found.',
+            'payload': {}
+        }, 404
+    response = {
+        'status': 200,
+        'message': "success",
+        'payload': res
+    }
+    return response
+
+@app.route("/getDataById", methods=['GET'])
+def get_data_by_id():
+    id = request.args.get('id') 
+    if not id:
+        return {
+            'status': 400,
+            'message': 'Bad request: ID is required.',
+            'payload': {}
+        }, 400
+    res = DBManager.get_data_by_id(id)
+    if not res:
+        return {
+            'status': 404,
+            'message': 'Not found: Invalid ID.',
+            'payload': {}
+        }, 404
+    response = {
+        'status': 200,
+        'message': "success",
+        'payload': res
+    }
+    return response
+
+# 若要以其他方式获取数据，可以参考上方，调用DBManager的函数
 
 
 if __name__ == "__main__":

@@ -2,6 +2,8 @@
 from readExcel import *
 from graph_database import *
 from grounding import *
+from get_relation import *
+from db_manager import *
 import time
 
 # input: file path
@@ -83,7 +85,7 @@ def process_excel(input_path, local_path):
         table_json_all = get_table_from_quick(input_path, sheet_name, df, table_json_quick, table_entity, table_entity_label, local_path, all_nodes_data)
 
         # 4. 得到实体间关系
-        # res = get_relation(input_path, sheet_name, df_origin, table_json_quick, table_entity, table_entity_label, local_path)
+        # res = get_relation(input_path, sheet_name, df, table_json_quick, table_entity, table_entity_label, local_path)
         # print(res)
 
         all_sheets_data += table_json_all
@@ -673,6 +675,10 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
             # }
             # # print(json.dumps(result, indent=4, ensure_ascii=False))
             # results.append(result)
+                
+            # TODO 暂时写死一些Formula
+            formula_strings = ["资产总计 =非流动资产合计+流动资产合计"]
+            all_formulas = [Formula(formula_string) for formula_string in formula_strings]
 
             # 构建kv tree
             # 所有v
@@ -690,7 +696,7 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
                 for prop in subtable_extra_info + table_extra_info:
                     prop_k = prop[0]
                     prop_v = prop[1]
-                    if prop_v != None:
+                    if prop_v != None and prop_v != "" and prop_v != "null": # 有值的属性才加入
                         print(prop_k, prop_v)
                         ks.append(prop_v)
                 print(ks, v)
@@ -698,13 +704,20 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
                 all_keys.extend(ks)
             
                 ks.append(v)
+                # TODO 添加关系信息
+
+
+
                 # 构建结果字典
                 result = {
                     "src": {"src_file_name": main_table_title, "src_file_path": local_path, "src_page": sheet_name, "src_row": row, "src_col": col_origin_index},
+                    "subtable_title": subtable_title, # 用于标记分表，但不是ground truth
                     "para": ks,
-                    "nodes": [],
-                    "properties": [],
-                    "relations": []
+                    # "nodes": [],
+                    # "properties": [],
+                    # "formulas": [],
+                    # "relations": [],
+                    # "trends": [],
                 }
                 # print(json.dumps(result, indent=4, ensure_ascii=False))
                 results.append(result)
@@ -715,23 +728,23 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
     
 
 
-    # 表格属性
-    # todo: 注意这里加了sheet_num次表格的实体，都是一样的，之后可能会改
-    if table_entity != None:
-        nodes = [[table_entity, "rdf:type", table_entity_label]]
-        properties = []
-        relations = []
+    # # 表格属性
+    # # todo: 注意这里加了sheet_num次表格的实体，都是一样的，之后可能会改
+    # if table_entity != None:
+    #     nodes = [[table_entity, "rdf:type", table_entity_label]]
+    #     properties = []
+    #     relations = []
 
-        for item in table_extra_info_all:
-            if len(item) == 6:
-                key, value, key_row, key_col, value_row, value_col = item
-                properties.append([table_entity, key, value])
+    #     for item in table_extra_info_all:
+    #         if len(item) == 6:
+    #             key, value, key_row, key_col, value_row, value_col = item
+    #             properties.append([table_entity, key, value])
         
-        properties.append([table_entity, "name", table_origin_name])
+    #     properties.append([table_entity, "name", table_origin_name])
 
-        for entity in all_entity:
-            entity_name, rdf_type, type = entity
-            relations.append([table_entity, type, entity_name])
+    #     for entity in all_entity:
+    #         entity_name, rdf_type, type = entity
+    #         relations.append([table_entity, type, entity_name])
     
 
         # results.append({
@@ -741,62 +754,116 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
         #     "properties": properties,
         #     "relations": relations
         # })
-    print(list(set(all_keys)))
+            
+    all_keys = list(set(all_keys))
+    print(all_keys)
+    groundings = grounding(all_keys)
+    for item in results:
+        for i in range(len(item["para"])-1):
+            item["para"][i] = groundings[item["para"][i]]
+
+    # 再次遍历 results，添加关系
+    formula_strings = ["资产总计 =非流动资产合计+流动资产合计"]
+    all_formulas = [Formula(formula_string) for formula_string in formula_strings]
+    for item in results:
+        value_tuple = item["para"]
+        formulas, trends = get_relations(value_tuple, all_formulas)
+        item["formulas"] = formulas
+        # item["dependencies"] = dependencies
+        item["trends"] = trends
+
     return results
 
+# # 获取subtable的其他实体
+# def get_relation(file_path, sheet_name, df_origin, table_json_quick, table_entity, table_entity_label, local_path):
+#     subtables = table_json_quick["subtables"]
 
-def get_relation(file_path, sheet_name, df_origin, table_json_quick, table_entity, table_entity_label, local_path):
-    subtables = table_json_quick["subtables"]
-    for subtable in subtables:
-        subtable_title = subtable["table_title"]
-        subtable_extra_info = subtable["table_extra_info"]
+#     all_entities = []
+#     for subtable in subtables:
+#         subtable_title = subtable["table_title"]
+#         subtable_extra_info = subtable["table_extra_info"]
 
-        if "table_content" not in subtable:
-            print("未找到table_content")
-            continue
+#         if "table_content" not in subtable:
+#             print("未找到table_content")
+#             continue
 
-        if subtable["table_content"] == None:
-            print("table_content is None")
-            continue
+#         if subtable["table_content"] == None:
+#             print("table_content is None")
+#             continue
 
-        start_row, end_row, start_col, end_col = subtable["table_content"]
-        header_rows = subtable["header_row"]
+#         start_row, end_row, start_col, end_col = subtable["table_content"]
+#         header_rows = subtable["header_row"]
         
-        # 检查分表是否正确:如果只有一行或一列则不算表格
-        if start_row == end_row or start_col == end_col:
-            continue
+#         # 检查分表是否正确:如果只有一行或一列则不算表格
+#         if start_row == end_row or start_col == end_col:
+#             continue
 
-        headers = [df_origin.iloc[header_row-1, start_col-1:end_col].tolist() for header_row in header_rows]
-        header = [" ".join([str(header[i]) for header in headers]) for i in range(len(headers[0]))]
-        print(header)
-        # todo: 如果header是数字则出错了
-        header = [str(i) for i in header]
-        # print(header)
-        # print()
+#         headers = [df_origin.iloc[header_row-1, start_col-1:end_col].tolist() for header_row in header_rows]
+#         header = [" ".join([str(header[i]) for header in headers]) for i in range(len(headers[0]))]
+#         print(header)
+#         # todo: 如果header是数字则出错了
+#         header = [str(i) for i in header]
+#         # print(header)
+#         # print()
 
-        # 用gpt重新判断实体在哪一列
-        data_cols = []
-        for col in range(start_col-1, end_col):
-            col_data = df_origin.iloc[start_row-1:end_row, col].tolist()
-            data_cols.append(col_data)
-        gpt_row_entity_col = get_entity_pos_algo(header, data_cols)
-        if gpt_row_entity_col != None:
-            row_entity_col = gpt_row_entity_col
-        else:
-            row_entity_col = 0
+#         # 用gpt重新判断实体在哪一列
+#         data_cols = []
+#         for col in range(start_col-1, end_col):
+#             col_data = df_origin.iloc[start_row-1:end_row, col].tolist()
+#             data_cols.append(col_data)
+#         gpt_row_entity_col = get_entity_pos_algo(header, data_cols)
+#         if gpt_row_entity_col != None:
+#             row_entity_col = gpt_row_entity_col
+#         else:
+#             row_entity_col = 0
 
-        entities = []
-        for row in range(start_row, end_row+1):
-            if row in header_rows:
-                continue
-            row_data = df_origin.iloc[row-1, start_col-1:end_col].tolist()
-            entity = str(row_data[row_entity_col])
-            entities.append(entity)
-        print("entities:")
-        print(entities)
-        return entities
+#         entities = []
+#         for row in range(start_row, end_row+1):
+#             if row in header_rows:
+#                 continue
+#             row_data = df_origin.iloc[row-1, start_col-1:end_col].tolist()
+#             entity = str(row_data[row_entity_col])
+#             entities.append(entity)
+#         print("entities:")
+#         print(entities)
+#         all_entities.append(entities)
+#     return all_entities
 
+# 见 db_manager.py
+# def get_unique_str(item):
+#     if "src" in item:
+#         return "_".join([str(i) for i in item["src"].values()])
+#     elif "para" in item:
+#         return "_".join([str(i) for i in item["para"]])
+#     return ""
 
+# 见 db_manager.py
+# # 用文件模拟数据库
+# def update_db(res: list):
+#     db_path = "db.json"
+#     db = []
+#     if os.path.exists(db_path):
+#         with open(db_path, 'r', encoding='utf-8') as f:
+#             db = json.load(f)
+
+#     # 重复的不要创建新id
+#     cur_id = len(db)
+#     data_dict = {get_unique_str(item["content"]): item for item in db}
+
+#     for item in res:
+#         unique_str = get_unique_str(item)
+#         if unique_str not in data_dict:
+#             data_dict[unique_str] = ({'id': cur_id, 'content': item})
+#             cur_id += 1
+#             # data_dict[unique_str] = item
+#         else:
+#             # 更新
+#             data_dict[unique_str]["content"] = item
+
+#     db = list(data_dict.values())
+#     # db.extend([{'id': db_index_base + i, 'content': item} for i, item in enumerate(res)])
+#     with open(db_path, 'w', encoding='utf-8') as f:
+#         json.dump(db, f, ensure_ascii=False, indent=4)
 
 
 if __name__ == "__main__":
@@ -822,20 +889,13 @@ if __name__ == "__main__":
 #     with open(json_path, 'w', encoding='utf-8') as f:
 #         json.dump(res, f, ensure_ascii=False, indent=4)
     
-#     # 用文件模拟数据库
-#     db_path = "db.json"
-#     db = []
-#     if os.path.exists(db_path):
-#         with open(db_path, 'r', encoding='utf-8') as f:
-#             db = json.load(f)
-
-#     db_index_base = len(db)
-#     db.extend([{'id': db_index_base + i, 'content': item} for i, item in enumerate(res)])
-#     with open(db_path, 'w', encoding='utf-8') as f:
-#         json.dump(db, f, ensure_ascii=False, indent=4)
+    
+    # file_list = ["./files/LS.xlsx", "./files/YKY.xlsx"]
+    file_list = ["./files/LS-06.xlsx", "./files/YKY五月报表.xlsx"]  
+    # file_list = ["./files/LS.xlsx"]
 
 
-    for file_path in ["./files/LS.xlsx", "./files/YKY.xlsx"]:
+    for file_path in file_list:
 
         if(os.path.splitext(file_path)[1] == '.xls'):
             convert_xls_to_xlsx(file_path)
@@ -852,18 +912,22 @@ if __name__ == "__main__":
         # with open(json_path.replace(".json", "_paras.json"), 'w', encoding='utf-8') as f:
         #     json.dump(paras, f, ensure_ascii=False, indent=None, separators=(', ', ': \n'))
 
-        keys = set()
-        for item in res:
-            keys.update(item["para"][:-1])
-        keys = list(keys)
-        print(keys)
-        to_log_file("fill", keys)
+        # === grounding === 为了得到正确的relation，把grounding提前到 process_excel 内
+        # keys = set()
+        # for item in res:
+        #     keys.update(item["para"][:-1])
+        # keys = list(keys)
+        # print(keys)
+        # to_log_file("fill", keys)
 
-        groundings = grounding(keys)
-        # 使用grounding结果，替换res中的key
-        for item in res:
-            for i in range(len(item["para"])-1):
-                item["para"][i] = groundings[item["para"][i]]
+        # groundings = grounding(keys)
+        # # 使用grounding结果，替换res中的key
+        # for item in res:
+        #     for i in range(len(item["para"])-1):
+        #         item["para"][i] = groundings[item["para"][i]]
+        # === grounding ends ===
 
         with open(json_path, 'w', encoding='utf-8') as f:
             json.dump(res, f, ensure_ascii=False, indent=4)
+
+        DBManager.update(res)
