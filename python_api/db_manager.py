@@ -53,7 +53,7 @@ class DBManager:
         DBManager.save()
 
     @staticmethod
-    def get_data_by_filename(file_name):
+    def get_all_data_by_filename(file_name):
         if len(file_name.split(".")) == 1: # 如果没有后缀
             file_name += ".xlsx" # 默认后缀为xlsx
 
@@ -66,7 +66,7 @@ class DBManager:
         return res
     
     def get_table_data_by_filename(file_name):
-        all_data = DBManager.get_data_by_filename(file_name)
+        all_data = DBManager.get_all_data_by_filename(file_name)
         # 按照src_row和src_col排序
         res = []
         for subtable in all_data:
@@ -103,7 +103,7 @@ if __name__ == "__main__":
     import json
     from utils import *
     # print(DBManager.get_data())
-    data_str = json.dumps(DBManager.get_data_by_filename("LS"), ensure_ascii=False, indent=4)
+    data_str = json.dumps(DBManager.get_all_data_by_filename("LS"), ensure_ascii=False, indent=4)
     to_log_file("db_test", "LS data\n" + data_str)
     to_log_file("db_test", "\n\nid 100 data\n" + json.dumps(DBManager.get_data_by_id(100), ensure_ascii=False, indent=4))
     data_str = json.dumps(DBManager.get_table_data_by_filename("LS"), ensure_ascii=False, indent=4)
