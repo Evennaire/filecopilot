@@ -75,18 +75,35 @@ class DBManager:
                 rows.setdefault(item["content"]["src"]["src_row"], []).append(item)
             rows = sorted(rows.items(), key=lambda x: x[0])
             rows = [x[1] for x in rows]
-            simplified_rows = {}
-            ids = {}
+            # simplified_rows = {}
+            # ids = {}
 
+            # # ["para"][1] 是 entity，["para"][2] 是 header
+            # for row in rows:
+            #     row.sort(key=lambda x: x["content"]["src"]["src_col"])
+            #     # 格式： {"entity": {"header1": value1, "header2": value2}}
+            #     entity_name = row[0]["content"]["para"][1]
+            #     simplified_rows[entity_name] = {item["content"]["para"][2]: item["content"]["para"][-1] for item in row}
+            #     ids[entity_name] = [item["id"] for item in row]
+            
+            # res.append({"subtable_title": subtable["subtable_title"], "data": simplified_rows, "ids": ids})
+
+            simplified_rows = []
+            headers = [item["content"]["para"][2] for item in rows[0]]
+            
             # ["para"][1] 是 entity，["para"][2] 是 header
             for row in rows:
                 row.sort(key=lambda x: x["content"]["src"]["src_col"])
                 # 格式： {"entity": {"header1": value1, "header2": value2}}
                 entity_name = row[0]["content"]["para"][1]
-                simplified_rows[entity_name] = {item["content"]["para"][2]: item["content"]["para"][-1] for item in row}
-                ids[entity_name] = [item["id"] for item in row]
+                simplified_row = {
+                    "row_label": entity_name,
+                    "row_data": [item["content"]["para"][-1] for item in row],
+                    "row_ids": [item["id"] for item in row]
+                }
+                simplified_rows.append(simplified_row)
             
-            res.append({"subtable_title": subtable["subtable_title"], "data": simplified_rows, "ids": ids})
+            res.append({"subtable_title": subtable["subtable_title"], "headers": headers, "data": simplified_rows})
         return res
     
     @staticmethod

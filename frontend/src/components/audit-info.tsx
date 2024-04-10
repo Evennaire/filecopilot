@@ -83,10 +83,10 @@ function AuditInfo({id}: {id: number}) {
                         <CommandList>
                             <CommandGroup heading="Formula">
                                 <CommandItem>
-                                
 
-                                    <Input placeholder={cellInfo.content.formulas[0].formula}></Input>
-
+                                    {/* 如果 cellInfo.content.formulas 为空数组，则显示空白输入框 */}
+                                    {/* <Input placeholder={cellInfo.content.formulas[0].formula}></Input> */}
+                                    <Input placeholder={cellInfo.content.formulas.length === 0 ? "" : cellInfo.content.formulas[0].formula}></Input>
                                 
                                 </CommandItem>
                             </CommandGroup>
