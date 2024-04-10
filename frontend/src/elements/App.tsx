@@ -57,6 +57,7 @@ import AuditPage from "@/components/audit-page";
   
 // import io from 'socket.io-client';
 import axios from "axios"
+import { set } from "date-fns"
 
 interface Message {
   content: string;
@@ -91,9 +92,25 @@ function App(): JSX.Element {
   };
 
   const [showReview, setShowReview] = React.useState(false);
+  const [filename, setFilename] = React.useState(""); // 用于存储点击的文件名
 
   // 点击表格中的 "accounting" 单元格时，显示新的界面
-  const handleTableCellClick = () => {
+  const handleTableCellClick = (invoice: any) => {
+    // // 例子：获取表格核心数据
+    // axios.get(baseURL + '/getTableDataByFilename', {
+    //   params: {
+    //     filename: "LS"
+    //   },
+    // })
+    // .then((response) => {
+    //   const res = response.data['payload'];
+    //   console.log(res);
+    // })
+    // .finally(() => {
+    //   // setSendingMessage(false); // 发送完成后恢复发送按钮
+    // });
+    setFilename(invoice.invoice);
+
     setShowReview(prevState => !prevState); // 切换状态的值
   };
 
@@ -138,11 +155,11 @@ function App(): JSX.Element {
 这个列表对应的ui是进入某一特定文件复核界面的入口，因此做demo可能需要把复核demo的文件放在这个列表里面 */
   const invoices = [
     {
-      invoice: "Today's accounting report",
+      invoice: "LS",
 
     },
     {
-      invoice: "Today's accounting report",
+      invoice: "YKY",
 
     },
     {
@@ -233,7 +250,7 @@ function App(): JSX.Element {
                     <div className="flex rounded-md border px-4 py-2 text-sm shadow-sm jusify-between" key={invoice.invoice} style={{ backgroundColor: '#F1F5F9', border: '1px solid #666F8D', padding: '10px', paddingRight: '-100px' }} >
                       <div className="font-medium" style={{ width: '300px' }}>{invoice.invoice}</div>
                       <div className="font-medium">
-                        <Badge variant="outline" onClick={() => handleTableCellClick()} style={{ cursor: 'pointer', backgroundColor: '#ffffff' }}>audit</Badge>
+                        <Badge variant="outline" onClick={() => handleTableCellClick(invoice)} style={{ cursor: 'pointer', backgroundColor: '#ffffff' }}>audit</Badge> {/* 将文件名作为参数传入 */}
                       </div>
                     </div>
                   ))}
@@ -282,8 +299,8 @@ function App(): JSX.Element {
 
         </div>) : (
         <div style={{ float: 'left', width: '900px', height: '660px' }}>
-          <AuditPage />
-          <Button variant="outline" onClick={() => handleTableCellClick()}>back to main page</Button>
+          <AuditPage filename={filename} />
+          <Button variant="outline" onClick={() => handleTableCellClick(filename)}>back to main page</Button>
         </div>
       )}
     </main>

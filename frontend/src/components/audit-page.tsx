@@ -2,6 +2,7 @@
 import * as React from "react";
 import { useState, useEffect } from "react";
 //import datafile from "@/api/data.json";
+import axios from "axios"
 
 import {
     DropdownMenu,
@@ -11,9 +12,16 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
   } from "@/components/ui/dropdown-menu"
-  import { Toaster } from "@/components/ui/toaster"
+import { Toaster } from "@/components/ui/toaster"
   
-
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
 
 import {
     Table,
@@ -25,70 +33,71 @@ import {
     TableRow,
   } from "@/components/ui/table"
 import AuditInfo from "@/components/audit-info"
+import { set } from "date-fns";
 /* 缺接口：【文件复核界面的数据】
 内容有：
 1. datafile:解析过/生成出的文件 
 2. sourcefile:这个文件所对应的来源信息
 目前都是下面这样的json格式 */
-  const datafile = {
-    "items": [
-        {
-            "name": "Item 1",
-            "paid": "Paid 1",
-            "method": "Method 1",
-            "amount": "$100.00"
-        },
-        {
-            "name": "Item 2",
-            "paid": "Paid 2",
-            "method": "Method 2",
-            "amount": "$200.00"
-        },
-        {
-          "name": "Item 2",
-          "paid": "Paid 2",
-          "method": "Method 2",
-          "amount": "$200.00"
-      },
-      {
-        "name": "Item 2",
-        "paid": "Paid 2",
-        "method": "Method 2",
-        "amount": "$200.00"
-    },
-    {
-      "name": "Item 2",
-      "paid": "Paid 2",
-      "method": "Method 2",
-      "amount": "$200.00"
-  },
-  {
-    "name": "Item 2",
-    "paid": "Paid 2",
-    "method": "Method 2",
-    "amount": "$200.00"
-},
-{
-  "name": "Item 2",
-  "paid": "Paid 2",
-  "method": "Method 2",
-  "amount": "$200.00"
-},
-{
-  "name": "Item 2",
-  "paid": "Paid 2",
-  "method": "Method 2",
-  "amount": "$200.00"
-},
-{
-  "name": "Item 2",
-  "paid": "Paid 2",
-  "method": "Method 2",
-  "amount": "$200.00"
-},
+//   const datafile = {
+//     "items": [
+//         {
+//             "name": "Item 1",
+//             "paid": "Paid 1",
+//             "method": "Method 1",
+//             "amount": "$100.00"
+//         },
+//         {
+//             "name": "Item 2",
+//             "paid": "Paid 2",
+//             "method": "Method 2",
+//             "amount": "$200.00"
+//         },
+//         {
+//           "name": "Item 2",
+//           "paid": "Paid 2",
+//           "method": "Method 2",
+//           "amount": "$200.00"
+//       },
+//       {
+//         "name": "Item 2",
+//         "paid": "Paid 2",
+//         "method": "Method 2",
+//         "amount": "$200.00"
+//     },
+//     {
+//       "name": "Item 2",
+//       "paid": "Paid 2",
+//       "method": "Method 2",
+//       "amount": "$200.00"
+//   },
+//   {
+//     "name": "Item 2",
+//     "paid": "Paid 2",
+//     "method": "Method 2",
+//     "amount": "$200.00"
+// },
+// {
+//   "name": "Item 2",
+//   "paid": "Paid 2",
+//   "method": "Method 2",
+//   "amount": "$200.00"
+// },
+// {
+//   "name": "Item 2",
+//   "paid": "Paid 2",
+//   "method": "Method 2",
+//   "amount": "$200.00"
+// },
+// {
+//   "name": "Item 2",
+//   "paid": "Paid 2",
+//   "method": "Method 2",
+//   "amount": "$200.00"
+// },
         
-    ]
-};
+//     ]
+// };
 const sourcefile = {
   "items": [
       {
@@ -104,65 +113,138 @@ const sourcefile = {
 };
 
 
+
+
+import { Space } from "lucide-react";
   
-function AuditPage() {
+function AuditPage({filename}: {filename: string}) {
+  const baseURL = 'http://127.0.0.1:5000'; 
 
   const [tableData, setTableData] = useState([]);
 
     useEffect(() => {
         // Load data from datafile
-        if (datafile && datafile.items) {
-            setTableData(datafile.items);
+        // if (datafile && datafile.items) {
+        //     setTableData(datafile.items);
+        // }
+      // 例子：获取表格核心数据
+      axios.get(baseURL + '/getTableDataByFilename', {
+        params: {
+          filename: filename
         }
+      })
+      .catch(error => {
+        if (axios.isAxiosError(error) && error.response && error.response.status === 404) {
+          // 返回一个新的Promise，以便可以使用.then()处理它
+          return axios.get(`${baseURL}/getTableDataByFilename`, {
+            params: { filename: "LS" } // 使用默认 filename: "LS"
+          });
+        }
+        // 如果不是404错误，或者你不希望在其他类型的错误后继续，则抛出错误让后续的.catch()处理
+        return Promise.reject(error);
+      })
+      .then((response) => {
+        const res = response.data['payload'];
+        // console.log(res);
+        setTableData(res);
+      })
+      // .finally(() => {
+      // });
     }, []);
 
-    
-
-
-  return (
-    <div>
+    return (
     <div className="audit-page justify-between items-center">
+      <Card className="justify-between items-center">
+        <CardHeader>
+          <CardTitle>文件名：{filename}</CardTitle>
+        </CardHeader>
+
+      {tableData.map((table, tableIndex) => (
+        <div key={tableIndex} style={{ marginBottom: '20px' }}>
+          <h2><b>&emsp; 子表 {tableIndex}</b></h2>
           <Table>
-            <TableCaption>这是一个例子列表,只有一行</TableCaption>
+            <TableCaption>子表 {tableIndex}：{table.subtable_title}</TableCaption>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{table.subtable_title}</TableHead>
+                {Object.keys(table.data[Object.keys(table.data)[0]]).map((column, index) => (
+                  <TableHead key={index}>{column}</TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
             <TableBody>
-                    {tableData.map((item, index) => {
-                       const sourceItem = sourcefile.items.find(source => source.name === item.name);
-                      return(
-                        <TableRow key={index}>
-                            <TableCell>
-                            <DropdownMenu>
-                            <DropdownMenuTrigger className="font-medium">{item.name}</DropdownMenuTrigger>
-                            <DropdownMenuContent>
-                              <AuditInfo></AuditInfo>
-                            </DropdownMenuContent>
-                            </DropdownMenu>
-                            </TableCell>
-                            <TableCell>
-                            <DropdownMenu>
-                            <DropdownMenuTrigger>{item.paid}</DropdownMenuTrigger>
-                            </DropdownMenu>
-                            </TableCell>
-                            <TableCell>
-                            <DropdownMenu>
-                            <DropdownMenuTrigger>{item.method}</DropdownMenuTrigger>
-                            </DropdownMenu>
-                            </TableCell>
-                            <TableCell>
-                            <DropdownMenu>
-                            <DropdownMenuTrigger>{item.amount}</DropdownMenuTrigger>
-                            </DropdownMenu>
-
-                            </TableCell>
-                        </TableRow>
-                    )}
-                    )}
-                </TableBody>
-
+              {Object.entries(table.data).map(([subtable, subtableData], idx) => (
+                <TableRow key={idx}>
+                  <TableCell>
+                    {subtable}
+                  </TableCell>
+                  {Object.values(subtableData).map((value, valueIdx) => (
+                    <TableCell key={valueIdx}>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger>{value !== null ? value : '-'}</DropdownMenuTrigger>
+                        <DropdownMenuContent>
+                        {/* TODO */}
+                        <AuditInfo id={table.ids[subtable][valueIdx]}/>
+                      </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))}
+            </TableBody>
           </Table>
+        </div>
+      ))}
+      <Toaster />
+      </Card>
     </div>
-    </div>
-
   );
+
+// 原来的静态表格
+//   return (
+//     <div>
+//     <div className="audit-page justify-between items-center">
+//           <Table>
+//             <TableCaption>这是一个例子列表,只有一行</TableCaption>
+//             <TableBody>
+//                     {tableData.map((item, index) => {
+//                        const sourceItem = sourcefile.items.find(source => source.name === item.name);
+//                       return(
+//                         <TableRow key={index}>
+//                             <TableCell>
+//                             <DropdownMenu>
+//                             <DropdownMenuTrigger className="font-medium">{item.name}</DropdownMenuTrigger>
+//                             <DropdownMenuContent>
+//                               <AuditInfo></AuditInfo>
+//                             </DropdownMenuContent>
+//                             </DropdownMenu>
+//                             </TableCell>
+//                             <TableCell>
+//                             <DropdownMenu>
+//                             <DropdownMenuTrigger>{item.paid}</DropdownMenuTrigger>
+//                             </DropdownMenu>
+//                             </TableCell>
+//                             <TableCell>
+//                             <DropdownMenu>
+//                             <DropdownMenuTrigger>{item.method}</DropdownMenuTrigger>
+//                             </DropdownMenu>
+//                             </TableCell>
+//                             <TableCell>
+//                             <DropdownMenu>
+//                             <DropdownMenuTrigger>{item.amount}</DropdownMenuTrigger>
+//                             </DropdownMenu>
+
+//                             </TableCell>
+//                         </TableRow>
+//                     )}
+//                     )}
+//                 </TableBody>
+
+//           </Table>
+//     </div>
+//     </div>
+
+//   );
 }
 
 export default AuditPage;
