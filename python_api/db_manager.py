@@ -92,7 +92,7 @@ class DBManager:
     @staticmethod
     def get_data_by_id(id):
         for data in DBManager._data:
-            if data["id"] == id:
+            if data["id"] == int(id):
                 return data
         return None
 
