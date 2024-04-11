@@ -54,7 +54,7 @@ import {
 import QueryCompleted from "@/components/process-visualization";
 import Query1 from "@/components/process-2";
 import AuditPage from "@/components/audit-page";
-  
+
 // import io from 'socket.io-client';
 import axios from "axios"
 import { set } from "date-fns"
@@ -84,7 +84,7 @@ function UserMessage({ message }: { message: Message }) {
 
 
 function App(): JSX.Element {
-  const baseURL = 'http://127.0.0.1:5000';    
+  const baseURL = 'http://127.0.0.1:5000';
   const [userInput, setUserInput] = useState("");
 
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -135,13 +135,13 @@ function App(): JSX.Element {
       axios.postForm(baseURL + '/queryAgent', {
         string: userInput.trim()
       })
-      .then((response) => {
-        const newResponse = { content: response.data['payload']['message'], role: 'assistant' };
-        setMessages(messages => [...messages, newResponse]);
-      })
-      .finally(() => {
-        setSendingMessage(false); // 发送完成后恢复发送按钮
-      });
+        .then((response) => {
+          const newResponse = { content: response.data['payload']['message'], role: 'assistant' };
+          setMessages(messages => [...messages, newResponse]);
+        })
+        .finally(() => {
+          setSendingMessage(false); // 发送完成后恢复发送按钮
+        });
     }
   };
 
@@ -151,8 +151,8 @@ function App(): JSX.Element {
     }
   };
 
-/* （不重要）缺接口：【已经操作过的文件列表】
-这个列表对应的ui是进入某一特定文件复核界面的入口，因此做demo可能需要把复核demo的文件放在这个列表里面 */
+  /* （不重要）缺接口：【已经操作过的文件列表】
+  这个列表对应的ui是进入某一特定文件复核界面的入口，因此做demo可能需要把复核demo的文件放在这个列表里面 */
   const invoices = [
     {
       invoice: "LS",
@@ -160,22 +160,6 @@ function App(): JSX.Element {
     },
     {
       invoice: "YKY",
-
-    },
-    {
-      invoice: "Today's accounting report",
-
-    },
-    {
-      invoice: "Today's accounting report",
-
-    },
-    {
-      invoice: "Today's accounting report",
-
-    },
-    {
-      invoice: "Today's accounting report",
 
     },
     {
@@ -281,17 +265,17 @@ function App(): JSX.Element {
                     3.点每个可见进程下的show more可以查看 具体的查询/解析过程的内容（也需要接口，在component/process-title那个文件里）
                     目前的组件文案是数据查询的文案，不是表格解析/生成表格的文案，这个需要多写几个组件的variant去改，不过不确定不同场景的文案可不可以一并定义？
                      */}
-                    <QueryCompleted></QueryCompleted>
+                    <QueryCompleted invoice={invoices.length > 0 ? invoices[0] : null} handleTableCellClick={handleTableCellClick} />
                     {/* <Query1></Query1> */}
                   </div>
                 </div>
               </ScrollArea>
 
               <div className="send-area flex gap-2 py-2">
-                    <Input style={{ width: "80%", marginLeft: '10px' }} value={userInput} disabled={sendingMessage} onChange={handleInputChange} onKeyDown={handleKeyDown} placeholder="在此输入消息"></Input>
-                    <Button variant="secondary" size="icon" disabled={sendingMessage} onClick={() => sendMessage()}>
-                      <PaperPlaneIcon className="h-4 w-4" />
-                    </Button>
+                <Input style={{ width: "80%", marginLeft: '10px' }} value={userInput} disabled={sendingMessage} onChange={handleInputChange} onKeyDown={handleKeyDown} placeholder="在此输入消息"></Input>
+                <Button variant="secondary" size="icon" disabled={sendingMessage} onClick={() => sendMessage()}>
+                  <PaperPlaneIcon className="h-4 w-4" />
+                </Button>
               </div>
 
             </ResizablePanel>
@@ -299,8 +283,13 @@ function App(): JSX.Element {
 
         </div>) : (
         <div style={{ float: 'left', width: '900px', height: '660px' }}>
-          <AuditPage filename={filename} />
           <Button variant="outline" onClick={() => handleTableCellClick(filename)}>back to main page</Button>
+          <ScrollArea style={{ float: 'left', width: '900px', height: '600px' }}>
+            <AuditPage filename={filename} />
+          </ScrollArea>
+
+
+
         </div>
       )}
     </main>

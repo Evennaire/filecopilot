@@ -16,14 +16,21 @@ import {
     CardTitle,
 } from "@/components/ui/card"
 
+//自定义组件
 import ProcessTitle from "@/components/process-title"
 import FinishedDownload from "@/components/process-finish"
+import TaskBox from "@/components/task-box";
 
+//icons
 import { CaretUpIcon } from "@radix-ui/react-icons"
 import { PauseIcon } from "@radix-ui/react-icons"
 import { PlayIcon } from "@radix-ui/react-icons"
 
-function QueryCompleted() {
+
+
+function QueryCompleted({ invoice, handleTableCellClick}) {
+
+    
     const [showProcessTitle, setShowProcessTitle] = useState(false);
     const [iconRotation, setIconRotation] = useState(0); // State to manage rotation of CaretUpIcon
 
@@ -33,6 +40,8 @@ function QueryCompleted() {
         setIconRotation(prevRotation => prevRotation + 180); // Rotate the icon by 180 degrees
 
     };
+
+ 
 
 
     return (
@@ -52,8 +61,25 @@ function QueryCompleted() {
 
                 )}
             </div>
-            <div className='process-part flex gap-2'>
+            <div className='flex-box gap-4 px-4' style={{display:'flex', flexDirection: 'column', gap:'.6rem',marginBottom:'10px'}}>
                 <ProcessTitle variant="Variant4" />
+                <p>
+                Here is your result.
+                </p>
+                    <TaskBox
+                    key={invoice.invoice}
+                    invoice={invoice}
+                    onItemClick={handleTableCellClick}
+                  />
+                  
+                <p>
+                Do you want to save it in your task?
+                </p>
+                <div className="flex gap-3">
+                    <Button variant="outline" style={{cursor:'pointer', height:'30px'}}>Delete</Button>
+                    <Button variant="default" style={{cursor:'pointer', height:'30px'}}>Yes</Button>
+                </div>
+                
             </div>
             
 
@@ -62,4 +88,3 @@ function QueryCompleted() {
 }
 
 export default QueryCompleted;
-
