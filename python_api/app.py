@@ -24,6 +24,9 @@ app = Flask(__name__)
 app.config['UPLOAD_FOLDER'] = './files/'
 app.config['DEBUG'] = True
 
+if not os.path.exists(app.config['UPLOAD_FOLDER']):
+    os.makedirs(app.config['UPLOAD_FOLDER'])
+
 # CORS(app, resources={r"/*": {"origins": "*"}})
 
 socketio = SocketIO(app)
