@@ -157,19 +157,19 @@ def get_answer2(query):
     if "intention" in strategy and strategy["intention"] == "a":
         yield {'progress': 100, 'message': strategy["response"]} # 纯聊天
     
-    # yield {'progress': 20, 'message': 'STEP 1.1 识别待查询三元组 done', 'result': str(strategy)}
+    yield {'progress': 20, 'message': 'STEP 1.1 识别待查询三元组 done', 'result': str(strategy)}
     
     # STEP 1.2: 查询向量数据库
     contexts, context_contents, contexts_with_metadatas = get_contexts(query, strategy, 10)
     print(context_contents)
     start_time = log_step_time(start_time, "get_contexts")
-    # yield {'progress': 40, 'message': 'STEP 1.2 查询向量数据库 done', 'result': str(context_contents)}
+    yield {'progress': 40, 'message': 'STEP 1.2 查询向量数据库 done', 'result': str(context_contents)}
 
     # STEP 2.1: 生成CQL
     # CQL = generate_CQL(query, schema, contexts)
     CQL = generate_CQL(query, schema, context_contents)
     start_time = log_step_time(start_time, "generate_CQL")
-    # yield {'progress': 60, 'message': 'STEP 2.1 生成CQL done', 'result': str(CQL)}
+    yield {'progress': 60, 'message': 'STEP 2.1 生成CQL done', 'result': str(CQL)}
 
     # STEP 2.2: 查询图数据库
     # graph_answer = graph_search(query, schema, strategy)
@@ -181,7 +181,7 @@ def get_answer2(query):
 
     print("graph_answer: ", graph_answer)
     start_time = log_step_time(start_time, "graph_search")
-    # yield {'progress': 80, 'message': 'STEP 2.2 查询图数据库 done', 'result': str(graph_answer)}
+    yield {'progress': 80, 'message': 'STEP 2.2 查询图数据库 done', 'result': str(graph_answer)}
 
     # STEP 3: 总结得到最终答案
     context_contents_full = []

@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/command"
 
 import testpic from "@/api/testpic.png"
-
+import config from './utils';
 
 
 /* 缺接口：【表格中某一具体数据的来源和相关信息部分】
@@ -33,7 +33,7 @@ import testpic from "@/api/testpic.png"
 2.2 reference：用到的提前录入的知识，
 2.3 similar data：其它生成过的/解析过的文件中的相关数据 */
 function AuditInfo({id}: {id: number}) {
-    const baseURL = 'http://127.0.0.1:5000'; 
+    const { baseURL } = config;
     const [cellInfo, setCellInfo] = useState<any>(null);
     useEffect(() => {
       axios.get(baseURL + '/getDataById', {

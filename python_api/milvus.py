@@ -1,4 +1,5 @@
 from typing import List, Dict
+from embedding import process_embedding
 
 import hashlib
 import openai
@@ -158,6 +159,10 @@ if __name__ == "__main__":
     collection = init_db()
     count = collection.num_entities
     print(count)
+
+    embedding = process_embedding("['公司', '资产', '资产总计']", 2)
+    results = search_db(embedding, 10)
+    print(results)
 
     # 删除当前集合
     # clear_db()

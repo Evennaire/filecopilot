@@ -14,10 +14,17 @@ from read_table import process_excel
 from fill_form import fill_excel, fill_word
 from search import get_answer
 from search2 import get_answer2
-from flask_socketio import SocketIO
+# from flask_socketio import SocketIO
+from flask_sockets import Sockets, Rule
+from flask_cors import CORS
 from readpdf_scanned import readpdf_scanned
 from milvus import clear_db
 from graph_database import clear_graphdb
+
+from gevent import monkey
+monkey.patch_all()
+import grpc.experimental.gevent as grpc_gevent
+grpc_gevent.init_gevent()
 
 app = Flask(__name__)
 
@@ -29,10 +36,45 @@ if not os.path.exists(app.config['UPLOAD_FOLDER']):
 
 # CORS(app, resources={r"/*": {"origins": "*"}})
 
-socketio = SocketIO(app)
+# socketio = SocketIO(app)
+CORS(app, resources={r"/*": {"origins": "*"}})
+sockets = Sockets(app)
+clients = {}
 
-@socketio.on('init_file')
-def handle_upload(data):
+@sockets.route('/echo')
+def echo_socket(ws):
+    client_id = id(ws)  # 使用 WebSocket 对象的内存地址作为唯一标识
+    clients[client_id] = ws
+    print(f"New client connected: {client_id}")
+
+    try:
+        while not ws.closed:
+            message = ws.receive()
+            try:
+                message_json = json.loads(message)
+            except Exception as e:
+                print(f"Error: socket消息解析错误，原消息：{message}")
+            message_token = message_json['token']
+            message_body = message_json['message']
+
+            def response_method(token, response):
+                response_obj = json.dumps({
+                    "message": response,
+                    "token": token
+                })
+                ws.send(response_obj)
+
+            if message_token == 'chat_bot_query':
+                chat_bot_query(message_body, response_method)
+
+    finally:
+        clients.pop(client_id, None)
+        print(f"Client {client_id} disconnected.")
+
+sockets.url_map.add(Rule('/echo', endpoint=echo_socket, websocket=True))
+
+@sockets.route('/init_file')
+def handle_upload(data, websocket=True):
     # files = data['files']
     local_paths = data['local_paths']
 
@@ -54,38 +96,41 @@ def handle_upload(data):
                     json_content = progress_message['message']
                     break
                 else:
-                    socketio.emit('init_file_progress', {'progress': int((0.8*progress_message['progress']/100+ processed_cnt)/file_cnt * 100), 'message': local_path + " " + progress_message['message']})
+                    # socketio.emit('init_file_progress', {'progress': int((0.8*progress_message['progress']/100+ processed_cnt)/file_cnt * 100), 'message': local_path + " " + progress_message['message']})
+                    pass
 
             if json_content:
-                socketio.emit('init_file_progress', {'progress': int((0.8+ processed_cnt)/file_cnt * 100), 'message': local_path + "读取完成，正在加入数据库..."})
+                # socketio.emit('init_file_progress', {'progress': int((0.8+ processed_cnt)/file_cnt * 100), 'message': local_path + "读取完成，正在加入数据库..."})
                 create_embedding(json_content)
             else:
-                socketio.emit('init_file_progress', {'progress': int(processed_cnt/file_cnt * 100), 'message': "Error: 文件格式错误，目前只支持xls, xlsx, docx, pdf"})
+                # socketio.emit('init_file_progress', {'progress': int(processed_cnt/file_cnt * 100), 'message': "Error: 文件格式错误，目前只支持xls, xlsx, docx, pdf"})
                 break
         else:
-            socketio.emit('init_file_progress', {'progress': int(processed_cnt/file_cnt * 100), 'message': "Error: File not exists. might be deleted"})
+            # socketio.emit('init_file_progress', {'progress': int(processed_cnt/file_cnt * 100), 'message': "Error: File not exists. might be deleted"})
             break
 
         processed_cnt += 1
-        socketio.emit('init_file_progress', {'progress': int(processed_cnt/file_cnt * 100), 'message': local_path + "已完成初始化"})
+        # socketio.emit('init_file_progress', {'progress': int(processed_cnt/file_cnt * 100), 'message': local_path + "已完成初始化"})
 
 
-@socketio.on('chat_bot_query')
-def chat_bot_query(content):
+# @socketio.on('chat_bot_query')
+def chat_bot_query(content, response_method):
     print("received: " + content)
     start_time = time.time()
     for progress_update in get_answer2(content):
-        socketio.emit('chat_bot_answer_progress', progress_update)
+        print("sent: " + str(progress_update))
+        response_method('chat_bot_answer_progress', progress_update)
     print(f"Query time: {time.time() - start_time} s")
     
-@socketio.on('fill_file')
+# @socketio.on('fill_file')
 def fill_file(content):
     print("!!!!!!!!!!!!received: " + content)
     local_filepath = content.replace("\\", "/")
     filename = os.path.basename(local_filepath)
     file_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
     if not os.path.exists(file_path):
-        socketio.emit('fill_file_progress', {"progress": -1, "message":"Error: 文件未上传成功"})
+        # socketio.emit('fill_file_progress', {"progress": -1, "message":"Error: 文件未上传成功"})
+        pass
 
     filled_file_path = ""
     if filename.endswith(".xlsx") or file_path.endswith(".xls"):
@@ -97,7 +142,7 @@ def fill_file(content):
 
         # 填表，返回填好的文件路径
         for progress_update in fill_excel(file_path):
-            socketio.emit('fill_file_progress', progress_update)
+            # socketio.emit('fill_file_progress', progress_update)
             print("emit" + str(progress_update))
             if progress_update['progress'] == 100:
                 filled_file_path = progress_update['message']
@@ -110,20 +155,21 @@ def fill_file(content):
                     break
                 else:
                     print(progress_update)
-                    socketio.emit('fill_file_progress', progress_update)
+                    # socketio.emit('fill_file_progress', progress_update)
         filled_file_path = output_path
     else:
-        socketio.emit('fill_file_progress', {"progress": -1, "message":"Error: 文件未上传成功"})
+        # socketio.emit('fill_file_progress', {"progress": -1, "message":"Error: 文件未上传成功"}
+        pass
 
     # socket_send_file(filled_file_path)
-    socketio.emit('fill_file_progress', {'progress': 100, 'message': os.path.basename(filled_file_path.replace("\\", "/"))})
+    # socketio.emit('fill_file_progress', {'progress': 100, 'message': os.path.basename(filled_file_path.replace("\\", "/"))})
 
     
 
-@socketio.on('get_src_files_in_db')
+# @socketio.on('get_src_files_in_db')
 def get_src_files(data):
     file_list = get_all_src_file_names()
-    socketio.emit('get_src_files_in_db_answer', {"file_list": file_list})
+    # socketio.emit('get_src_files_in_db_answer', {"file_list": file_list})
 
 
 
@@ -660,4 +706,27 @@ def get_data_by_id():
 
 
 if __name__ == "__main__":
-    app.run(host='127.0.0.1', port=5000)
+    # app.run(host='127.0.0.1', port=5000)
+    from gunicorn.app.base import BaseApplication
+
+    class Application(BaseApplication):
+        def __init__(self, app, options=None):
+            self.options = options or {}
+            self.application = app
+            super(Application, self).__init__()
+
+        def load_config(self):
+            config = {key: value for key, value in self.options.items()
+                      if key in self.cfg.settings and value is not None}
+            for key, value in config.items():
+                self.cfg.set(key.lower(), value)
+
+        def load(self):
+            return self.application
+        
+
+    options = {
+        'bind': '127.0.0.1:5050'
+    }
+
+    Application(app, options).run()

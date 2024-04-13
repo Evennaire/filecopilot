@@ -3,12 +3,15 @@ import App from './elements/App';
 import React from 'react';
 import { Provider } from 'react-redux';
 import { store } from './lib/StatesController';
+import { WebSocketProvider } from './components/SocketContext';
 
 function render() {
     ReactDOM.render(
         <React.StrictMode>
             <Provider store={store}>
-                <App />
+                <WebSocketProvider>
+                    <App />
+                </WebSocketProvider>
             </Provider>
         </React.StrictMode>
         , document.body);

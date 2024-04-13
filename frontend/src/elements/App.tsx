@@ -1,5 +1,5 @@
 import * as React from "react"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 
 //shadcn组件
 import { Button } from "@/components/ui/button"
@@ -54,10 +54,8 @@ import {
 import QueryCompleted from "@/components/process-visualization";
 import Query1 from "@/components/process-2";
 import AuditPage from "@/components/audit-page";
-
-// import io from 'socket.io-client';
-import axios from "axios"
-import { set } from "date-fns"
+import { useWebSocket } from "@/components/SocketContext"
+import config from '@/components/utils';
 
 interface Message {
   content: string;
@@ -84,7 +82,7 @@ function UserMessage({ message }: { message: Message }) {
 
 
 function App(): JSX.Element {
-  const baseURL = 'http://127.0.0.1:5000';
+  const { baseURL } = config;
   const [userInput, setUserInput] = useState("");
 
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -124,7 +122,10 @@ function App(): JSX.Element {
 
   const [sendingMessage, setSendingMessage] = useState(false);
 
-  // 处理用户发送消息的函数
+  // socket
+  const { socket_addMessageHandler, socket_removeMessageHandler, socket_sendMessage } = useWebSocket();
+  
+  // 处理用户发消息
   const sendMessage = () => {
     if (userInput.trim() !== "") {
       const newQuery = { content: userInput, role: 'user' };
@@ -132,18 +133,48 @@ function App(): JSX.Element {
       setSendingMessage(true); // 发送消息时禁用发送按钮
       setMessages(messages => [...messages, newQuery]);
 
-      axios.postForm(baseURL + '/queryAgent', {
-        string: userInput.trim()
-      })
-        .then((response) => {
-          const newResponse = { content: response.data['payload']['message'], role: 'assistant' };
-          setMessages(messages => [...messages, newResponse]);
-        })
-        .finally(() => {
-          setSendingMessage(false); // 发送完成后恢复发送按钮
-        });
+      // socket - 发送消息
+      socket_sendMessage('chat_bot_query', userInput);
+
+    //   axios.postForm(baseURL + '/queryAgent', {
+    //     string: userInput.trim()
+    //   })
+    //     .then((response) => {
+    //       const newResponse = { content: response.data['payload']['message'], role: 'assistant' };
+    //       setMessages(messages => [...messages, newResponse]);
+    //     })
+    //     .finally(() => {
+    //       setSendingMessage(false); // 发送完成后恢复发送按钮
+    //     });
     }
   };
+  
+  // socket - 收消息
+  useEffect(() => {
+    // 定义处理接收消息的函数
+    const handleMessage = message => {
+      console.log("Received message:", message);
+      const progressData = message.message;
+      if (progressData.progress === 100){
+        const newAnswer = { content: progressData.message, role: 'assistant' };
+        setMessages(messages => [...messages, newAnswer]);
+        setSendingMessage(false);
+      } else {
+        const newAnswer = { content: JSON.stringify(progressData), role: 'assistant' };
+        setMessages(messages => [...messages, newAnswer]);
+      }
+    };
+
+    const token = 'chat_bot_answer_progress';
+    socket_addMessageHandler(token, handleMessage);
+
+    return () => {
+      socket_removeMessageHandler(token);
+    };
+  }, [socket_addMessageHandler, socket_removeMessageHandler]);
+
+
+  
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") {
@@ -160,30 +191,6 @@ function App(): JSX.Element {
     },
     {
       invoice: "YKY",
-
-    },
-    {
-      invoice: "Today's accounting report",
-
-    },
-    {
-      invoice: "Today's accounting report",
-
-    },
-    {
-      invoice: "Today's accounting report",
-
-    },
-    {
-      invoice: "Today's accounting report",
-
-    },
-    {
-      invoice: "Today's accounting report",
-
-    },
-    {
-      invoice: "Today's accounting report",
 
     },
   ]

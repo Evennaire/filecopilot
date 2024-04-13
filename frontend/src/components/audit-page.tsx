@@ -126,9 +126,10 @@ interface TableData {
 
 
 import { Space } from "lucide-react";
-  
+import config from './utils';
+
 function AuditPage({filename}: {filename: string}) {
-  const baseURL = 'http://127.0.0.1:5000'; 
+  const { baseURL } = config;
 
   const [tableData, setTableData] = useState<TableData[]>([]);
 

@@ -7,8 +7,8 @@ python_api/logs/*
 python_api/test.py
 python_api/test_*
 python_api/tmp/*
-build/*
+old-frontend/build/*
 **/FileCopilot-darwin-x64/*
-logs/*
+**/logs/*
 *.pyc
 **/node_modules/*
