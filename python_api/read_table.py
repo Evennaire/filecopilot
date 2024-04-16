@@ -691,19 +691,32 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
                 entity_k = origin_name
                 header_k = header[col_i]
                 v = row_data[col_i]
-                ks = [table_k, entity_k, header_k]
+                # ks = [table_k, entity_k, header_k]
+
+                # TODO 完善表格名实体提取
+                ks = {
+                    "表格名": table_k,
+                    "行标题": entity_k,
+                    "列标题": header_k,
+                }
 
                 for prop in subtable_extra_info + table_extra_info:
                     prop_k = prop[0]
                     prop_v = prop[1]
                     if prop_v != None and prop_v != "" and prop_v != "null": # 有值的属性才加入
                         print(prop_k, prop_v)
-                        ks.append(prop_v)
-                print(ks, v)
+                        # ks.append(prop_v)
+                        ks[prop_k] = prop_v
+                # print(ks, v)
 
-                all_keys.extend(ks)
+                # all_keys.extend(ks)
+                all_keys.extend(ks.values())
             
-                ks.append(v)
+                # ks.append(v)
+                para = {
+                    "keys": ks,
+                    "value": v,
+                }
                 # TODO 添加关系信息
 
 
@@ -712,7 +725,7 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
                 result = {
                     "src": {"src_file_name": main_table_title, "src_file_path": local_path, "src_page": sheet_name, "src_row": row, "src_col": col_origin_index},
                     "subtable_title": subtable_title, # 用于标记分表，但不是ground truth
-                    "para": ks,
+                    "para": para,
                     # "nodes": [],
                     # "properties": [],
                     # "formulas": [],
@@ -759,8 +772,12 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
     print(all_keys)
     groundings = grounding(all_keys)
     for item in results:
-        for i in range(len(item["para"])-1):
-            item["para"][i] = groundings[item["para"][i]]
+        # for i in range(len(item["para"])-1):
+        #     item["para"][i] = groundings[item["para"][i]]
+        for k, v in item["para"]["keys"].items():
+            item["para"]["keys"][k] = groundings[v]
+
+    DBManager.update(results)
 
     # 再次遍历 results，添加关系
     formula_strings = ["资产总计 =非流动资产合计+流动资产合计"]
@@ -772,6 +789,7 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
         # item["dependencies"] = dependencies
         item["trends"] = trends
 
+    DBManager.update_and_save(results)
     return results
 
 # # 获取subtable的其他实体
@@ -930,4 +948,4 @@ if __name__ == "__main__":
         with open(json_path, 'w', encoding='utf-8') as f:
             json.dump(res, f, ensure_ascii=False, indent=4)
 
-        DBManager.update(res)
+        # DBManager.update_and_save(res)

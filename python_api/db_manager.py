@@ -50,6 +50,11 @@ class DBManager:
 
         DBManager._data = list(data_dict.values())
         # db.extend([{'id': db_index_base + i, 'content': item} for i, item in enumerate(res)])
+        # DBManager.save()
+
+    @staticmethod
+    def update_and_save(res: list):
+        DBManager.update(res)
         DBManager.save()
 
     @staticmethod
@@ -89,16 +94,19 @@ class DBManager:
             # res.append({"subtable_title": subtable["subtable_title"], "data": simplified_rows, "ids": ids})
 
             simplified_rows = []
-            headers = [item["content"]["para"][2] for item in rows[0]]
+            # headers = [item["content"]["para"][2] for item in rows[0]]
+            headers = [item["content"]["para"]["keys"]["列标题"] for item in rows[0]]
             
             # ["para"][1] 是 entity，["para"][2] 是 header
             for row in rows:
                 row.sort(key=lambda x: x["content"]["src"]["src_col"])
-                # 格式： {"entity": {"header1": value1, "header2": value2}}
-                entity_name = row[0]["content"]["para"][1]
+                # 格式： {"entity": {"header1": value1, "header2": value2, ...}}
+                # entity_name = row[0]["content"]["para"][1]
+                entity_name = row[0]["content"]["para"]["keys"]["行标题"]
                 simplified_row = {
                     "row_label": entity_name,
-                    "row_data": [item["content"]["para"][-1] for item in row],
+                    # "row_data": [item["content"]["para"][-1] for item in row],
+                    "row_data": [item["content"]["para"]["value"] for item in row],
                     "row_ids": [item["id"] for item in row]
                 }
                 simplified_rows.append(simplified_row)
