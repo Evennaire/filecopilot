@@ -21,6 +21,7 @@ def process_excel(input_path, local_path):
 
     # 1. 读取表格数据
     dfs = {}
+    dfs_origin = {}
     table_json_quicks = {}
     sheet_names_to_get_quick = []
     dfs_to_get_quick = []
@@ -38,7 +39,11 @@ def process_excel(input_path, local_path):
         # 重设行列index，使其从1开始
         df.index = df.index+1
         df.columns = range(1, len(df.columns)+1)
+        df_origin.index = df_origin.index+1
+        df_origin.columns = range(1, len(df_origin.columns)+1)
+
         dfs[sheet_name] = df
+        dfs_origin[sheet_name] = df_origin
 
         json_path = input_path.replace(".xlsx", f"_quick_{sheet_name}.json")
         if not os.path.exists(json_path):
@@ -80,13 +85,10 @@ def process_excel(input_path, local_path):
             print("skip hidden sheet: " + sheet_name)
             continue
         df = dfs[sheet_name]
+        df_origin = dfs_origin[sheet_name]
         table_json_quick = table_json_quicks[sheet_name]
         
-        table_json_all = get_table_from_quick(input_path, sheet_name, df, table_json_quick, table_entity, table_entity_label, local_path, all_nodes_data)
-
-        # 4. 得到实体间关系
-        # res = get_relation(input_path, sheet_name, df, table_json_quick, table_entity, table_entity_label, local_path)
-        # print(res)
+        table_json_all = get_table_from_quick(input_path, sheet_name, df, df_origin, table_json_quick, table_entity, table_entity_label, local_path, all_nodes_data)
 
         all_sheets_data += table_json_all
 
@@ -503,7 +505,7 @@ def should_merge(old_entity, new_entity):
 
 
 # 返回正式json，无gpt
-def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_entity, table_entity_label, local_path, all_nodes_data):
+def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick, table_entity, table_entity_label, local_path, all_nodes_data):
     print("get_table_from_quick: " + str(file_path) + " " + sheet_name)
     # 分表只是表格划分，不单独作为实体
 
@@ -559,6 +561,7 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
 
     # 分表，实体数据
     all_entity = []
+    all_entity_with_format = []
     subtables = table_json_quick["subtables"]
     for subtable in subtables:
         subtable_title = subtable["table_title"]
@@ -604,10 +607,12 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
             row_entity_col = 0
 
         # 遍历子表格的每一行
+        entities_with_format = []
         for row in range(start_row, end_row+1):
             if row in header_rows:
                 continue
             row_data = df.iloc[row-1, start_col-1:end_col].tolist()
+            row_data_with_format = df_origin.iloc[row-1, start_col-1:end_col].tolist()
 
             # 过滤所有行都是空的情况
             if all(item is None or item == "" for item in row_data):
@@ -616,6 +621,8 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
             data_dict = dict(zip(header, row_data))
 
             entity = str(row_data[row_entity_col])
+            entity_with_format = str(row_data_with_format[row_entity_col])
+            entities_with_format.append(entity_with_format)
             # print(f"entity: {str(entity)} type: {str(header[row_entity_col])}")
             origin_name = entity
 
@@ -677,8 +684,8 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
             # results.append(result)
                 
             # TODO 暂时写死一些Formula
-            formula_strings = ["资产总计 =非流动资产合计+流动资产合计"]
-            all_formulas = [Formula(formula_string) for formula_string in formula_strings]
+            # formula_strings = ["资产总计 =非流动资产合计+流动资产合计"]
+            # all_formulas = [Formula(formula_string) for formula_string in formula_strings]
 
             # 构建kv tree
             # 所有v
@@ -697,7 +704,7 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
                     prop_k = prop[0]
                     prop_v = prop[1]
                     if prop_v != None and prop_v != "" and prop_v != "null": # 有值的属性才加入
-                        print(prop_k, prop_v)
+                        # print(prop_k, prop_v)
                         ks.append(prop_v)
                 print(ks, v)
 
@@ -721,10 +728,12 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
                 }
                 # print(json.dumps(result, indent=4, ensure_ascii=False))
                 results.append(result)
-            
+
 
             # 记录entity
             all_entity.extend(nodes)
+        
+        all_entity_with_format.append(entities_with_format)
     
 
 
@@ -761,10 +770,62 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
     for item in results:
         for i in range(len(item["para"])-1):
             item["para"][i] = groundings[item["para"][i]]
+    
+    # 得到公式
+    db_formulas_path = 'db_formulas.json'
+    db_formulas = []
+    if os.path.exists(db_formulas_path):
+        with open(db_formulas_path, 'r', encoding='utf-8') as f:
+            db_formulas = json.load(f)
+    existing_formulas = [Formula(existing['formula_str']) for existing in db_formulas]
+
+    all_formulas = []
+    for entities_in_one_subtable in all_entity_with_format:
+        print("!!!!!!!!!! entities_in_one_subtable: ", entities_in_one_subtable)
+        prompt = """
+这是一个表格中的实体名称列表。请根据实体名称前的缩进，结合通用常识，给出可发现的、重要的实体间计算关系，以形式化的公式表示，计算结果在等号左边，如"D"="A"+"B"+"C"。每个实体名称用英文引号包起来，且名称内部不出现英文引号。
+按照每行一个公式输出，以换行符间隔，不要输出序号或其它额外内容。
+"""
+        res = gpt4_api(prompt, [construct_user(str(entities_in_one_subtable))])
+        formula_strings = res.split('\n')
+        print(formula_strings)
+
+        for formula_string in formula_strings:
+            all_keys = re.findall(r'"([^"]+)"', formula_string)
+            print(all_keys)
+            groundings = grounding(all_keys)
+            for key, val in groundings.items():
+                formula_string = re.sub(f'"{key}"', f'"{val}"', formula_string)
+
+            all_formulas.append(Formula(formula_string))
+
+    print(all_formulas)
+
+    base_idx = len(db_formulas)
+    for i, formula in enumerate(all_formulas):
+        is_duplicate = False
+        for existing_formula in existing_formulas:
+            if formula.is_equivalent(existing_formula):
+                is_duplicate = True
+                break
+
+        if not is_duplicate:
+            db_formulas.append({
+                'id': base_idx,
+                'formula_str': formula.get_str(),
+                'expression': formula.expression,
+                'src': {"src_file_name": main_table_title, "src_file_path": local_path, "src_page": sheet_name, "src_row": -1, "src_col": -1},
+            })
+            base_idx += 1
+
+    with open(db_formulas_path, 'w', encoding='utf-8') as f:
+        json.dump(db_formulas, f, ensure_ascii=False, indent=4)
+    
+    all_formulas.extend(existing_formulas)
 
     # 再次遍历 results，添加关系
-    formula_strings = ["资产总计 =非流动资产合计+流动资产合计"]
-    all_formulas = [Formula(formula_string) for formula_string in formula_strings]
+    # formula_strings = ["资产总计 =非流动资产合计+流动资产合计"]
+    # all_formulas = [Formula(formula_string) for formula_string in formula_strings]
     for item in results:
         value_tuple = item["para"]
         formulas, trends = get_relations(value_tuple, all_formulas)
@@ -773,61 +834,6 @@ def get_table_from_quick(file_path, sheet_name, df, table_json_quick, table_enti
         item["trends"] = trends
 
     return results
-
-# # 获取subtable的其他实体
-# def get_relation(file_path, sheet_name, df_origin, table_json_quick, table_entity, table_entity_label, local_path):
-#     subtables = table_json_quick["subtables"]
-
-#     all_entities = []
-#     for subtable in subtables:
-#         subtable_title = subtable["table_title"]
-#         subtable_extra_info = subtable["table_extra_info"]
-
-#         if "table_content" not in subtable:
-#             print("未找到table_content")
-#             continue
-
-#         if subtable["table_content"] == None:
-#             print("table_content is None")
-#             continue
-
-#         start_row, end_row, start_col, end_col = subtable["table_content"]
-#         header_rows = subtable["header_row"]
-        
-#         # 检查分表是否正确:如果只有一行或一列则不算表格
-#         if start_row == end_row or start_col == end_col:
-#             continue
-
-#         headers = [df_origin.iloc[header_row-1, start_col-1:end_col].tolist() for header_row in header_rows]
-#         header = [" ".join([str(header[i]) for header in headers]) for i in range(len(headers[0]))]
-#         print(header)
-#         # todo: 如果header是数字则出错了
-#         header = [str(i) for i in header]
-#         # print(header)
-#         # print()
-
-#         # 用gpt重新判断实体在哪一列
-#         data_cols = []
-#         for col in range(start_col-1, end_col):
-#             col_data = df_origin.iloc[start_row-1:end_row, col].tolist()
-#             data_cols.append(col_data)
-#         gpt_row_entity_col = get_entity_pos_algo(header, data_cols)
-#         if gpt_row_entity_col != None:
-#             row_entity_col = gpt_row_entity_col
-#         else:
-#             row_entity_col = 0
-
-#         entities = []
-#         for row in range(start_row, end_row+1):
-#             if row in header_rows:
-#                 continue
-#             row_data = df_origin.iloc[row-1, start_col-1:end_col].tolist()
-#             entity = str(row_data[row_entity_col])
-#             entities.append(entity)
-#         print("entities:")
-#         print(entities)
-#         all_entities.append(entities)
-#     return all_entities
 
 # 见 db_manager.py
 # def get_unique_str(item):

@@ -156,6 +156,7 @@ def get_answer2(query):
 
     if "intention" in strategy and strategy["intention"] == "a":
         yield {'progress': 100, 'message': strategy["response"]} # 纯聊天
+        return
     
     yield {'progress': 20, 'message': 'STEP 1.1 识别待查询三元组 done', 'result': str(strategy)}
     

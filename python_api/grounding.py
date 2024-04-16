@@ -438,14 +438,17 @@ def grounding(keys: list[str]) -> dict[str, str]:
         
         all_groundings.update(groundings1)
         start_time = log_step_time(start_time, "filter by similarity", "fill")
-
-        # 用GPT对剩下的做grounding
-        groundings2, unmatched = grounding_by_gpt(unclear, standard_left)
-        to_log_file("fill", "groundings:\n" + str(groundings2))
-        to_log_file("fill", "unmatched:\n" + str(unmatched))
-        to_log_file("fill", "lenth of groundings2: " + str(len(groundings2)) + ", lenth of unmatched: " + str(len(unmatched)))
-        start_time = log_step_time(start_time, "grounding by gpt", "fill")
-        all_groundings.update(groundings2)
+        
+        if len(unclear) > 0:
+            # 用GPT对剩下的做grounding
+            groundings2, unmatched = grounding_by_gpt(unclear, standard_left)
+            to_log_file("fill", "groundings:\n" + str(groundings2))
+            to_log_file("fill", "unmatched:\n" + str(unmatched))
+            to_log_file("fill", "lenth of groundings2: " + str(len(groundings2)) + ", lenth of unmatched: " + str(len(unmatched)))
+            start_time = log_step_time(start_time, "grounding by gpt", "fill")
+            all_groundings.update(groundings2)
+        else:
+            unmatched = []
     else:
         unmatched = keys
         to_log_file("fill", "首次grounding，无standard keys")
