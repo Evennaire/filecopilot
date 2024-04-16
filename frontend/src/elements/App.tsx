@@ -15,6 +15,15 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { ScrollArea } from "@/components/ui/scroll-area"
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb"
+
 
 import { CaretUpIcon } from "@radix-ui/react-icons"
 
@@ -54,6 +63,10 @@ import {
 import QueryCompleted from "@/components/process-visualization";
 import Query1 from "@/components/process-2";
 import AuditPage from "@/components/audit-page";
+//2.rating
+import Rating from "@/components/rating";
+//3.taskbox
+import TaskBox from "@/components/task-box";
 
 // import io from 'socket.io-client';
 import axios from "axios"
@@ -163,29 +176,14 @@ function App(): JSX.Element {
 
     },
     {
-      invoice: "Today's accounting report",
+      invoice: "N/A",
 
     },
     {
-      invoice: "Today's accounting report",
+      invoice: "N/A",
 
     },
-    {
-      invoice: "Today's accounting report",
 
-    },
-    {
-      invoice: "Today's accounting report",
-
-    },
-    {
-      invoice: "Today's accounting report",
-
-    },
-    {
-      invoice: "Today's accounting report",
-
-    },
   ]
 
   React.useEffect(() => {
@@ -200,8 +198,8 @@ function App(): JSX.Element {
   }, [])
 
   return (
-    <main className="px-6 py-2 flex justify-between items-center" style={{}}>
-      <Card style={{ float: 'left', width: '240px', height: '680px' }}>
+    <main className="px-6 py-2 flex justify-between items-center">
+      <Card style={{ float: 'left', width: '240px', height: '650px' }}>
         <CardHeader>
           <CardTitle>Filemind</CardTitle>
 
@@ -210,7 +208,7 @@ function App(): JSX.Element {
         <Command>
           <CommandList>
             <CommandGroup heading="General">
-              <CommandItem>Dashboard</CommandItem>
+              <CommandItem>Home</CommandItem>
               {/* <CommandItem>Database</CommandItem> */}
             </CommandGroup>
             <CommandSeparator />
@@ -229,14 +227,16 @@ function App(): JSX.Element {
           <ResizablePanelGroup direction="horizontal" style={{ float: 'left', width: '930px', height: '660px' }}>
             <ResizablePanel className="py-2" style={{ float: 'left', width: '800px' }}>
               <div className=" items-center justify-center p-6">
+              <h4 className="scroll-m-20 text-xl font-semibold tracking-tight py-4">
+      Tasks list
+    </h4>
                 <div className=" space-y-2">
                   {invoices.map((invoice) => (
-                    <div className="flex rounded-md border px-4 py-2 text-sm shadow-sm jusify-between" key={invoice.invoice} style={{ backgroundColor: '#F1F5F9', border: '1px solid #666F8D', padding: '10px', paddingRight: '-100px' }} >
-                      <div className="font-medium" style={{ width: '300px' }}>{invoice.invoice}</div>
-                      <div className="font-medium">
-                        <Badge variant="outline" onClick={() => handleTableCellClick(invoice)} style={{ cursor: 'pointer', backgroundColor: '#ffffff' }}>audit</Badge> {/* 将文件名作为参数传入 */}
-                      </div>
-                    </div>
+                    <TaskBox
+                      key={invoice.invoice}
+                      invoice={invoice}
+                      onItemClick={handleTableCellClick}
+                    />
                   ))}
                 </div>
               </div>
@@ -245,10 +245,12 @@ function App(): JSX.Element {
             <ResizableHandle withHandle />
 
             <ResizablePanel className="gap-2" defaultSize={52} style={{ padding: '10px' }}>
-              <ScrollArea className="h-[600px] rounded-md border p-4">
-                <Card className="flex justify-between items-center" style={{ width: '100%' }}>
-                  <CardTitle style={{ margin: '10px', fontSize: '20px' }}>My Copilot</CardTitle>
-                </Card>
+              <Card className="flex justify-between items-center" style={{ width: '94%', marginLeft: '3%' }}>
+              <h4 className="scroll-m-20 text-xl font-semibold tracking-tight px-4 py-4">My Copilot</h4>
+              </Card>
+              <ScrollArea className="h-[500px] rounded-md p-4">
+
+
 
                 <div className='chat-area'>
                   <div>
@@ -267,6 +269,7 @@ function App(): JSX.Element {
                      */}
                     <QueryCompleted invoice={invoices.length > 0 ? invoices[0] : null} handleTableCellClick={handleTableCellClick} />
                     {/* <Query1></Query1> */}
+
                   </div>
                 </div>
               </ScrollArea>
@@ -283,13 +286,23 @@ function App(): JSX.Element {
 
         </div>) : (
         <div style={{ float: 'left', width: '900px', height: '660px' }}>
-          <Button variant="outline" onClick={() => handleTableCellClick(filename)}>back to main page</Button>
-          <ScrollArea style={{ float: 'left', width: '900px', height: '600px' }}>
+
+          <Breadcrumb className="p-4">
+            <BreadcrumbList>
+              <BreadcrumbItem>
+                <BreadcrumbLink onClick={() => handleTableCellClick(filename)} style={{cursor:'pointer'}}>Home</BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbLink href="/">{filename}</BreadcrumbLink>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
+
+          {/* <Button variant="outline" onClick={() => handleTableCellClick(filename)}>back to main page</Button> */}
+          <ScrollArea style={{ float: 'left', width: '900px', height: '600px',border:'0px' }}>
             <AuditPage filename={filename} />
           </ScrollArea>
-
-
-
         </div>
       )}
     </main>
