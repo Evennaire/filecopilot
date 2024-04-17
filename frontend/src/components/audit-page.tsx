@@ -247,12 +247,12 @@ function AuditPage({ filename }: { filename: string }) {
               <TableCaption>{table.subtable_title}</TableCaption>
               <TableHeader>
                 <TableRow>
-                  {/* <TableCell></TableCell> */} {/* 第一格留空 */}
+                  <TableCell></TableCell> {/* 第一格留空 */}
                   {/* 映射列标题 */}
                   {Array.from(Array(table.headers.length+1).keys()).map((colIndex) => {
                     const label = generateColumnLabel(colIndex);
                     return (
-                      <TableHead key={colIndex}>{label}</TableHead>
+                      <TableHead className="text-muted-foreground" key={colIndex}>{label}</TableHead>
                     );
                   })}
                 </TableRow>
@@ -261,28 +261,20 @@ function AuditPage({ filename }: { filename: string }) {
               <TableBody>
                 
                 <TableRow>
+                  <TableCell className="text-muted-foreground">1</TableCell>
                   <TableHead>{table.subtable_title}</TableHead>
                   {table.headers.map((header, index) => (
                     <TableHead key={index}>{header}</TableHead>
                   ))}
-                </TableRow>
+                </TableRow> 
               </TableBody>
               <TableBody>
                 {table.data.map((row, idx) => (
                   <TableRow key={idx}>
+                    <TableCell className="text-muted-foreground">{idx + 2}</TableCell> {/* 行编号 */}
                     <TableCell>{row.row_label}</TableCell>
                     {row.row_data.map((value, valueIdx) => (
                       <TableCell key={valueIdx}>
-                        {/* <DropdownMenu>
-                          <DropdownMenuTrigger
-                          onClick={handleClick}
-                          style={{ backgroundColor: clicked ? 'gray' : '#ffffff' }}
-                          >{value !== null ? value : '-'}</DropdownMenuTrigger>
-                          <DropdownMenuContent>
-                            
-                            <AuditInfo id={row.row_ids[valueIdx]} />
-                          </DropdownMenuContent>
-                        </DropdownMenu> */}
                         <Popover >
                           <PopoverTrigger>{value !== null ? value : '-'}</PopoverTrigger>
                           <PopoverContent style={{width:'340px',height:'400px'}}>

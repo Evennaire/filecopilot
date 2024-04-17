@@ -64,12 +64,13 @@ function RatingComponent() {
                 </CardHeader>
                 <CardContent style={{ marginTop: '0px' }}>
                     <Rating
-                        style={{ marginLeft: '96px', marginBottom: '18px' }}
+                        /* style={{ marginLeft: '96px', marginBottom: '18px' }} */
                         name="simple-controlled"
                         value={value}
                         onChange={(event, newValue) => {
                             setValue(newValue);
                         }}
+                        size="large"
                     />
                     <Textarea
                         style={{ marginTop: '10px', marginBottom: '10px' }}
@@ -77,7 +78,7 @@ function RatingComponent() {
                         value={inputValue}
                         onChange={(e) => setInputValue(e.target.value)}
                     />
-                    <div className="flex gap-3" style={{ position: "relative", float: "right", marginTop: "6px", marginBottom: "20px" }} >
+                    <div className="flex gap-3" style={{ position: "relative", float: "right", /* marginTop: "6px",  */marginBottom: "20px" }} >
                         {/* <Button variant="ghost" style={{ cursor: 'pointer', height: '30px' }}>Cancel</Button> */}
                         <Button variant="secondary" onClick={handleSubmit} style={{ cursor: 'pointer', height: '30px' }}>Submit</Button>
                     </div>
