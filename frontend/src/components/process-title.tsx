@@ -47,15 +47,15 @@ function ProcessTitle({ variant }) {
         </div>
       </div>
       {showMoreInfo && (
-        <div className="more-info flex w-[160] justify-between px-4">
+        <div className="more-info flex w-[160] justify-between px-4" style={{marginLeft:'30px',marginTop:'-10px'}}>
           {/* 缺接口：【过程可视化和展示部分2/2】
           这里的文字应该显示:
           1.返回的文件查询or解析过程，2.这一文件查询or解析过程返回的时间
           （之前的前端有查询功能的接口，前端可以自己试试移植一下） */}
-          <div className="w-[50]" style={{ width: "80%" }}>
+          <div className="w-[50] text-sm text-muted-foreground" style={{ width: "80%" }}>
             VI. Total comprehensive income_0;Company;LS
           </div>
-          <p>13:21</p>
+          <p className="text-sm text-muted-foreground">13:21</p>
         </div>
       )}
     </div>
