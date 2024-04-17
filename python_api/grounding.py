@@ -223,10 +223,22 @@ class KeyManager:
         return list(KeyManager._data["standard"].values())
 
     @staticmethod
-    def add_keys(keys: list[str]):
+    def add_keys(keys: list):
         for i, key in enumerate(keys):
+            # 检查是否已存在
+            if key in KeyManager._data["standard"].values():
+                continue
             KeyManager._data["standard"][str(KeyManager._data["cur_index"] + i)] = key
         KeyManager._data["cur_index"] += len(keys)
+        KeyManager.save()
+
+    @staticmethod
+    def remove_repeated_keys():
+        '''去除数据库中重复的key'''
+        keys = list(KeyManager._data["standard"].values())
+        keys = list(set(keys))
+        KeyManager._data["standard"] = {str(i): key for i, key in enumerate(keys)}
+        KeyManager._data["cur_index"] = len(keys)
         KeyManager.save()
 
     # @staticmethod
@@ -299,7 +311,7 @@ prompt_standardization = """
 注意不要改变原有字符串的顺序，不用包含未更改的字符串。
 """
 # 返回字符串列表
-def standardize_keys(keys) -> list[str]:
+def standardize_keys(keys) -> list:
     # 转换为以序号为key的字典
     d = {str(i): key for i, key in enumerate(keys)}
 
@@ -422,7 +434,7 @@ def filter_by_similarity(embeddings, keys):
 
 
 # 对外接口
-def grounding(keys: list[str]) -> dict[str, str]:
+def grounding(keys: list):
     '''
     对输入的keys进行grounding，返回key -> standard_key的映射
     '''
@@ -473,4 +485,5 @@ if __name__ == "__main__":
     groundings = grounding(test_keys["YKY"])
     print("YKY groundings:\n", groundings)
     
+    # KeyManager.remove_repeated_keys()
     

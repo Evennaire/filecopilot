@@ -1,7 +1,7 @@
 import re
 import os
 import json
-# from db_manager import DBManager
+from db_manager import DBManager
 
 class Token:
     def __init__(self, type_, value):
@@ -155,12 +155,20 @@ class Formula:
         return self.__str__()
 
 # 计算两个tuple的相似度
-def tuple_similarity(tuple1, tuple2):
-    return len(set(tuple1) & set(tuple2)) / len(set(tuple1) | set(tuple2))
+# def tuple_similarity(tuple1, tuple2):
+#     return len(set(tuple1) & set(tuple2)) / len(set(tuple1) | set(tuple2))
+
+# TODO: 更科学的相似度计算
+def para_similarity(para1, para2):
+    s1 = set(para1["keys"].values())
+    s2 = set(para2["keys"].values())
+    return len(s1 & s2) / len(s1 | s2)
 
 def get_formula_of_result(tuple, formulas, db):
-    value = tuple[-1]
-    keys = tuple[:-1]
+    # value = tuple[-1]
+    # keys = tuple[:-1]
+    value = tuple["value"]
+    keys = list(tuple["keys"].values())
 
     involved_formulas = []
 
@@ -182,12 +190,12 @@ def get_formula_of_result(tuple, formulas, db):
             # todo: factor2tuple
             involved_items = []
             for item in db:
-                if factor in item['content']['para']:
+                if factor in item['content']['para']['keys'].values():
                     # involved_items.append(item['id'])
                     involved_items.append(item['content']['para'])
             # 每个factor，只保留相似度最大的唯一tuple
-            best_item = max(involved_items, key=lambda item: tuple_similarity(tuple, item))
-            if tuple_similarity(tuple, best_item) < 0.3:
+            best_item = max(involved_items, key=lambda item: para_similarity(tuple, item)) if len(involved_items) > 0 else None
+            if para_similarity(tuple, best_item) < 0.3:
                 best_item = None
             involved_items_per_factor[factor] = best_item
         involved_items_per_formula.append(involved_items_per_factor)
@@ -195,8 +203,10 @@ def get_formula_of_result(tuple, formulas, db):
     return zip(involved_formulas, involved_items_per_formula)
 
 def get_trend(tuple, trends, db):
-    value = tuple[-1]
-    keys = tuple[:-1]
+    # value = tuple[-1]
+    # keys = tuple[:-1]
+    value = tuple["value"]
+    keys = list(tuple["keys"].values())
     trend_current = []
 
     involved_trends = []
@@ -217,14 +227,14 @@ def get_trend(tuple, trends, db):
                 continue
             # todo: factor2tuple
             for item in db:
-                if trend_item in item['content']['para']:
+                if trend_item in item['content']['para']['keys'].values():
                     # print(item['content']['para'])
                     # print(len(set(keys) ^ set(item['content']['para'][:-1])))
                     # if len(set(keys) ^ set(item['content']['para'][:-1])) < 7: # 筛选出整个表的数据
                         
                     # 只要直接相关的数据 TODO 靠key的类型优化准确度
                     # if tuple_similarity(keys, item['content']['para'][:-1]) > 0.35:
-                    if len(set(keys) & set(item['content']['para'][:-1])) > 3:
+                    if len(set(keys) & set(item['content']['para']['keys'].values())) > 3:
                         involved_items.append(item['content']['para'])
         if len(involved_items) > 0:
             involved_items_per_trend.append({trend_current_item: involved_items})
@@ -235,9 +245,10 @@ def get_trend(tuple, trends, db):
 
 # 返回公式、趋势
 def get_relations(value_tuple, all_formulas):
-    db_path = "db.json"
-    with open(db_path, 'r', encoding='utf-8') as f:
-        db = json.load(f)
+    # db_path = "db.json"
+    # with open(db_path, 'r', encoding='utf-8') as f:
+    #     db = json.load(f)
+    db = DBManager.get_data()
     value_formulas_with_factors = get_formula_of_result(value_tuple, all_formulas, db)
     formulas = []
     # dependencies = []
@@ -305,10 +316,10 @@ if __name__ == "__main__":
 
     # 机器自动验证
 
-    db_path = "db.json"
-    with open(db_path, 'r', encoding='utf-8') as f:
-        db = json.load(f)
-    # db = DBManager.get_all_data()
+    # db_path = "db.json"
+    # with open(db_path, 'r', encoding='utf-8') as f:
+    #     db = json.load(f)
+    db = DBManager.get_data()
 
     value_id = 60 # 426 资产总计
     value_tuple = db[value_id]['content']['para']
