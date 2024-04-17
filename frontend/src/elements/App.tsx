@@ -82,16 +82,20 @@ function UserMessage({ message }: { message: Message }) {
   const cardStyle = {
     marginTop: '10px',
     border: '1px solid #CBD5E1',
-    borderBottomRightRadius: message.role === 'user' ? '0px' : '10px',
-    borderBottomLeftRadius: message.role === 'assistant' ? '0px' : '10px',
+    borderRadius: '20px',
+    borderBottomRightRadius: message.role === 'user' ? '0px' : '20px',
+    borderBottomLeftRadius: message.role === 'assistant' ? '0px' : '20px',
     backgroundColor: message.role === 'user' ? '#F1F5F9' : '#FFFFFF',
     boxShadow: '0 0 0 0',
+    
   };
 
   return (
+    <div style={{width:'100%',height:'50px'}}>
     <Card style={cardStyle}>
       <p style={{ margin: '10px' }}>{message.content}</p>
     </Card>
+    </div>
   );
 }
 
@@ -183,6 +187,23 @@ function App(): JSX.Element {
       invoice: "N/A",
 
     },
+    {
+      invoice: "N/A",
+
+    },
+    {
+      invoice: "N/A",
+
+    },
+    {
+      invoice: "N/A",
+
+    },
+    {
+      invoice: "N/A",
+
+    },
+    
 
   ]
 
@@ -227,9 +248,9 @@ function App(): JSX.Element {
           <ResizablePanelGroup direction="horizontal" style={{ float: 'left', width: '930px', height: '660px' }}>
             <ResizablePanel className="py-2" style={{ float: 'left', width: '800px' }}>
               <div className=" items-center justify-center p-6">
-              <h4 className="scroll-m-20 text-xl font-semibold tracking-tight py-4">
-      Tasks list
-    </h4>
+                <h4 className="scroll-m-20 text-xl font-semibold tracking-tight py-4">
+                  Tasks list
+                </h4>
                 <div className=" space-y-2">
                   {invoices.map((invoice) => (
                     <TaskBox
@@ -244,19 +265,17 @@ function App(): JSX.Element {
             </ResizablePanel>
             <ResizableHandle withHandle />
 
-            <ResizablePanel className="gap-2" defaultSize={52} style={{ padding: '10px' }}>
+            <ResizablePanel className="gap-2" defaultSize={52} style={{ padding: '4px' }}>
               <Card className="flex justify-between items-center" style={{ width: '94%', marginLeft: '3%' }}>
-              <h4 className="scroll-m-20 text-xl font-semibold tracking-tight px-4 py-4">My Copilot</h4>
+                <h4 className="scroll-m-20 text-xl font-semibold tracking-tight px-4 py-4">My Copilot</h4>
               </Card>
               <ScrollArea className="h-[500px] rounded-md p-4">
-
-
-
-                <div className='chat-area'>
-                  <div>
-                    {messages.map((message, index) => (
-                      <UserMessage key={index} message={message} />
-                    ))}
+                <div className='chat-area'>    
+                    
+                      {messages.map((message, index) => (
+                        <UserMessage key={index} message={message} />
+                      ))}
+                      
                     {/* 缺接口：【过程可视化和展示部分1/2】
                     过程可视化查询/解析的不同阶段->可以显示不同的组件，
                     （下面的QueryCompleted是全部四个查询进程结束后的组件，
@@ -267,15 +286,16 @@ function App(): JSX.Element {
                     3.点每个可见进程下的show more可以查看 具体的查询/解析过程的内容（也需要接口，在component/process-title那个文件里）
                     目前的组件文案是数据查询的文案，不是表格解析/生成表格的文案，这个需要多写几个组件的variant去改，不过不确定不同场景的文案可不可以一并定义？
                      */}
+                    <div style={{marginTop:'38px'}}>
                     <QueryCompleted invoice={invoices.length > 0 ? invoices[0] : null} handleTableCellClick={handleTableCellClick} />
                     {/* <Query1></Query1> */}
-
-                  </div>
+                    </div>
+                     
                 </div>
               </ScrollArea>
 
               <div className="send-area flex gap-2 py-2">
-                <Input style={{ width: "80%", marginLeft: '10px' }} value={userInput} disabled={sendingMessage} onChange={handleInputChange} onKeyDown={handleKeyDown} placeholder="在此输入消息"></Input>
+                <Input style={{ width: "85%", marginLeft: '10px' }} value={userInput} disabled={sendingMessage} onChange={handleInputChange} onKeyDown={handleKeyDown} placeholder="在此输入消息"></Input>
                 <Button variant="secondary" size="icon" disabled={sendingMessage} onClick={() => sendMessage()}>
                   <PaperPlaneIcon className="h-4 w-4" />
                 </Button>
@@ -290,7 +310,7 @@ function App(): JSX.Element {
           <Breadcrumb className="p-4">
             <BreadcrumbList>
               <BreadcrumbItem>
-                <BreadcrumbLink onClick={() => handleTableCellClick(filename)} style={{cursor:'pointer'}}>Home</BreadcrumbLink>
+                <BreadcrumbLink onClick={() => handleTableCellClick(filename)} style={{ cursor: 'pointer' }}>Home</BreadcrumbLink>
               </BreadcrumbItem>
               <BreadcrumbSeparator />
               <BreadcrumbItem>
@@ -300,7 +320,7 @@ function App(): JSX.Element {
           </Breadcrumb>
 
           {/* <Button variant="outline" onClick={() => handleTableCellClick(filename)}>back to main page</Button> */}
-          <ScrollArea style={{ float: 'left', width: '900px', height: '600px',border:'0px' }}>
+          <ScrollArea style={{ float: 'left', width: '900px', height: '600px', border: '0px' }}>
             <AuditPage filename={filename} />
           </ScrollArea>
         </div>

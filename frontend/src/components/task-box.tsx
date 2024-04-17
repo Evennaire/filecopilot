@@ -8,7 +8,7 @@ const TaskBox = ({ invoice, onItemClick }) => {
       display: 'flex',
       borderRadius: '0.375rem', // equivalent to 'rounded-md'
       border: '1px solid #CBD5E1',
-      padding: '10px',
+      padding: '6px',
       backgroundColor: '#F1F5F9',
       justifyContent: 'space-between', // fixed typo in 'justify-between'
       boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)', // equivalent to 'shadow-sm'

@@ -247,9 +247,9 @@ function AuditPage({ filename }: { filename: string }) {
               <TableCaption>{table.subtable_title}</TableCaption>
               <TableHeader>
                 <TableRow>
-                  <TableCell></TableCell> {/* 第一格留空 */}
+                  {/* <TableCell></TableCell> */} {/* 第一格留空 */}
                   {/* 映射列标题 */}
-                  {Array.from(Array(table.headers.length).keys()).map((colIndex) => {
+                  {Array.from(Array(table.headers.length+1).keys()).map((colIndex) => {
                     const label = generateColumnLabel(colIndex);
                     return (
                       <TableHead key={colIndex}>{label}</TableHead>
@@ -259,6 +259,7 @@ function AuditPage({ filename }: { filename: string }) {
               </TableHeader>
 
               <TableBody>
+                
                 <TableRow>
                   <TableHead>{table.subtable_title}</TableHead>
                   {table.headers.map((header, index) => (

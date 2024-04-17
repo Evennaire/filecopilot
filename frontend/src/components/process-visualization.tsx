@@ -56,7 +56,7 @@ function QueryCompleted({ invoice, handleTableCellClick }) {
 
 
     return (
-        <Card className='process-visualization gap-3' style={{ marginTop: '10px', padding: '10px', border: '1px solid #CBD5E1', backgroundColor: '#FFFFFF', color: "#334155", boxShadow: '0 0 0 0' }}>
+        <Card className='process-visualization gap-4' style={{ marginTop: '10px', padding: '6px', border: '1px solid #CBD5E1', backgroundColor: '#FFFFFF', color: "#334155", boxShadow: '0 0 0 0'}}>
             <div style={{marginLeft:'14px'}}>
                 <button onClick={handleToggleProcessTitle}>
                     <CaretUpIcon className="h-4 w-8" />

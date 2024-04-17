@@ -27,12 +27,17 @@ import {
 
 
 function RatingComponent() {
+
+
     //用户输入数据
     const [value, setValue] = React.useState<number | null>(2);
     const [inputValue, setInputValue] = React.useState<string>('');
     const [cardVisible, setCardVisible] = useState(true);
 
+
+
     // submit事件
+    
     const handleSubmit = () => {
         const userData = {
             rating: value,
@@ -44,7 +49,6 @@ function RatingComponent() {
 
         // 输出数据
         console.log(jsonData);
-
         setCardVisible(false);
     };
 
@@ -53,14 +57,14 @@ function RatingComponent() {
 
 
     return (
-        <Card style={{transition:'0.3s ease-in-out' }}>
-            <div style={{ display: cardVisible ? 'block' : 'none'}}>
-                <CardHeader>
+        <Card style={{ transition: '0.3s ease-in-out' }}>
+            <div style={{ display: cardVisible ? 'block' : 'none' }}>
+                <CardHeader style={{ marginLeft: '5px' }}>
                     How would you like to rate this result?
                 </CardHeader>
-                <CardContent>
+                <CardContent style={{ marginTop: '0px' }}>
                     <Rating
-                    style={{marginLeft:'100px'}}
+                        style={{ marginLeft: '96px', marginBottom: '18px' }}
                         name="simple-controlled"
                         value={value}
                         onChange={(event, newValue) => {
@@ -68,12 +72,12 @@ function RatingComponent() {
                         }}
                     />
                     <Textarea
-                    style={{marginTop:'10px',marginBottom:'10px'}}
+                        style={{ marginTop: '10px', marginBottom: '10px' }}
                         placeholder="Tell us more..."
                         value={inputValue}
                         onChange={(e) => setInputValue(e.target.value)}
                     />
-                    <div className="flex gap-3" style={{ position: "relative", float: "right", marginTop: "10px", marginBottom: "20px" }} >
+                    <div className="flex gap-3" style={{ position: "relative", float: "right", marginTop: "6px", marginBottom: "20px" }} >
                         {/* <Button variant="ghost" style={{ cursor: 'pointer', height: '30px' }}>Cancel</Button> */}
                         <Button variant="secondary" onClick={handleSubmit} style={{ cursor: 'pointer', height: '30px' }}>Submit</Button>
                     </div>
