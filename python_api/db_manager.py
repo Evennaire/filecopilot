@@ -4,13 +4,17 @@ import json
 # 用文件模拟数据库
 class DBManager:
     file_path = "db.json"
+    table_file_path = "db_tables.json"
     _data = []
+    _tables = []
     
     # @staticmethod
     def load():
         try:
             with open(DBManager.file_path, 'r', encoding='utf-8') as file:
                 DBManager._data = json.load(file)
+            with open(DBManager.table_file_path, 'r', encoding='utf-8') as file:
+                DBManager._tables = json.load(file)
         except FileNotFoundError:
             # DBManager._data = []
             DBManager.save()
@@ -19,6 +23,8 @@ class DBManager:
     def save():
         with open(DBManager.file_path, 'w', encoding='utf-8') as file:
             json.dump(DBManager._data, file, ensure_ascii=False, indent=4)
+        with open(DBManager.table_file_path, 'w', encoding='utf-8') as file:
+            json.dump(DBManager._tables, file, ensure_ascii=False, indent=4)
 
     @staticmethod
     def get_data():
@@ -120,6 +126,12 @@ class DBManager:
             if data["id"] == int(id):
                 return data
         return None
+    
+
+    @staticmethod
+    def add_table(data):
+        DBManager._tables.append(data)
+        DBManager.save()
 
 DBManager.load() # 不要忘记加载数据
 

@@ -704,6 +704,30 @@ def get_data_by_id():
 
 # 若要以其他方式获取数据，可以参考上方，调用DBManager的函数
 
+@app.route("/getSrcFile", methods=['GET'])
+def get_src_files_in_db():
+    filename = request.args.get('filename')
+    if not filename:
+        return {
+            'status': 400,
+            'message': 'Bad request: File name is required.',
+            'payload': {}
+        }, 400
+    
+    if len(filename.split(".")) == 1: # 如果没有后缀
+        filename += ".xlsx" # 默认后缀为xlsx
+    # 直接从files/文件夹中获取文件
+    file_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+    if not os.path.exists(file_path):
+        return {
+            'status': 404,
+            'message': 'Not found: File not found.',
+            'payload': {}
+        }, 404
+    return send_file(file_path, as_attachment=True, mimetype='application/octet-stream')
+
+
+
 
 if __name__ == "__main__":
     # app.run(host='127.0.0.1', port=5000)

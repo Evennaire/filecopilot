@@ -82,6 +82,7 @@
     "@radix-ui/react-toggle": "^1.0.3",
     "@radix-ui/react-tooltip": "^1.0.6",
     "@tanstack/react-table": "^8.14.0",
+    "antd": "^5.16.2",
     "axios": "^1.6.8",
     "class-variance-authority": "^0.6.1",
     "clsx": "^1.2.1",
@@ -94,12 +95,16 @@
     "path": "^0.12.7",
     "radix-ui": "^1.0.1",
     "react": "^18.2.0",
+    "react-datasheet": "^1.4.12",
     "react-day-picker": "^8.8.0",
     "react-dom": "^18.2.0",
+    "react-excel-renderer": "^1.1.0",
     "react-redux": "^8.1.1",
     "react-resizable-panels": "^2.0.13",
     "tailwind-merge": "^1.14.0",
     "tailwindcss-animate": "^1.0.7",
-    "usm-redux": "^4.2.0"
+    "usm-redux": "^4.2.0",
+    "xlsx": "^0.18.5",
+    "xlsx-renderer": "^2.4.7"
   }
 }

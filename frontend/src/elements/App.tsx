@@ -57,6 +57,10 @@ import AuditPage from "@/components/audit-page";
 import { useWebSocket } from "@/components/SocketContext"
 import config from '@/components/utils';
 
+import ExcelReader from "@/components/excel-reader"
+// import ExcelViewer from "@/components/excel-viewer"
+// import ExcelRenderer from "@/components/excel-renderer"
+
 interface Message {
   content: string;
   role: string;
@@ -292,7 +296,10 @@ function App(): JSX.Element {
         <div style={{ float: 'left', width: '900px', height: '660px' }}>
           <Button variant="outline" onClick={() => handleTableCellClick(filename)}>back to main page</Button>
           <ScrollArea style={{ float: 'left', width: '900px', height: '600px' }}>
-            <AuditPage filename={filename} />
+            {/* <AuditPage filename={filename} /> */}
+            <ExcelReader filename={filename} />
+            {/* <ExcelViewer /> */}
+            {/* <ExcelRenderer /> */}
           </ScrollArea>
 
 
