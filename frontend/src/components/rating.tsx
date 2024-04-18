@@ -2,18 +2,18 @@
 
 import * as React from "react";
 import { useState } from "react";
+
+//1各类前端组件
+//1.1 mui
 import Box from '@mui/material/Box';
 import Rating from '@mui/material/Rating';
+import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
+//1.2 shadcn
 import { Textarea } from "@/components/ui/textarea"
-
-import { CheckIcon } from "@radix-ui/react-icons"
-
-
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-
 import {
     Card,
     CardContent,
@@ -23,6 +23,10 @@ import {
     CardTitle,
 } from "@/components/ui/card"
 
+//1.3 radix
+import { CheckIcon } from "@radix-ui/react-icons"
+
+
 
 
 
@@ -30,17 +34,20 @@ function RatingComponent() {
 
 
     //用户输入数据
-    const [value, setValue] = React.useState<number | null>(2);
+    const [value1, setValue1] = React.useState<number | null>(2);
+    const [value2, setValue2] = React.useState<number | null>(4);
+
     const [inputValue, setInputValue] = React.useState<string>('');
     const [cardVisible, setCardVisible] = useState(true);
 
 
 
     // submit事件
-    
+
     const handleSubmit = () => {
         const userData = {
-            rating: value,
+            rating1: value1,
+            rating2: value2,
             inputValue: inputValue,
             timestamp: new Date().toISOString()
         };
@@ -60,18 +67,40 @@ function RatingComponent() {
         <Card style={{ transition: '0.3s ease-in-out' }}>
             <div style={{ display: cardVisible ? 'block' : 'none' }}>
                 <CardHeader style={{ marginLeft: '5px' }}>
-                    How would you like to rate this result?
+                    How would you like to rate our app?
                 </CardHeader>
                 <CardContent style={{ marginTop: '0px' }}>
-                    <Rating
-                        /* style={{ marginLeft: '96px', marginBottom: '18px' }} */
-                        name="simple-controlled"
-                        value={value}
-                        onChange={(event, newValue) => {
-                            setValue(newValue);
-                        }}
-                        size="large"
-                    />
+                <Stack spacing={1}>
+
+                    <Stack spacing={.2}>
+                    <p className="text-sm text-muted-foreground">· 生成结果是否好?</p>
+                        <Rating
+                            /* style={{ marginLeft: '96px', marginBottom: '18px' }} */
+                            name="simple-controlled"
+                            value={value1}
+                            onChange={(event, newValue) => {
+                                setValue1(newValue);
+                            }}
+                            size="large"
+                        />
+                        </Stack>
+                    <Stack spacing={.2}>
+                    <p className="text-sm text-muted-foreground">· 软件是否方便？</p>
+                        <Rating
+                            /* style={{ marginLeft: '96px', marginBottom: '18px' }} */
+                            name="simple-controlled"
+                            value={value2}
+                            onChange={(event, newValue) => {
+                                setValue2(newValue);
+                            }}
+                            size="large"
+                        />
+                        </Stack>
+                        </Stack>
+                    
+
+
+
                     <Textarea
                         style={{ marginTop: '10px', marginBottom: '10px' }}
                         placeholder="Tell us more..."

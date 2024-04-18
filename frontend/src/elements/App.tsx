@@ -23,7 +23,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
-
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 import { CaretUpIcon } from "@radix-ui/react-icons"
 
@@ -79,6 +79,7 @@ import config from '@/components/utils';
 interface Message {
   content: string;
   role: string;
+  timestamp: string;
 }
 
 
@@ -95,18 +96,25 @@ function UserMessage({ message }: { message: Message }) {
     display: 'flex',
     flexDirection: 'row',
     alignItems: 'center',
-    maxWidth: '80%', 
+    maxWidth: '80%',
 
   };
   const textStyle = {
     flexGrow: 1,
     textAlign: message.role === 'user' ? 'right' : 'left',
   };
+  const timeStyle = {
+    fontSize: '0.75rem',
+    color: '#4A5568',
+    marginLeft: message.role === 'user' ? '0px' : '10px',
+    marginRight: message.role === 'user' ? '10px' : '0px'
+  };
 
   return (
     <div style={{ display: 'flex', justifyContent: message.role === 'user' ? 'flex-end' : 'flex-start' }}>
       <Card style={cardStyle}>
-        <p sstyle={textStyle}>{message.content}</p>
+        <p>{message.content}</p>
+        {/* <p style={timeStyle}>{new Date(message.timestamp).toLocaleTimeString()}</p> */}
       </Card>
     </div>
   );
@@ -170,7 +178,7 @@ function App(): JSX.Element {
   // 处理用户发消息
   const sendMessage = () => {
     if (userInput.trim() !== "") {
-      const newQuery = { content: userInput, role: 'user' };
+      const newQuery = { content: userInput, role: 'user'/* , timestamp: new Date().toISOString() */ };
       setUserInput("");
       setSendingMessage(true); // 发送消息时禁用发送按钮
       setMessages(messages => [...messages, newQuery]);
@@ -188,6 +196,7 @@ function App(): JSX.Element {
       //     .finally(() => {
       //       setSendingMessage(false); // 发送完成后恢复发送按钮
       //     });
+
     }
   };
 
@@ -198,11 +207,12 @@ function App(): JSX.Element {
       console.log("Received message:", message);
       const progressData = message.message;
       if (progressData.progress === 100) {
-        const newAnswer = { content: progressData.message, role: 'assistant' };
+        const newAnswer = { content: progressData.message, role: 'assistant'/* , timestamp: new Date().toISOString() */ };
         setMessages(messages => [...messages, newAnswer]);
         setSendingMessage(false);
       } else {
-        const newAnswer = { content: JSON.stringify(progressData), role: 'assistant' };
+        const answerTimestamp = new Date().toISOString();
+        const newAnswer = { content: JSON.stringify(progressData), role: 'assistant'/* , timestamp: answerTimestamp  */ };
         setMessages(messages => [...messages, newAnswer]);
       }
     };
@@ -343,13 +353,19 @@ function App(): JSX.Element {
     return () => document.removeEventListener("keydown", down)
   }, [])
 
+  const [language, setLanguage] = useState('cn');  
+
+  const handleLanguageChange = (newLanguage) => {
+    setLanguage(newLanguage);
+  };
+
   return (
     <main className="px-6 py-2 flex justify-between items-center">
       <Card style={{ float: 'left', width: '240px', height: '650px' }}>
         <CardHeader>
           <CardTitle>Filemind</CardTitle>
-
         </CardHeader>
+
 
         <Command>
           <CommandList>
@@ -361,9 +377,25 @@ function App(): JSX.Element {
             <CommandGroup heading="Support">
               {/* <CommandItem>Help</CommandItem>
               <CommandItem>Settings</CommandItem> */}
+
+            </CommandGroup>
+            <CommandGroup heading={language === 'en' ? 'Language' : '语言'}>
+              <Tabs defaultValue="cn" className="w-[400px]" onValueChange={handleLanguageChange}>
+                <TabsList>
+                  <TabsTrigger value="cn">CN</TabsTrigger>
+                  <TabsTrigger value="en">EN</TabsTrigger>
+                </TabsList>
+
+              </Tabs>
             </CommandGroup>
           </CommandList>
         </Command>
+
+
+
+
+
+
 
       </Card>
 
@@ -374,18 +406,13 @@ function App(): JSX.Element {
             <ResizablePanel className="py-2" style={{ float: 'left', width: '800px' }}>
               <div className=" items-center justify-center p-6">
                 <h4 className="scroll-m-20 text-xl font-semibold tracking-tight py-4">
-                  Tasks list
+                {language === 'en' ? 'Tasks list' : '项目列表'}
                 </h4>
-                <div className=" space-y-2">
-                  {invoices.map((invoice) => (
-                    <TaskBox
-                      key={invoice.invoice}
-                      invoice={invoice}
-                      onItemClick={handleTableCellClick}
-                    />
-                  ))}
-                </div>
-                <div>
+                <div className="space-y-2">
+                  <div className="flex gap-3">
+                    <Button variant="outline" id="button_cleardb" onClick={handleClearDB}>清空数据库</Button>
+                    <Button id="button_initdb" onClick={handleUpload}>上传文件</Button>
+                  </div>
                   <Input type="file" id="choose_file" multiple onChange={handleFileChange} />
                   <div>
                     {files.length > 0 ? (
@@ -401,9 +428,18 @@ function App(): JSX.Element {
                       <p>没有选择文件</p>
                     )}
                   </div>
-                  <Button id="button_initdb" onClick={handleUpload}>上传文件</Button>
-                  <Button id="button_cleardb" onClick={handleClearDB}>清空数据库</Button>
+
                 </div>
+                <div className=" space-y-2">
+                  {invoices.map((invoice) => (
+                    <TaskBox
+                      key={invoice.invoice}
+                      invoice={invoice}
+                      onItemClick={handleTableCellClick}
+                    />
+                  ))}
+                </div>
+
                 <ul>
                   {progress.map((msg, index) => (
                     <li key={index}>{msg}</li>
