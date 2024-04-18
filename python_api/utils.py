@@ -72,7 +72,7 @@ milvus_host = "127.0.0.1" # 本地
 milvus_port = "19530"
 # test: 富佳数据
 # 可以再开别的数据库，比如yn: 英诺数据
-milvus_collection_name = "zhongchengxin"
+milvus_collection_name = "test"
 
 
 global_parallel = False

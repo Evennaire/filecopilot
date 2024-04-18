@@ -137,6 +137,10 @@ function App(): JSX.Element {
 
   const [open, setOpen] = React.useState(false)
 
+
+
+  // Chatbot消息功能
+
   const [messages, setMessages] = useState([
     { content: 'Hi! Could you help me do something?', role: 'user' },
     { content: 'Sure! What do you want me to do?', role: 'assistant' },
@@ -144,6 +148,12 @@ function App(): JSX.Element {
   ]);
 
   const [sendingMessage, setSendingMessage] = useState(false);
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter") {
+      sendMessage(); // 按下回车，发送消息函数
+    }
+  };
 
   // socket
   const { socket_addMessageHandler, socket_removeMessageHandler, socket_sendMessage } = useWebSocket();
@@ -198,13 +208,82 @@ function App(): JSX.Element {
 
 
   
+  // Init DB 初始化数据库功能
+  const [files, setFiles] = useState([]);
+  const [uploadingStatus, setUploadingStatus] = useState([]);
+  const [progress, setProgress] = useState([]); 
 
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter") {
-      sendMessage(); // 按下回车，发送消息函数
+  // 处理文件选择
+  const handleFileChange = (event) => {
+      setFiles(Array.from(event.target.files));
+      setUploadingStatus(Array.from(event.target.files).map(() => 'pending')); // 初始化上传状态为pending
+  };
+
+
+  // 上传文件并更新状态
+  const handleSingleFileUpload = async (file, index) => {
+    try {
+        const response = await axios.postForm(baseURL + '/uploadFile', { file: file });
+        const newStatus = [...uploadingStatus];
+        if (response.status === 200) {
+            newStatus[index] = 'success';
+            console.log('文件上传成功:', response.data['message']);
+        } else {
+            newStatus[index] = 'error';
+            console.error('文件上传失败:', response.data['message']);
+        }
+        setUploadingStatus(newStatus);
+    } catch (error) {
+        console.error('上传错误:', error);
+        const newStatus = [...uploadingStatus];
+        newStatus[index] = 'error';
+        setUploadingStatus(newStatus);
     }
   };
 
+
+  // 上传并解析所有选中的文件
+  const handleUpload = async () => {
+      await Promise.all(files.map((file, index) => handleSingleFileUpload(file, index)));
+      const fileNames = Array.from(files).map(file => file.name);
+      socket_sendMessage('init_file', {local_paths:fileNames});
+      console.log('emit')
+  };
+
+  useEffect(() => {
+    // 定义处理接收消息的函数
+    const handleMessage = message => {
+      console.log("Received message:", message);
+      const progressData = message.message;
+
+      const updatedProgress = [...progress, JSON.stringify(progressData)];  // 更新特定文件的进度
+      setProgress(updatedProgress);
+
+      if (progressData.progress === 100){
+        console.log(progressData);
+        alert('文件初始化完成！')
+      } else {
+        console.log(progressData);
+      }
+    };
+
+    const token = 'init_file_progress';
+    socket_addMessageHandler(token, handleMessage);
+
+    return () => {
+      socket_removeMessageHandler(token);
+    };
+  }, [socket_addMessageHandler, socket_removeMessageHandler]);
+
+
+  const handleClearDB = async () => {
+    const response = await axios.postForm(baseURL + '/clearDatabase', {});
+    if (response.status == 200) {
+      alert('数据库已清空！');
+    }
+  }
+
+  
   /* （不重要）缺接口：【已经操作过的文件列表】
   这个列表对应的ui是进入某一特定文件复核界面的入口，因此做demo可能需要把复核demo的文件放在这个列表里面 */
   const invoices = [
@@ -297,6 +376,30 @@ function App(): JSX.Element {
                     />
                   ))}
                 </div>
+                <div>
+                  <Input type="file" id="choose_file" multiple onChange={handleFileChange} />
+                  <div>
+                    {files.length > 0 ? (
+                        <div>
+                          <h3>已选择的文件：</h3>
+                          <ul>
+                              {files.map((file, index) => (
+                                  <li key={index}>{file.name} - {file.size} bytes</li>
+                              ))}
+                          </ul>
+                        </div>
+                    ) : (
+                        <p>没有选择文件</p>
+                    )}
+                  </div>
+                  <Button id="button_initdb" onClick={handleUpload}>上传文件</Button>
+                  <Button id="button_cleardb" onClick={handleClearDB}>清空数据库</Button>
+                </div>
+                  <ul>
+                      {progress.map((msg, index) => (
+                          <li key={index}>{msg}</li>
+                      ))}
+                  </ul>
               </div>
 
             </ResizablePanel>
