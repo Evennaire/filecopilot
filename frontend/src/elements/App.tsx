@@ -15,6 +15,15 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { ScrollArea } from "@/components/ui/scroll-area"
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb"
+
 
 import { CaretUpIcon } from "@radix-ui/react-icons"
 
@@ -54,6 +63,15 @@ import {
 import QueryCompleted from "@/components/process-visualization";
 import Query1 from "@/components/process-2";
 import AuditPage from "@/components/audit-page";
+//2.rating
+import Rating from "@/components/rating";
+//3.taskbox
+import TaskBox from "@/components/task-box";
+
+
+// import io from 'socket.io-client';
+import axios from "axios"
+import { set } from "date-fns"
 import { useWebSocket } from "@/components/SocketContext"
 import config from '@/components/utils';
 
@@ -71,16 +89,20 @@ function UserMessage({ message }: { message: Message }) {
   const cardStyle = {
     marginTop: '10px',
     border: '1px solid #CBD5E1',
-    borderBottomRightRadius: message.role === 'user' ? '0px' : '10px',
-    borderBottomLeftRadius: message.role === 'assistant' ? '0px' : '10px',
+    borderRadius: '20px',
+    borderBottomRightRadius: message.role === 'user' ? '0px' : '20px',
+    borderBottomLeftRadius: message.role === 'assistant' ? '0px' : '20px',
     backgroundColor: message.role === 'user' ? '#F1F5F9' : '#FFFFFF',
     boxShadow: '0 0 0 0',
+    
   };
 
   return (
+    <div style={{width:'100%',height:'50px'}}>
     <Card style={cardStyle}>
       <p style={{ margin: '10px' }}>{message.content}</p>
     </Card>
+    </div>
   );
 }
 
@@ -197,6 +219,32 @@ function App(): JSX.Element {
       invoice: "YKY",
 
     },
+    {
+      invoice: "N/A",
+
+    },
+    {
+      invoice: "N/A",
+
+    },
+    {
+      invoice: "N/A",
+
+    },
+    {
+      invoice: "N/A",
+
+    },
+    {
+      invoice: "N/A",
+
+    },
+    {
+      invoice: "N/A",
+
+    },
+    
+
   ]
 
   React.useEffect(() => {
@@ -211,8 +259,8 @@ function App(): JSX.Element {
   }, [])
 
   return (
-    <main className="px-6 py-2 flex justify-between items-center" style={{}}>
-      <Card style={{ float: 'left', width: '240px', height: '680px' }}>
+    <main className="px-6 py-2 flex justify-between items-center">
+      <Card style={{ float: 'left', width: '240px', height: '650px' }}>
         <CardHeader>
           <CardTitle>Filemind</CardTitle>
 
@@ -221,7 +269,7 @@ function App(): JSX.Element {
         <Command>
           <CommandList>
             <CommandGroup heading="General">
-              <CommandItem>Dashboard</CommandItem>
+              <CommandItem>Home</CommandItem>
               {/* <CommandItem>Database</CommandItem> */}
             </CommandGroup>
             <CommandSeparator />
@@ -240,14 +288,16 @@ function App(): JSX.Element {
           <ResizablePanelGroup direction="horizontal" style={{ float: 'left', width: '930px', height: '660px' }}>
             <ResizablePanel className="py-2" style={{ float: 'left', width: '800px' }}>
               <div className=" items-center justify-center p-6">
+                <h4 className="scroll-m-20 text-xl font-semibold tracking-tight py-4">
+                  Tasks list
+                </h4>
                 <div className=" space-y-2">
                   {invoices.map((invoice) => (
-                    <div className="flex rounded-md border px-4 py-2 text-sm shadow-sm jusify-between" key={invoice.invoice} style={{ backgroundColor: '#F1F5F9', border: '1px solid #666F8D', padding: '10px', paddingRight: '-100px' }} >
-                      <div className="font-medium" style={{ width: '300px' }}>{invoice.invoice}</div>
-                      <div className="font-medium">
-                        <Badge variant="outline" onClick={() => handleTableCellClick(invoice)} style={{ cursor: 'pointer', backgroundColor: '#ffffff' }}>audit</Badge> {/* 将文件名作为参数传入 */}
-                      </div>
-                    </div>
+                    <TaskBox
+                      key={invoice.invoice}
+                      invoice={invoice}
+                      onItemClick={handleTableCellClick}
+                    />
                   ))}
                 </div>
               </div>
@@ -255,17 +305,17 @@ function App(): JSX.Element {
             </ResizablePanel>
             <ResizableHandle withHandle />
 
-            <ResizablePanel className="gap-2" defaultSize={52} style={{ padding: '10px' }}>
-              <ScrollArea className="h-[600px] rounded-md border p-4">
-                <Card className="flex justify-between items-center" style={{ width: '100%' }}>
-                  <CardTitle style={{ margin: '10px', fontSize: '20px' }}>My Copilot</CardTitle>
-                </Card>
-
-                <div className='chat-area'>
-                  <div>
-                    {messages.map((message, index) => (
-                      <UserMessage key={index} message={message} />
-                    ))}
+            <ResizablePanel className="gap-2" defaultSize={52} style={{ padding: '4px' }}>
+              <Card className="flex justify-between items-center" style={{ width: '94%', marginLeft: '3%' }}>
+                <h4 className="scroll-m-20 text-xl font-semibold tracking-tight px-4 py-4">My Copilot</h4>
+              </Card>
+              <ScrollArea className="h-[500px] rounded-md p-4">
+                <div className='chat-area'>    
+                    
+                      {messages.map((message, index) => (
+                        <UserMessage key={index} message={message} />
+                      ))}
+                      
                     {/* 缺接口：【过程可视化和展示部分1/2】
                     过程可视化查询/解析的不同阶段->可以显示不同的组件，
                     （下面的QueryCompleted是全部四个查询进程结束后的组件，
@@ -276,14 +326,16 @@ function App(): JSX.Element {
                     3.点每个可见进程下的show more可以查看 具体的查询/解析过程的内容（也需要接口，在component/process-title那个文件里）
                     目前的组件文案是数据查询的文案，不是表格解析/生成表格的文案，这个需要多写几个组件的variant去改，不过不确定不同场景的文案可不可以一并定义？
                      */}
+                    <div style={{marginTop:'38px'}}>
                     <QueryCompleted invoice={invoices.length > 0 ? invoices[0] : null} handleTableCellClick={handleTableCellClick} />
                     {/* <Query1></Query1> */}
-                  </div>
+                    </div>
+                     
                 </div>
               </ScrollArea>
 
               <div className="send-area flex gap-2 py-2">
-                <Input style={{ width: "80%", marginLeft: '10px' }} value={userInput} disabled={sendingMessage} onChange={handleInputChange} onKeyDown={handleKeyDown} placeholder="在此输入消息"></Input>
+                <Input style={{ width: "85%", marginLeft: '10px' }} value={userInput} disabled={sendingMessage} onChange={handleInputChange} onKeyDown={handleKeyDown} placeholder="在此输入消息"></Input>
                 <Button variant="secondary" size="icon" disabled={sendingMessage} onClick={() => sendMessage()}>
                   <PaperPlaneIcon className="h-4 w-4" />
                 </Button>
@@ -295,15 +347,25 @@ function App(): JSX.Element {
         </div>) : (
         <div style={{ float: 'left', width: '900px', height: '660px' }}>
           <Button variant="outline" onClick={() => handleTableCellClick(filename)}>back to main page</Button>
-          <ScrollArea style={{ float: 'left', width: '900px', height: '600px' }}>
+          <Breadcrumb className="p-4">
+            <BreadcrumbList>
+              <BreadcrumbItem>
+                <BreadcrumbLink onClick={() => handleTableCellClick(filename)} style={{ cursor: 'pointer' }}>Home</BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbLink href="/">{filename}</BreadcrumbLink>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
+
+          {/* <Button variant="outline" onClick={() => handleTableCellClick(filename)}>back to main page</Button> */}
+          <ScrollArea style={{ float: 'left', width: '900px', height: '600px', border: '0px' }}>
             {/* <AuditPage filename={filename} /> */}
             <ExcelReader filename={filename} />
             {/* <ExcelViewer /> */}
             {/* <ExcelRenderer /> */}
           </ScrollArea>
-
-
-
         </div>
       )}
     </main>

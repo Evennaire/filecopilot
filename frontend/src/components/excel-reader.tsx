@@ -341,7 +341,7 @@ const ExcelReader = ({filename}: {filename: string}) => {
           const merges = ws['!merges'] as XLSX.Range[];
           const headers = XLSX.utils.sheet_to_json(ws, { header: 1 })[0] as string[];
           const data = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false }).slice(1) as (string | null)[][];
-          console.log(headers, data);
+          // console.log(headers, data);
 
           const styles: { [cellRef: string]: React.CSSProperties } = {};
           for (let R = range.s.r; R <= range.e.r; ++R) {
@@ -419,13 +419,11 @@ const ExcelReader = ({filename}: {filename: string}) => {
             <tr key={rowIndex}>
               {row.map((cell, colIndex) => {
                 const cellRef = XLSX.utils.encode_cell({ r: rowIndex + 1, c: colIndex });
-                console.log(cellRef);
+                // console.log(cellRef);
                 const style = { ...applyMerges(rowIndex, colIndex), ...getCellStyle(worksheet[cellRef]) };
                 return (
                   <td key={cellRef} style={style} colSpan={style.colSpan} rowSpan={style.rowSpan}>
                     {cell}
-                    {/* {rowIndex}
-                    {cellRef } */}
                   </td>
                 );
               })}

@@ -15,6 +15,7 @@ class Node:
     def __init__(self, token, left=None, right=None):
         self.type = token.type
         self.value = token.value
+        self.value_print = token.value if token.type != 'VAR' else f'"{token.value}"'
         self.left = left
         self.right = right
 
@@ -25,8 +26,8 @@ class Node:
         if node is None:
             return ''
         if node.left is None and node.right is None:
-            return str(node.value)
-        return f"({self._traverse(node.left)} {node.value} {self._traverse(node.right)})"
+            return str(node.value_print)
+        return f"({self._traverse(node.left)} {node.value_print} {self._traverse(node.right)})"
     
     def factor_traverse(self, node):
         if node is None:
@@ -65,7 +66,7 @@ def tokenize(expression):
         ('OP',       r'[+\-*/]'),            # Arithmetic operators
         ('LPAREN',   r'\('),                 # Left parenthesis
         ('RPAREN',   r'\)'),                 # Right parenthesis
-        ('VAR',      r'\b[a-zA-Z\u4e00-\u9fa5]+[a-zA-Z\u4e00-\u9fa5\d]*\b'), # Variables
+        ('VAR',      r'"[^"]+"'),            # Variables
         ('SKIP',     r'[ \t]'),              # Skip over spaces and tabs
     ]
     token_regex = '|'.join('(?P<%s>%s)' % pair for pair in token_specification)
@@ -76,36 +77,35 @@ def tokenize(expression):
             value = float(value) if '.' in value else int(value)
         elif kind == 'SKIP':
             continue
+        elif kind == 'VAR':
+            value = value.strip('"')  # Remove the surrounding quotes
         tokens.append(Token(kind, value))
     return tokens
 
 def parse(tokens):
-    def parse_factor(tokens, start): # 找出接下来的token里的计算项（factor），返回一个节点。如果遇到左括号，忽略后继续往下找expression，直到遇到右括号，左右括号合起来是一个完整的expression，作为一个计算项
+    def parse_factor(tokens, start):
         token = tokens[start]
-        # print("parse_factor ", token)
         if token.type == 'NUMBER' or token.type == 'VAR':
-            return Node(token), start+1
+            return Node(token), start + 1
         elif token.type == 'LPAREN':
-            node, new_start = parse_expr(tokens, start+1)
-            while tokens[new_start].type == 'RPAREN':
-                new_start += 1
-            return node, new_start
+            node, new_start = parse_expr(tokens, start + 1)
+            if tokens[new_start].type != 'RPAREN':
+                raise Exception("Missing ')'")
+            return node, new_start + 1
 
     def parse_term(tokens, start):
         node, new_start = parse_factor(tokens, start)
-        # print("parse_term ", node)
-        while new_start < len(tokens) and tokens[new_start].value in ('*', '/'):
+        while new_start < len(tokens) and tokens[new_start].type == 'OP' and tokens[new_start].value in ('*', '/'):
             token = tokens[new_start]
-            new_node, new_start = parse_factor(tokens, new_start+1)
+            new_node, new_start = parse_factor(tokens, new_start + 1)
             node = Node(token, left=node, right=new_node)
         return node, new_start
 
     def parse_expr(tokens, start):
         node, new_start = parse_term(tokens, start)
-        # print("parse_expr ", node)
-        while new_start < len(tokens) and tokens[new_start].value in ('+', '-'):
+        while new_start < len(tokens) and tokens[new_start].type == 'OP' and tokens[new_start].value in ('+', '-'):
             token = tokens[new_start]
-            new_node, new_start = parse_term(tokens, new_start+1)
+            new_node, new_start = parse_term(tokens, new_start + 1)
             node = Node(token, left=node, right=new_node)
         return node, new_start
 
@@ -123,13 +123,13 @@ class Formula:
         self.factor_keys = []
 
         if '=' in _expression:
-            self.result_key = _expression.split('=')[0].strip()
+            self.result_key = _expression.split('=')[0].strip().strip('"').strip()
             self.tokens = tokenize(_expression.split('=')[1].strip())
             if len(self.tokens) > 0:
                 try:
                     self.ast = parse(self.tokens)
-                except:
-                    print("公式转换失败：解析异常, 原公式：", _expression)
+                except Exception as e:
+                    print("公式转换失败：解析异常, 原公式：", _expression, e)
             else:
                 print("公式转换失败：不含可识别token, 原公式：", _expression)
         else:
@@ -140,7 +140,7 @@ class Formula:
             print("公式转换成功", self)
     
     def __str__(self) -> str:
-        return self.result_key + " = " + str(self.ast)
+        return f'"{self.result_key}" = {str(self.ast)}' 
 
     def evaluate(self, **args):
         return self.ast.evaluate(**args)
@@ -153,6 +153,14 @@ class Formula:
     
     def get_str(self):
         return self.__str__()
+    
+    def is_equivalent(self, other):
+        """Compares two formulas to determine if they are equivalent."""
+        if not isinstance(other, Formula):
+            return False
+        # Compare result keys and the sorted list of factor keys
+        return (self.result_key == other.result_key and
+                sorted(self.factor_keys) == sorted(other.factor_keys))
 
 # 计算两个tuple的相似度
 # def tuple_similarity(tuple1, tuple2):
@@ -195,7 +203,7 @@ def get_formula_of_result(tuple, formulas, db):
                     involved_items.append(item['content']['para'])
             # 每个factor，只保留相似度最大的唯一tuple
             best_item = max(involved_items, key=lambda item: para_similarity(tuple, item)) if len(involved_items) > 0 else None
-            if para_similarity(tuple, best_item) < 0.3:
+            if best_item != None and para_similarity(tuple, best_item) < 0.3:
                 best_item = None
             involved_items_per_factor[factor] = best_item
         involved_items_per_formula.append(involved_items_per_factor)
@@ -275,10 +283,11 @@ def get_relations(value_tuple, all_formulas):
     return formulas, trends_data
 
 if __name__ == "__main__":
-    # formula = Formula("总资产 =(合营企业资产+联营企业资产) / 2 + 本司资产")
+    # formula = Formula('"总资产" =("合营企业资产"+"联营企业资产") / 2 + "本司资产"')
     # print(formula.evaluate(合营企业资产=100, 联营企业资产=200, 本司资产=300))
+    # print(formula.get_str())
 
-    # formula_strings = ["资产总计 =非流动资产合计+流动资产合计", ""]
+    # formula_strings = ['"D" = ("A" + "/.)B") + "C"', formula.get_str()]
     # formulas = [Formula(formula_string) for formula_string in formula_strings]
 
     # db_path = "db.json"
