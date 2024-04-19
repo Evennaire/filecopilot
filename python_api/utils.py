@@ -67,8 +67,8 @@ neo4j_uri = "neo4j://175.27.154.12:7687"
 neo4j_auth = ("neo4j", "REMOVED_SECRET")
 
 # milvus向量数据库可以开多个
-milvus_host = "127.0.0.1" # 本地
-# milvus_host="101.6.41.93" # 实验室服务器
+# milvus_host = "127.0.0.1" # 本地
+milvus_host="101.6.41.93" # 实验室服务器
 milvus_port = "19530"
 # test: 富佳数据
 # 可以再开别的数据库，比如yn: 英诺数据

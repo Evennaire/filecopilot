@@ -244,10 +244,15 @@ function App(): JSX.Element {
 
   // 上传并解析所有选中的文件
   const handleUpload = async () => {
-      await Promise.all(files.map((file, index) => handleSingleFileUpload(file, index)));
-      const fileNames = Array.from(files).map(file => file.name);
-      socket_sendMessage('init_file', {local_paths:fileNames});
-      console.log('emit')
+      if (files.length > 0) {
+        await Promise.all(files.map((file, index) => handleSingleFileUpload(file, index)));
+        const fileNames = Array.from(files).map(file => file.name);
+        socket_sendMessage('init_file', {local_paths:fileNames});
+        console.log('emit init_file')
+      } else {
+        alert('未选择文件！')
+      }
+      
   };
 
   useEffect(() => {
@@ -261,6 +266,7 @@ function App(): JSX.Element {
 
       if (progressData.progress === 100){
         console.log(progressData);
+        updateFileList();
         alert('文件初始化完成！')
       } else {
         console.log(progressData);
@@ -279,6 +285,7 @@ function App(): JSX.Element {
   const handleClearDB = async () => {
     const response = await axios.postForm(baseURL + '/clearDatabase', {});
     if (response.status == 200) {
+      updateFileList();
       alert('数据库已清空！');
     }
   }
@@ -286,44 +293,46 @@ function App(): JSX.Element {
   
   /* （不重要）缺接口：【已经操作过的文件列表】
   这个列表对应的ui是进入某一特定文件复核界面的入口，因此做demo可能需要把复核demo的文件放在这个列表里面 */
-  const invoices = [
+  const [invoices, setInvoices] = useState([
     {
       invoice: "LS",
-
     },
     {
       invoice: "YKY",
+    }
+  ]);
 
-    },
-    {
-      invoice: "N/A",
+  const updateFileList = () => {
+    axios.postForm(baseURL + '/getFileList', {})
+    .then((response) => {
+      if (response.status === 200) {
+        const file_list = response.data['payload']['list'];
+        console.log('获取文件列表成功:', file_list.map(str => ({ invoice: str })));
 
-    },
-    {
-      invoice: "N/A",
+        setInvoices([
+          {
+            invoice: "LS",
+          },
+          {
+            invoice: "YKY",
+          }, 
+          ...file_list.map(str => ({ invoice: str }))]);
 
-    },
-    {
-      invoice: "N/A",
+        console.log(invoices)
+      } else {
+          console.error('获取文件列表失败:', response.data['message']);
+      }
+    })
+    .finally(() => {
+    });
+  }
 
-    },
-    {
-      invoice: "N/A",
+  useEffect(() => {
+    updateFileList();
+  },[])
 
-    },
-    {
-      invoice: "N/A",
 
-    },
-    {
-      invoice: "N/A",
-
-    },
-    
-
-  ]
-
-  React.useEffect(() => {
+  useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
         e.preventDefault()

@@ -18,7 +18,7 @@ from search2 import get_answer2
 from flask_sockets import Sockets, Rule
 from flask_cors import CORS
 from readpdf_scanned import readpdf_scanned
-from milvus import clear_db
+from milvus import clear_db, get_all_files_from_milvus
 from graph_database import clear_graphdb
 
 from gevent import monkey
@@ -54,6 +54,7 @@ def echo_socket(ws):
                 message_json = json.loads(message)
             except Exception as e:
                 print(f"Error: socket消息解析错误，原消息：{message}")
+                continue
             message_token = message_json['token']
             message_body = message_json['message']
 
@@ -173,7 +174,7 @@ def fill_file(content):
 
 # @socketio.on('get_src_files_in_db')
 def get_src_files(data):
-    file_list = get_all_src_file_names()
+    file_list = get_all_files_from_milvus()
     # socketio.emit('get_src_files_in_db_answer', {"file_list": file_list})
 
 
@@ -522,7 +523,26 @@ def clear_database():
     }
     return response
 
-
+# 获取源文件列表
+@app.route("/getFileList", methods=['POST'])
+def get_file_list():
+    response = {
+        'status': 200,
+        'message': "success",
+        'payload': {}
+    }
+    try:
+        file_list = get_all_files_from_milvus()
+    except Exception as e:
+        print(e)
+        response['status'] = 400
+        response['message'] = "与数据库的连接断开"
+        return response
+    response['payload'] = {
+        "list": file_list
+    }
+    print(response)
+    return response
 
 @app.route("/uploadFile", methods=['POST'])
 def upload_file():
