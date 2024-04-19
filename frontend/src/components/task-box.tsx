@@ -11,8 +11,10 @@ const TaskBox = ({ invoice, onItemClick }) => {
       padding: '6px',
       backgroundColor: '#F1F5F9',
       justifyContent: 'space-between', // fixed typo in 'justify-between'
-      boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)', // equivalent to 'shadow-sm'
+      // boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)', 
+      // equivalent to 'shadow-sm'
       fontSize: '0.875rem', // equivalent to 'text-sm'
+      boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
     },
     invoiceNumber: {
       fontWeight: '500', // equivalent to 'font-medium'
