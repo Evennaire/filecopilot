@@ -4,7 +4,7 @@ from embedding import process_embedding
 import hashlib
 # Imports a PyMilvus package:
 from pymilvus import (
-    connections,
+    # connections,
     utility,
     FieldSchema,
     CollectionSchema,
@@ -25,19 +25,18 @@ def hash(content) -> str:
 def init_db():
     if is_milvus_server:
         print("Milvus Database: connecting to ", milvus_host, milvus_port)
-        connection = connections.connect(
-            alias="default", 
+        milvus_client = MilvusClient(
             host=milvus_host,
             port=milvus_port,
+            db_name="default"
         )
     else:
         print("Milvus Database: connecting to ", milvus_endpoint, milvus_token)
-        connection = connections.connect(
-            alias="default", 
+        milvus_client = MilvusClient(
             uri=milvus_endpoint,
-            token=milvus_token
+            token=milvus_token,
+            db_name="default"
         )
-    milvus_client = MilvusClient(connections=connection)
 
     if milvus_collection_name in milvus_client.list_collections():
         print("Loading collection: ", milvus_collection_name)
@@ -188,19 +187,18 @@ def query_db(text, top_k):
 def clear_db() -> str:
     if is_milvus_server:
         print("Milvus Database: connecting to ", milvus_host, milvus_port)
-        connection = connections.connect(
-            alias="default", 
+        milvus_client = MilvusClient(
             host=milvus_host,
             port=milvus_port,
+            db_name="default"
         )
     else:
         print("Milvus Database: connecting to ", milvus_endpoint, milvus_token)
-        connection = connections.connect(
-            alias="default", 
+        milvus_client = MilvusClient(
             uri=milvus_endpoint,
-            token=milvus_token
+            token=milvus_token,
+            db_name="default"
         )
-    milvus_client = MilvusClient(connections=connection)
 
     if milvus_collection_name in milvus_client.list_collections():
         res = milvus_client.drop_collection(milvus_collection_name)
@@ -214,7 +212,7 @@ if __name__ == "__main__":
     print(client.list_collections())
     print([client.query(collection_name=collection, output_fields=["count(*)"], filter='')[0]['count(*)'] for collection in client.list_collections()])
 
-    # 测试加入数据
+    # 测试加入数据pip
     json_contents = [
             {
             "src": {
