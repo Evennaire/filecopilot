@@ -758,7 +758,10 @@ if __name__ == "__main__":
         
 
     options = {
-        'bind': '127.0.0.1:5050'
+        # 'bind': '0.0.0.0:5050',
+        # 'workers': 2,
+        # 'timeout': 6000,
+        # 'worker_class': 'geventwebsocket.gunicorn.workers.GeventWebSocketWorker'
     }
 
     Application(app, options).run()
