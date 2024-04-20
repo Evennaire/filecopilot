@@ -23,12 +23,20 @@ def hash(content) -> str:
     return hash_obj.hexdigest()
 
 def init_db():
-    print("Milvus Database: connecting to ", milvus_host, milvus_port)
-    connection = connections.connect(
-        alias="default", 
-        host=milvus_host,
-        port=milvus_port
-    )
+    if is_milvus_server:
+        print("Milvus Database: connecting to ", milvus_host, milvus_port)
+        connection = connections.connect(
+            alias="default", 
+            host=milvus_host,
+            port=milvus_port,
+        )
+    else:
+        print("Milvus Database: connecting to ", milvus_endpoint, milvus_token)
+        connection = connections.connect(
+            alias="default", 
+            uri=milvus_endpoint,
+            token=milvus_token
+        )
     milvus_client = MilvusClient(connections=connection)
 
     if milvus_collection_name in milvus_client.list_collections():
@@ -178,12 +186,20 @@ def query_db(text, top_k):
     return contexts, context_contents, content_with_score, contexts_with_metadatas
 
 def clear_db() -> str:
-    print("Milvus Database clearing: connecting to ", milvus_host, milvus_port)
-    connection = connections.connect(
-        alias="default", 
-        host=milvus_host,
-        port=milvus_port
-    )
+    if is_milvus_server:
+        print("Milvus Database: connecting to ", milvus_host, milvus_port)
+        connection = connections.connect(
+            alias="default", 
+            host=milvus_host,
+            port=milvus_port,
+        )
+    else:
+        print("Milvus Database: connecting to ", milvus_endpoint, milvus_token)
+        connection = connections.connect(
+            alias="default", 
+            uri=milvus_endpoint,
+            token=milvus_token
+        )
     milvus_client = MilvusClient(connections=connection)
 
     if milvus_collection_name in milvus_client.list_collections():
@@ -199,26 +215,26 @@ if __name__ == "__main__":
     print([client.query(collection_name=collection, output_fields=["count(*)"], filter='')[0]['count(*)'] for collection in client.list_collections()])
 
     # 测试加入数据
-    # json_contents = [
-    #         {
-    #         "src": {
-    #             "src_file_name": "./files/河北省促进民间投资高质量发展若干措施的通知.docx",
-    #             "src_file_path": "河北省促进民间投资高质量发展若干措施的通知.docx",
-    #             "src_page": 0,
-    #             "src_row": 0
-    #         },
-    #         "para": "河北省促进民间投资高质量发展的若干措施",
-    #         "nodes": [],
-    #         "properties": [],
-    #         "relations": []
-    #     }
-    # ]
-    # embeddings = process_embedding(json_contents,1)
-    # store_to_db_milvus(embeddings)
+    json_contents = [
+            {
+            "src": {
+                "src_file_name": "./files/河北省促进民间投资高质量发展若干措施的通知.docx",
+                "src_file_path": "河北省促进民间投资高质量发展若干措施的通知.docx",
+                "src_page": 0,
+                "src_row": 0
+            },
+            "para": "河北省促进民间投资高质量发展的若干措施",
+            "nodes": [],
+            "properties": [],
+            "relations": []
+        }
+    ]
+    embeddings = process_embedding(json_contents,1)
+    store_to_db_milvus(embeddings)
 
     # 测试查询数据
-    # contexts, context_contents, content_with_score, contexts_with_metadatas = query_db("['公司', '资产', '资产总计']", top_k=8)
-    # print(contexts_with_metadatas)
+    contexts, context_contents, content_with_score, contexts_with_metadatas = query_db("['公司', '资产', '资产总计']", top_k=8)
+    print(contexts_with_metadatas)
 
     # 测试输出源文件列表
     print(get_all_files_from_milvus())
