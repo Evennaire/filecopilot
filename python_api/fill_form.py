@@ -28,7 +28,7 @@ def get_answer_to_fill(query_all, query_rows, extra_instruction, extra_knowledge
     for query_row, strategy in zip(query_rows, strategies):
         # print("all strategy: " + strategy)
         #! TODO
-        contexts, context_contents, contexts_with_metadatas = get_contexts(query_row, strategy, filling_table=True)
+        contexts, context_contents, contexts_with_metadatas = get_contexts(query_row, strategy, top_k=10, filling_table=True)
         to_log_file("fill", query_row)
         to_log_file("fill", strategy)
         to_log_file("fill", context_contents)

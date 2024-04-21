@@ -68,7 +68,7 @@ def transform_product_info(product_list, product_type, sheet_name, full_path):
         transformed_data.append(transformed_product)
     return transformed_data
 
-def transform_non_table_info(paragraphs, file_name, sheet_name, local_path):
+def transform_non_table_info(paragraphs, file_path, sheet_name, local_path):
     """
     :param paragraphs: 包含纯文本的string列表。
     :param file_name: 用于 'file' 部分和 'relations' 部分的文件名。
@@ -81,7 +81,7 @@ def transform_non_table_info(paragraphs, file_name, sheet_name, local_path):
 
         transformed_product = {
             "src": { 
-                "src_file_name": file_name, 
+                "src_file_name": os.path.basename(file_path), 
                 "src_file_path": local_path, 
                 "src_page": 0,
                 "src_row": 0

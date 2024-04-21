@@ -675,7 +675,7 @@ def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick,
 
             # # 构建结果字典
             # result = {
-            #     "src": {"src_file_name": main_table_title, "src_file_path": local_path, "src_page": sheet_name, "src_row": row},
+            #     "src": {"src_file_name": os.path.basename(file_path), "src_file_path": local_path, "src_page": sheet_name, "src_row": row},
             #     "para": data_dict,
             #     "nodes": nodes,
             #     "properties": properties,
@@ -732,7 +732,7 @@ def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick,
 
                 # 构建结果字典
                 result = {
-                    "src": {"src_file_name": main_table_title, "src_file_path": local_path, "src_page": sheet_name, "src_row": row, "src_col": col_origin_index},
+                    "src": {"src_file_name": os.path.basename(file_path), "src_file_path": local_path, "src_page": sheet_name, "src_row": row, "src_col": col_origin_index},
                     "subtable_title": subtable_title, # 用于标记分表，但不是ground truth
                     "para": para,
                     # "nodes": [],
@@ -772,7 +772,7 @@ def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick,
     
 
         # results.append({
-        #     "src": {"src_file_name": main_table_title, "src_file_path": local_path, "src_page": sheet_name, "src_row": 0},
+        #     "src": {"src_file_name": os.path.basename(file_path), "src_file_path": local_path, "src_page": sheet_name, "src_row": 0},
         #     "para": None,
         #     "nodes": nodes,
         #     "properties": properties,
@@ -833,7 +833,7 @@ def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick,
                 'id': base_idx,
                 'formula_str': formula.get_str(),
                 'expression': formula.expression,
-                'src': {"src_file_name": main_table_title, "src_file_path": local_path, "src_page": sheet_name, "src_row": -1, "src_col": -1},
+                'src': {"src_file_name": os.path.basename(file_path), "src_file_path": local_path, "src_page": sheet_name, "src_row": -1, "src_col": -1},
             })
             base_idx += 1
 

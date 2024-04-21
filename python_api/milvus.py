@@ -2,15 +2,15 @@ from typing import List, Dict
 from embedding import process_embedding
 
 import hashlib
-import openai
 # Imports a PyMilvus package:
 from pymilvus import (
-    connections,
+    # connections,
     utility,
     FieldSchema,
     CollectionSchema,
     DataType,
     Collection,
+    MilvusClient,
 )
 
 from utils import *
@@ -23,30 +23,68 @@ def hash(content) -> str:
     return hash_obj.hexdigest()
 
 def init_db():
-    openai.api_key = global_api_key
-    connections.connect("default", host=milvus_host, port=milvus_port)
-
-    if milvus_collection_name in utility.list_collections():
-        collection = Collection(name=milvus_collection_name)
+    if is_milvus_server:
+        print("Milvus Database: connecting to ", milvus_host, milvus_port)
+        milvus_client = MilvusClient(
+            host=milvus_host,
+            port=milvus_port,
+            db_name="default"
+        )
     else:
-        # Creates a collection:
-        fields = [
-            FieldSchema(name="id", dtype=DataType.VARCHAR, max_length=10000, is_primary=True, auto_id=False),
-            FieldSchema(name="data", dtype=DataType.VARCHAR, max_length=10000),
-            FieldSchema(name="embeddings", dtype=DataType.FLOAT_VECTOR, dim=1536),
-            FieldSchema(name="metadata", dtype=DataType.JSON)
-        ]
-        schema = CollectionSchema(fields, "a description")
-        collection = Collection(milvus_collection_name, schema)
+        print("Milvus Database: connecting to ", milvus_endpoint, milvus_token)
+        milvus_client = MilvusClient(
+            uri=milvus_endpoint,
+            token=milvus_token,
+            db_name="default"
+        )
 
-    # print(collection)
-    return collection
+    if milvus_collection_name in milvus_client.list_collections():
+        print("Loading collection: ", milvus_collection_name)
+    else:
+        print("Creating collection: ", milvus_collection_name)
+        schema = milvus_client.create_schema(
+            auto_id=False,
+            enable_dynamic_field=False,
+        )
+        schema.add_field(field_name="id", datatype=DataType.VARCHAR, max_length=10000, is_primary=True)
+        schema.add_field(field_name="embeddings", datatype=DataType.FLOAT_VECTOR, dim=1536)
+        schema.add_field(field_name="data", datatype=DataType.VARCHAR, max_length=10000)
+        schema.add_field(field_name="metadata", datatype=DataType.JSON)
+
+        index_params = milvus_client.prepare_index_params(
+            field_name="embeddings",
+            index_type="IVF_FLAT",
+            metric_type="L2",
+            params={"nlist": 128}
+        )
+
+        milvus_client.create_collection(
+            collection_name=milvus_collection_name, 
+            schema=schema, 
+            index_params=index_params,
+        )
+        
+        # print(milvus_client.describe_collection(collection_name=milvus_collection_name))
+
+    return milvus_client
+
+def get_all_files_from_milvus():
+    client = init_db()
+    result = client.query(collection_name=milvus_collection_name, filter="id != ''", output_fields=["metadata"])
+    file_names = set()
+    for item in result:
+        metadata = item["metadata"]  # Assuming metadata is stored as a JSON string
+        src_file_name = metadata["src_file_name"]
+        if src_file_name:
+            file_names.add(src_file_name)
+    return list(file_names)
+
 
 def store_to_db_milvus(embeddings: Dict[str, List]) -> int:
     # 初始化 Pinecone
-    collection = init_db()
+    client = init_db()
 
-    inputs = [[],[],[],[]] # 
+    inputs = []
     count = 0
     embedding_length = len(embeddings)
     contents = [item[0] for item in embeddings]
@@ -67,104 +105,139 @@ def store_to_db_milvus(embeddings: Dict[str, List]) -> int:
         content = contents[i]
         embedding = vectors[i]
         metadata = metadatas[i]
-        inputs[0].append(hash(content))
-        inputs[1].append(str(content))
-        inputs[2].append(embedding)
-        inputs[3].append(metadata)
+        inputs.append({
+            'id': hash(content),
+            'embeddings': embedding,
+            'data': str(content),
+            'metadata': metadata
+        })
 
     BATCH_SIZE = 200  # 根据需要调整批处理的大小
 
     # 将 embedding 存入 Pinecone index
     try:
-        for batch_start in range(0, len(inputs[0]), BATCH_SIZE):
-            batch_end = min(batch_start + BATCH_SIZE, len(inputs[0]))
-            batch_inputs = [inputsx[batch_start:batch_end] for inputsx in inputs]
-            response = collection.insert(batch_inputs)
-            count += int(response.insert_count)
-            print(f"批次 {batch_start} - {batch_end}, 插入数据库：{len(batch_inputs[0])}条, 实际插入{int(response.insert_count)}条.")
+        for batch_start in range(0, len(inputs), BATCH_SIZE):
+            batch_end = min(batch_start + BATCH_SIZE, len(inputs))
+            batch_inputs = inputs[batch_start:batch_end]
+            
+            response = client.insert(milvus_collection_name, batch_inputs)
+            insert_count = int(response['insert_count'])
+            count += insert_count
+            print(f"批次 {batch_start} - {batch_end}, 插入数据库：{len(batch_inputs)}条, 实际插入{insert_count}条.")
     except Exception as e:
         print(f"Error: {e}")
         with open(LOG_FILE, 'a', encoding='utf-8') as f:
             print(f"Error: {e}", file=f)
-            
-    index = {
-        "index_type": "IVF_FLAT",
-        "metric_type": "L2",
-        "params": {"nlist": 128},
-    }
-    collection.create_index("embeddings", index)
 
     return count
 
 def search_db(embedding, top_k) -> list:
     """
     查询返回的数据格式如下:
-    {
-        'matches': [
-            {
-                'id': '82568d95b4bbe32662719c2dbdd8e698',
+    [
+        {
+            'id': '614d81278c71307c4b9bb7c77cd008b8', 
+            'distance': 0.46287423372268677, 
+            'entity': {
                 'metadata': {
-                    'data': 'ORIGINAL_DATA',
-                    'file_name': 'FILE_NAME',
-                    'file_path': 'FILE_PATH'
-                },
-                'score': 0.999999881,
-                'values': []
+                    'src_file_name': './files/河北省促进民间投资高质量发展若干措施的通知.docx', 
+                    'src_file_path': '河北省促进民间投资高质量发展若干措施的通知.docx', 
+                    'src_page': 0, 
+                    'src_row': 0
+                }, 
+                'data': '河北省促进民间投资高质量发展的若干措施'
             }
-        ],
-        'namespace': ''
-    }
+        },
+        ...
+    ]
     """
-    # 查询 Pinecone index
-    collection = init_db()
-    collection.load()
-
-    # results = index.query(
-    #     top_k=5, 
-    #     vector=embedding,
-    #     include_metadata=True
-    # )
-
+    client = init_db()
+    
     search_params = {
         "metric_type": "L2",
         "params": {"nprobe": 10},
     }
-    result = collection.search(embedding, "embeddings", search_params, limit=top_k, output_fields=["data", "metadata"])
+    result = client.search(
+        collection_name = milvus_collection_name,
+        data = embedding,
+        limit=top_k,
+        search_params=search_params,
+        output_fields=["data", "metadata"]
+    )
     
     assert len(result) == 1
     hits = result[0]
     # assert len(hits) == top_k
-    print(f"- Total hits: {len(hits)}, hits ids: {hits.ids} ")
+    print(f"- Total hits: {len(hits)}, hits ids: {[hit['id'] for hit in hits]} ")
     # print(hits[0].entity)
     # print(f"- Top1 hit id: {hits[0].id}, distance: {hits[0].distance}, score: {hits[0].score} ")
     
     return hits
 
+def query_db(text, top_k):
+    embedding = process_embedding(text, 2)
+    results = search_db(embedding, top_k)
+
+    contexts = [str(item['entity']['data']) for item in results]
+    context_contents = [item['entity']['data'] for item in results]
+    content_with_score = [f"({item['entity']['data']}, {item['distance']})" for item in results]
+    contexts_with_metadatas = [item['entity'] for item in results]
+    return contexts, context_contents, content_with_score, contexts_with_metadatas
+
 def clear_db() -> str:
-    connections.connect("default", host=milvus_host, port=milvus_port)
-    if milvus_collection_name in utility.list_collections():
-        res = utility.drop_collection(milvus_collection_name)
+    if is_milvus_server:
+        print("Milvus Database: connecting to ", milvus_host, milvus_port)
+        milvus_client = MilvusClient(
+            host=milvus_host,
+            port=milvus_port,
+            db_name="default"
+        )
+    else:
+        print("Milvus Database: connecting to ", milvus_endpoint, milvus_token)
+        milvus_client = MilvusClient(
+            uri=milvus_endpoint,
+            token=milvus_token,
+            db_name="default"
+        )
+
+    if milvus_collection_name in milvus_client.list_collections():
+        res = milvus_client.drop_collection(milvus_collection_name)
     else:
         res = "collection not exists"
     print("已删除（清空）集合：" + milvus_collection_name)
     return res
 
 if __name__ == "__main__":
-    # 打印所有集合
-    connections.connect("default", host=milvus_host, port=milvus_port)
-    collections = utility.list_collections()
-    print(collections)
- 
-    # 检查数据库数据条目数量
-    collection = init_db()
-    count = collection.num_entities
-    print(count)
+    client = init_db()
+    print(client.list_collections())
+    print([client.query(collection_name=collection, output_fields=["count(*)"], filter='')[0]['count(*)'] for collection in client.list_collections()])
 
-    embedding = process_embedding("['公司', '资产', '资产总计']", 2)
-    results = search_db(embedding, 10)
-    print(results)
+    # 测试加入数据pip
+    json_contents = [
+            {
+            "src": {
+                "src_file_name": "./files/河北省促进民间投资高质量发展若干措施的通知.docx",
+                "src_file_path": "河北省促进民间投资高质量发展若干措施的通知.docx",
+                "src_page": 0,
+                "src_row": 0
+            },
+            "para": "河北省促进民间投资高质量发展的若干措施",
+            "nodes": [],
+            "properties": [],
+            "relations": []
+        }
+    ]
+    embeddings = process_embedding(json_contents,1)
+    store_to_db_milvus(embeddings)
 
-    # 删除当前集合
+    # 测试查询数据
+    contexts, context_contents, content_with_score, contexts_with_metadatas = query_db("['公司', '资产', '资产总计']", top_k=8)
+    print(contexts_with_metadatas)
+
+    # 测试输出源文件列表
+    print(get_all_files_from_milvus())
+
+    # ！测试删除当前集合！
     # clear_db()
 
     

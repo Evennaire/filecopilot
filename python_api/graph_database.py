@@ -66,6 +66,7 @@ def create_graph(content):
 
         # for node in nodes:
         #     add_property(driver, name_to_label[node[0]], node[0], "path", file_path)
+    print("graph crated.")
 
 
 def add_node(driver, label, name):
@@ -377,7 +378,21 @@ def clear_graphdb():
 if __name__ == "__main__":
     # with open(os.path.join(app.config['UPLOAD_FOLDER'], "LS.json"), 'r', encoding='utf-8') as f:
     #     content = json.load(f)
-    # create_graph(content)
+    json_contents = [
+            {
+            "src": {
+                "src_file_name": "./files/河北省促进民间投资高质量发展若干措施的通知.docx",
+                "src_file_path": "河北省促进民间投资高质量发展若干措施的通知.docx",
+                "src_page": 0,
+                "src_row": 0
+            },
+            "para": "河北省促进民间投资高质量发展的若干措施",
+            "nodes": [],
+            "properties": [],
+            "relations": []
+        }
+    ]
+    create_graph(json_contents)
     # print(get_node_by_origin_name("资产总计"))
     # add_node("Alice", "phone", "1888")
     # get_all_nodes()

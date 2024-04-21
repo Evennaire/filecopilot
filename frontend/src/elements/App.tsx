@@ -23,7 +23,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
-
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 import { CaretUpIcon } from "@radix-ui/react-icons"
 
@@ -82,6 +82,7 @@ import ExcelReader from "@/components/excel-reader"
 interface Message {
   content: string;
   role: string;
+  timestamp: string;
 }
 
 
@@ -94,14 +95,30 @@ function UserMessage({ message }: { message: Message }) {
     borderBottomLeftRadius: message.role === 'assistant' ? '0px' : '20px',
     backgroundColor: message.role === 'user' ? '#F1F5F9' : '#FFFFFF',
     boxShadow: '0 0 0 0',
-    
+    padding: '10px 20px',
+    display: 'flex',
+    flexDirection: 'row',
+    alignItems: 'center',
+    maxWidth: '80%',
+
+  };
+  const textStyle = {
+    flexGrow: 1,
+    textAlign: message.role === 'user' ? 'right' : 'left',
+  };
+  const timeStyle = {
+    fontSize: '0.75rem',
+    color: '#4A5568',
+    marginLeft: message.role === 'user' ? '0px' : '10px',
+    marginRight: message.role === 'user' ? '10px' : '0px'
   };
 
   return (
-    <div style={{width:'100%',height:'50px'}}>
-    <Card style={cardStyle}>
-      <p style={{ margin: '10px' }}>{message.content}</p>
-    </Card>
+    <div style={{ display: 'flex', justifyContent: message.role === 'user' ? 'flex-end' : 'flex-start' }}>
+      <Card style={cardStyle}>
+        <p>{message.content}</p>
+        {/* <p style={timeStyle}>{new Date(message.timestamp).toLocaleTimeString()}</p> */}
+      </Card>
     </div>
   );
 }
@@ -140,21 +157,31 @@ function App(): JSX.Element {
 
   const [open, setOpen] = React.useState(false)
 
+
+
+  // Chatbot消息功能
+
   const [messages, setMessages] = useState([
-    { content: 'Hi! Could you help me do something?', role: 'user' },
+    /* { content: 'Hi! Could you help me do something?', role: 'user' },
     { content: 'Sure! What do you want me to do?', role: 'assistant' },
     { content: 'Could you tell me what’s today’s accounting report talking about?', role: 'user' },
-  ]);
+   */]);
 
   const [sendingMessage, setSendingMessage] = useState(false);
 
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter") {
+      sendMessage(); // 按下回车，发送消息函数
+    }
+  };
+
   // socket
   const { socket_addMessageHandler, socket_removeMessageHandler, socket_sendMessage } = useWebSocket();
-  
+
   // 处理用户发消息
   const sendMessage = () => {
     if (userInput.trim() !== "") {
-      const newQuery = { content: userInput, role: 'user' };
+      const newQuery = { content: userInput, role: 'user'/* , timestamp: new Date().toISOString() */ };
       setUserInput("");
       setSendingMessage(true); // 发送消息时禁用发送按钮
       setMessages(messages => [...messages, newQuery]);
@@ -162,31 +189,33 @@ function App(): JSX.Element {
       // socket - 发送消息
       socket_sendMessage('chat_bot_query', userInput);
 
-    //   axios.postForm(baseURL + '/queryAgent', {
-    //     string: userInput.trim()
-    //   })
-    //     .then((response) => {
-    //       const newResponse = { content: response.data['payload']['message'], role: 'assistant' };
-    //       setMessages(messages => [...messages, newResponse]);
-    //     })
-    //     .finally(() => {
-    //       setSendingMessage(false); // 发送完成后恢复发送按钮
-    //     });
+      //   axios.postForm(baseURL + '/queryAgent', {
+      //     string: userInput.trim()
+      //   })
+      //     .then((response) => {
+      //       const newResponse = { content: response.data['payload']['message'], role: 'assistant' };
+      //       setMessages(messages => [...messages, newResponse]);
+      //     })
+      //     .finally(() => {
+      //       setSendingMessage(false); // 发送完成后恢复发送按钮
+      //     });
+
     }
   };
-  
+
   // socket - 收消息
   useEffect(() => {
     // 定义处理接收消息的函数
     const handleMessage = message => {
       console.log("Received message:", message);
       const progressData = message.message;
-      if (progressData.progress === 100){
-        const newAnswer = { content: progressData.message, role: 'assistant' };
+      if (progressData.progress === 100) {
+        const newAnswer = { content: progressData.message, role: 'assistant'/* , timestamp: new Date().toISOString() */ };
         setMessages(messages => [...messages, newAnswer]);
         setSendingMessage(false);
       } else {
-        const newAnswer = { content: JSON.stringify(progressData), role: 'assistant' };
+        const answerTimestamp = new Date().toISOString();
+        const newAnswer = { content: JSON.stringify(progressData), role: 'assistant'/* , timestamp: answerTimestamp  */ };
         setMessages(messages => [...messages, newAnswer]);
       }
     };
@@ -200,54 +229,131 @@ function App(): JSX.Element {
   }, [socket_addMessageHandler, socket_removeMessageHandler]);
 
 
-  
 
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter") {
-      sendMessage(); // 按下回车，发送消息函数
+  // Init DB 初始化数据库功能
+  const [files, setFiles] = useState([]);
+  const [uploadingStatus, setUploadingStatus] = useState([]);
+  const [progress, setProgress] = useState([]);
+
+  // 处理文件选择
+  const handleFileChange = (event) => {
+    setFiles(Array.from(event.target.files));
+    setUploadingStatus(Array.from(event.target.files).map(() => 'pending')); // 初始化上传状态为pending
+  };
+
+
+  // 上传文件并更新状态
+  const handleSingleFileUpload = async (file, index) => {
+    try {
+      const response = await axios.postForm(baseURL + '/uploadFile', { file: file });
+      const newStatus = [...uploadingStatus];
+      if (response.status === 200) {
+        newStatus[index] = 'success';
+        console.log('文件上传成功:', response.data['message']);
+      } else {
+        newStatus[index] = 'error';
+        console.error('文件上传失败:', response.data['message']);
+      }
+      setUploadingStatus(newStatus);
+    } catch (error) {
+      console.error('上传错误:', error);
+      const newStatus = [...uploadingStatus];
+      newStatus[index] = 'error';
+      setUploadingStatus(newStatus);
     }
   };
 
+
+  // 上传并解析所有选中的文件
+  const handleUpload = async () => {
+      if (files.length > 0) {
+        await Promise.all(files.map((file, index) => handleSingleFileUpload(file, index)));
+        const fileNames = Array.from(files).map(file => file.name);
+        socket_sendMessage('init_file', { local_paths: fileNames });
+        console.log('emit init_file')
+      } else {
+        alert('未选择文件！')
+      }
+  };
+
+  useEffect(() => {
+    // 定义处理接收消息的函数
+    const handleMessage = message => {
+      console.log("Received message:", message);
+      const progressData = message.message;
+
+      const updatedProgress = [...progress, JSON.stringify(progressData)];  // 更新特定文件的进度
+      setProgress(updatedProgress);
+
+      if (progressData.progress === 100) {
+        console.log(progressData);
+        updateFileList();
+        alert('文件初始化完成！')
+      } else {
+        console.log(progressData);
+      }
+    };
+
+    const token = 'init_file_progress';
+    socket_addMessageHandler(token, handleMessage);
+
+    return () => {
+      socket_removeMessageHandler(token);
+    };
+  }, [socket_addMessageHandler, socket_removeMessageHandler]);
+
+
+  const handleClearDB = async () => {
+    const response = await axios.postForm(baseURL + '/clearDatabase', {});
+    if (response.status == 200) {
+      updateFileList();
+      alert('数据库已清空！');
+    }
+  }
+
+
   /* （不重要）缺接口：【已经操作过的文件列表】
   这个列表对应的ui是进入某一特定文件复核界面的入口，因此做demo可能需要把复核demo的文件放在这个列表里面 */
-  const invoices = [
+  const [invoices, setInvoices] = useState([
     {
       invoice: "LS",
-
     },
     {
       invoice: "YKY",
+    }
+  ]);
 
-    },
-    {
-      invoice: "N/A",
+  const updateFileList = () => {
+    axios.postForm(baseURL + '/getFileList', {})
+    .then((response) => {
+      if (response.status === 200) {
+        const file_list = response.data['payload']['list'];
+        console.log('获取文件列表成功:', file_list.map(str => ({ invoice: str })));
 
-    },
-    {
-      invoice: "N/A",
+        setInvoices([
+          {
+            invoice: "LS",
+          },
+          {
+            invoice: "YKY",
+          }, 
+          ...file_list.map(str => ({ invoice: str }))]);
 
-    },
-    {
-      invoice: "N/A",
+        console.log(invoices)
+      } else {
+          console.error('获取文件列表失败:', response.data['message']);
+      }
+    })
+    .finally(() => {
+    });
+  }
 
-    },
-    {
-      invoice: "N/A",
+  useEffect(() => {
+    updateFileList();
+  },[])
 
-    },
-    {
-      invoice: "N/A",
 
-    },
-    {
-      invoice: "N/A",
-
-    },
-    
-
-  ]
-
-  React.useEffect(() => {
+  useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
         e.preventDefault()
@@ -258,13 +364,19 @@ function App(): JSX.Element {
     return () => document.removeEventListener("keydown", down)
   }, [])
 
+  const [language, setLanguage] = useState('cn');  
+
+  const handleLanguageChange = (newLanguage) => {
+    setLanguage(newLanguage);
+  };
+
   return (
     <main className="px-6 py-2 flex justify-between items-center">
       <Card style={{ float: 'left', width: '240px', height: '650px' }}>
         <CardHeader>
           <CardTitle>Filemind</CardTitle>
-
         </CardHeader>
+
 
         <Command>
           <CommandList>
@@ -276,9 +388,25 @@ function App(): JSX.Element {
             <CommandGroup heading="Support">
               {/* <CommandItem>Help</CommandItem>
               <CommandItem>Settings</CommandItem> */}
+
+            </CommandGroup>
+            <CommandGroup heading={language === 'en' ? 'Language' : '语言'}>
+              <Tabs defaultValue="cn" className="w-[400px]" onValueChange={handleLanguageChange}>
+                <TabsList>
+                  <TabsTrigger value="cn">CN</TabsTrigger>
+                  <TabsTrigger value="en">EN</TabsTrigger>
+                </TabsList>
+
+              </Tabs>
             </CommandGroup>
           </CommandList>
         </Command>
+
+
+
+
+
+
 
       </Card>
 
@@ -289,8 +417,30 @@ function App(): JSX.Element {
             <ResizablePanel className="py-2" style={{ float: 'left', width: '800px' }}>
               <div className=" items-center justify-center p-6">
                 <h4 className="scroll-m-20 text-xl font-semibold tracking-tight py-4">
-                  Tasks list
+                {language === 'en' ? 'Tasks list' : '项目列表'}
                 </h4>
+                <div className="space-y-2">
+                  <div className="flex gap-3">
+                    <Button variant="outline" id="button_cleardb" onClick={handleClearDB}>清空数据库</Button>
+                    <Button id="button_initdb" onClick={handleUpload}>上传文件</Button>
+                  </div>
+                  <Input type="file" id="choose_file" multiple onChange={handleFileChange} />
+                  <div>
+                    {files.length > 0 ? (
+                      <div>
+                        <h3>已选择的文件：</h3>
+                        <ul>
+                          {files.map((file, index) => (
+                            <li key={index}>{file.name} - {file.size} bytes</li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : (
+                      <p>没有选择文件</p>
+                    )}
+                  </div>
+
+                </div>
                 <div className=" space-y-2">
                   {invoices.map((invoice) => (
                     <TaskBox
@@ -300,6 +450,12 @@ function App(): JSX.Element {
                     />
                   ))}
                 </div>
+
+                <ul>
+                  {progress.map((msg, index) => (
+                    <li key={index}>{msg}</li>
+                  ))}
+                </ul>
               </div>
 
             </ResizablePanel>
@@ -310,13 +466,16 @@ function App(): JSX.Element {
                 <h4 className="scroll-m-20 text-xl font-semibold tracking-tight px-4 py-4">My Copilot</h4>
               </Card>
               <ScrollArea className="h-[500px] rounded-md p-4">
-                <div className='chat-area'>    
-                    
-                      {messages.map((message, index) => (
-                        <UserMessage key={index} message={message} />
-                      ))}
-                      
-                    {/* 缺接口：【过程可视化和展示部分1/2】
+                <div className='chat-area'>
+                  <QueryCompleted invoice={invoices.length > 0 ? invoices[0] : null} handleTableCellClick={handleTableCellClick} />
+                  {/* <Query1></Query1> */}
+
+                  {messages.map((message, index) => (
+                    <UserMessage key={index} message={message} />
+                  ))}
+
+
+                  {/* 缺接口：【过程可视化和展示部分1/2】
                     过程可视化查询/解析的不同阶段->可以显示不同的组件，
                     （下面的QueryCompleted是全部四个查询进程结束后的组件，
                     被注释掉的Query1是进程4进行中的组件（这个组件后面应该也会扩充到3个variant：前三个进程进行中的场景）
@@ -326,11 +485,10 @@ function App(): JSX.Element {
                     3.点每个可见进程下的show more可以查看 具体的查询/解析过程的内容（也需要接口，在component/process-title那个文件里）
                     目前的组件文案是数据查询的文案，不是表格解析/生成表格的文案，这个需要多写几个组件的variant去改，不过不确定不同场景的文案可不可以一并定义？
                      */}
-                    <div style={{marginTop:'38px'}}>
-                    <QueryCompleted invoice={invoices.length > 0 ? invoices[0] : null} handleTableCellClick={handleTableCellClick} />
-                    {/* <Query1></Query1> */}
-                    </div>
-                     
+                  <div style={{ marginTop: '38px' }}>
+
+                  </div>
+
                 </div>
               </ScrollArea>
 

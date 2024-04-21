@@ -7,7 +7,7 @@ from embedding import process_embedding
 from utils import *
 from search_dev.schema import get_schema_from_json
 from graph_database import *
-from milvus import search_db
+from milvus import query_db
 
 
 # 判断用户意图（纯聊天？）
@@ -299,16 +299,8 @@ def generate_CQL(query, schema, contexts):
     
 #     return contexts
 
-def get_contexts(query, strategy, filling_table=False, top_k=5):
-    def query_pinecone(text, top_k=8):
-        embedding = process_embedding(text, 2)
-        # results = index.query(
-        #     top_k=top_k, 
-        #     vector=embedding,
-        #     include_metadata=True,
-        # )
-        results = search_db(embedding, top_k)
-        return results
+def get_contexts(query, strategy, top_k, filling_table=False):
+    
     # filter = {}
     try:
         if strategy is not None:
@@ -322,13 +314,8 @@ def get_contexts(query, strategy, filling_table=False, top_k=5):
     context_contents = []
     contexts_with_metadatas = []
     if not filling_table:
-        results = query_pinecone(query, top_k)
+        contexts, context_contents, content_with_score, contexts_with_metadatas = query_db(query, top_k)
         # print("[results]: ", results)
-        contexts = [str(item.entity.data) for item in results]
-        # 只要metadata中的content(data)
-        context_contents = [item.entity.data for item in results]
-        content_with_score = [f"({item.entity.data}, {item.score})" for item in results]
-        contexts_with_metadatas = [{'data': item.entity.data, 'metadata': item.entity.metadata} for item in results]
         to_log_file("fill", f"=== query: {query} ===")
         to_log_file("fill", "content_with_score (origin query):\n" + "\n".join(content_with_score))
 
@@ -336,19 +323,11 @@ def get_contexts(query, strategy, filling_table=False, top_k=5):
     if top_k < 1:
         top_k = 1
     for triple in triples:
-        # embedding = process_embedding(query, 2)
         try:
             triple_str = f"['{triple['s']}', '{triple['p']}', '{triple['o']}']"
         except:
             triple_str = str(triple)
-        results = query_pinecone(triple_str, top_k)
-
-
-        # print("results: ", results)
-        new_contexts = [str(item.entity.data) for item in results]
-        new_context_contents = [item.entity.data for item in results]
-        content_with_score = [f"({item.entity.data}, {item.score})" for item in results]
-        new_contexts_with_metadatas = [{'data': item.entity.data, 'metadata': item.entity.metadata} for item in results]
+        new_contexts, new_context_contents, content_with_score, new_contexts_with_metadatas = query_db(query, top_k)
         to_log_file("fill", f"=== triple_str: {triple_str} ===")
         to_log_file("fill", "content_with_score (triple query):\n" + "\n".join(content_with_score))
         
