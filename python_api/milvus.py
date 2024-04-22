@@ -26,8 +26,7 @@ def init_db():
     if is_milvus_server:
         print("Milvus Database: connecting to ", milvus_host, milvus_port)
         milvus_client = MilvusClient(
-            host=milvus_host,
-            port=milvus_port,
+            uri=f'http://{milvus_host}:{milvus_port}',
             db_name="default"
         )
     else:
@@ -188,8 +187,7 @@ def clear_db() -> str:
     if is_milvus_server:
         print("Milvus Database: connecting to ", milvus_host, milvus_port)
         milvus_client = MilvusClient(
-            host=milvus_host,
-            port=milvus_port,
+            uri=f'http://{milvus_host}:{milvus_port}',
             db_name="default"
         )
     else:
