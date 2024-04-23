@@ -521,8 +521,7 @@ function App(): JSX.Element {
           <ScrollArea style={{ float: 'left', width: '900px', height: '600px', border: '0px' }}>
             {/* <AuditPage filename={filename} /> */}
             <ExcelReader filename={filename} />
-            {/* <ExcelViewer /> */}
-            {/* <ExcelRenderer /> */}
+            {/* <ExcelReader/> */}
           </ScrollArea>
         </div>
       )}

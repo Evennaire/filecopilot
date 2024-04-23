@@ -31,6 +31,20 @@ export const rendererConfig: Configuration = {
   plugins,
   resolve: {
     extensions: ['.js', '.ts', '.jsx', '.tsx', '.css'],
-    plugins: [new TsconfigPathsPlugin()]
+    plugins: [new TsconfigPathsPlugin()],
+    // fallback: {
+    //   // 为了引入 exceljs
+    //   "async_hooks": false,  // 如果不需要在渲染器进程使用 async_hooks
+    //   "stream": false,  // 如果不需要在渲染器进程使用 stream
+    //   "fs": false,  // 渲染器进程通常不访问文件系统
+    //   "crypto": false,
+    //   "os": false,
+    //   "constants": false,
+    //   "zlib": false,
+    //   "core-js/modules/es.promise": false,
+    //   "core-js/modules/es.object.assign": false,
+    //   "core-js/modules/es.object.keys": false,
+
+    // }
   },
 };
