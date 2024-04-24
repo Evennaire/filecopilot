@@ -75,6 +75,9 @@ import { set } from "date-fns"
 import { useWebSocket } from "@/components/SocketContext"
 import config from '@/components/utils';
 
+import ExcelReader from "@/components/excel-reader"
+// import ExcelViewer from "@/components/excel-viewer"
+// import ExcelRenderer from "@/components/excel-renderer"
 
 interface Message {
   content: string;
@@ -501,7 +504,7 @@ function App(): JSX.Element {
 
         </div>) : (
         <div style={{ float: 'left', width: '900px', height: '660px' }}>
-
+          <Button variant="outline" onClick={() => handleTableCellClick(filename)}>back to main page</Button>
           <Breadcrumb className="p-4">
             <BreadcrumbList>
               <BreadcrumbItem>
@@ -516,7 +519,9 @@ function App(): JSX.Element {
 
           {/* <Button variant="outline" onClick={() => handleTableCellClick(filename)}>back to main page</Button> */}
           <ScrollArea style={{ float: 'left', width: '900px', height: '600px', border: '0px' }}>
-            <AuditPage filename={filename} />
+            {/* <AuditPage filename={filename} /> */}
+            <ExcelReader filename={filename} />
+            {/* <ExcelReader/> */}
           </ScrollArea>
         </div>
       )}

@@ -1,0 +1,378 @@
+import React, { useState, useEffect } from 'react';
+import axios from 'axios';
+import config from './utils';
+import { Tabs } from 'antd';
+import { set } from 'date-fns';
+
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
+
+// import AuditInfo from "@/components/audit-info"
+import AuditInfo from "@/components/audit-info2"
+
+interface ExcelData {
+  sheetName: string;
+  rows: { values: any, style: React.CSSProperties, colSpan?: number, rowSpan?: number }[][];
+  merges: Array<{ startRow: number, startCol: number, endRow: number, endCol: number }>;
+}
+
+interface QuickTableInfo {
+  table_title: string;
+  table_extra_info: [string, string | null, number, number, number, number][];
+  subtables?: QuickSubtable[];
+  // table_content?: number[];
+  // header_row?: number[];
+}
+
+interface QuickSubtable {
+  table_title: string;
+  table_extra_info: any[];
+  table_content: number[];
+  header_row: number[];
+}
+
+interface QuickData {
+  [key: string]: QuickTableInfo;
+}
+
+const { TabPane } = Tabs;
+
+const ExcelReader = ({ filename }: { filename: string }) => {
+  const [excelData, setExcelData] = useState<ExcelData[]>([]);
+  const [QuickData, setQuickData] = useState<QuickData>({});
+  const { baseURL } = config;
+
+  useEffect(() => {
+    getAllData();
+  }, [filename]);
+
+  const getAllData = async () => {
+    axios.get(`${baseURL}/getTableQuick`, {
+      params: {
+        filename: filename
+      }
+    })
+    .catch(error => {
+      if (axios.isAxiosError(error) && error.response && error.response.status === 404) {
+        // 返回一个新的Promise，以便可以使用.then()处理它
+        return axios.get(`${baseURL}/getTableQuick`, {
+          params: { filename: "LS" } // 使用默认 filename: "LS"
+        });
+      }
+      // 如果不是404错误，或者你不希望在其他类型的错误后继续，则抛出错误让后续的.catch()处理
+      return Promise.reject(error);
+    })
+    .then((response) => {
+      const res = response.data['payload'];
+      // console.log(res);
+      setQuickData(res);
+      // console.log(res);
+    })
+
+    try {
+      const response = await axios.get(`${baseURL}/getSrcFile`, {
+        responseType: 'blob',
+        params: { filename: filename },
+      });
+
+      const fileReader = new FileReader();
+      fileReader.onload = async (e) => {
+        const buffer = e.target?.result as ArrayBuffer;
+        if (!buffer) return;
+
+        const workbook = new ExcelJS.Workbook();
+        await workbook.xlsx.load(buffer);
+        const loadedData: ExcelData[] = [];
+
+        workbook.eachSheet((worksheet) => {
+          if (!worksheet.state || worksheet.state === 'visible') {
+            const sheetRows: ExcelData['rows'] = [];
+            worksheet.eachRow({ includeEmpty: true }, (row, rowNumber: number) => {
+              const rowData: { values: any, style: React.CSSProperties | null }[] = Array(row.cellCount).fill(null);
+              row.eachCell({ includeEmpty: true }, (cell, colNumber: number) => {
+                let cellStyle: React.CSSProperties = {};
+              
+                // 处理填充色
+                if (cell.style?.fill?.type === 'pattern' && cell.style.fill.pattern === 'solid' && cell.style.fill.fgColor?.argb) {
+                  cellStyle.backgroundColor = `#${cell.style.fill.fgColor.argb.substring(2)}`;
+                }
+              
+                // 处理字体
+                if (cell.style?.font) {
+                  if (cell.style.font.bold) {
+                    cellStyle.fontWeight = 'bold';
+                  }
+                  if (cell.style.font.size) {
+                    const displayFontSize = cell.style.font.size + 2; // 【适度放大字号】
+                    cellStyle.fontSize = `${displayFontSize}px`;
+                  }
+                  if (cell.style.font.color?.argb) {
+                    cellStyle.color = `#${cell.style.font.color.argb.substring(2)}`;
+                  }
+                }
+              
+                // 处理水平对齐
+                if (cell.style?.alignment?.horizontal) {
+                  cellStyle.textAlign = cell.style.alignment.horizontal as 'left' | 'center' | 'right';
+                }
+              
+                // 处理边框
+                // console.log(cell.style);
+                if (cell.style?.border) {
+                  const borders = ['top', 'bottom', 'left', 'right'];
+                  const cssPropertyNames = ['borderTop', 'borderBottom', 'borderLeft', 'borderRight'];
+                  borders.forEach(border => {
+                    if (cell.style.border[border]) {
+                      // const borderColor = `#${cell.style.border[border].color?.argb?.substring(2)}`;
+                      let borderColor = '#000000'; // 默认黑色
+                      if (cell.style.border[border].color?.argb) {
+                        borderColor = `#${cell.style.border[border].color.argb.substring(2)}`; // 从ARGB转换为HEX
+                      } 
+                      // else if (cell.style.border[border].color?.indexed) {
+                      //   borderColor = getColorFromIndex(cell.style.border[border].color.indexed); // 将indexed转换为HEX（假设存在此函数）
+                      // }
+                      const borderStyle = 'solid'; // 默认边框是实线
+                      // console.log(border, borderColor);
+                      cellStyle[cssPropertyNames[borders.indexOf(border)] as 'borderTop' | 'borderBottom' | 'borderLeft' | 'borderRight'] = `1px ${borderStyle} ${borderColor}`;
+                    }
+                  });
+                }
+              
+                let cellValue = cell.value instanceof Date ? 
+                  // cell.value.toLocaleDateString() + ' ' + cell.value.toLocaleTimeString() :
+                  cell.value.toLocaleDateString() :
+                  cell.value;
+                rowData[colNumber - 1] = { values: cellValue, style: cellStyle };
+              });
+              sheetRows[rowNumber - 1] = rowData;
+            });
+
+            const mes = worksheet.model.merges as string[];
+            const parsedMerges = parseMerges(mes);
+            applyMerges(sheetRows, parsedMerges);
+            loadedData.push({ sheetName: worksheet.name, rows: sheetRows, merges: parsedMerges });
+          }
+        });
+
+        setExcelData(loadedData);
+      };
+
+      fileReader.readAsArrayBuffer(response.data);
+      
+    } catch (error) {
+      console.error('Error fetching the Excel file:', error);
+    }
+  };
+
+  const parseMerges = (mergeCells: string[]) => {
+    return mergeCells.map(merge => {
+      const [start, end] = merge.split(':');
+      const startIndices = cellToIndices(start);
+      const endIndices = cellToIndices(end);
+      return {
+        startRow: startIndices[0] - 1,
+        startCol: startIndices[1] - 1,
+        endRow: endIndices[0] - 1,
+        endCol: endIndices[1] - 1
+      };
+    });
+  };
+
+  const cellToIndices = (cell: string) => {
+    const columnPart = cell.match(/[A-Z]+/)[0];
+    const rowPart = +cell.match(/\d+/)[0];
+    const col = columnPart.split('').reduce((sum, ch) => sum * 26 + (ch.charCodeAt(0) - 'A'.charCodeAt(0) + 1), 0);
+    return [rowPart, col];
+  };
+
+  const applyMerges = (rows: ExcelData['rows'], merges: ExcelData['merges']) => {
+    merges.forEach(({ startRow, startCol, endRow, endCol }) => {
+      for (let r = startRow; r <= endRow; r++) {
+        for (let c = startCol; c <= endCol; c++) {
+          if (r !== startRow || c !== startCol) {
+            rows[r][c] = null; // 标记非主单元格为null（被合并的单元格部分）
+          }
+        }
+      }
+      const span = {
+        colSpan: endCol - startCol + 1,
+        rowSpan: endRow - startRow + 1,
+      };
+      Object.assign(rows[startRow][startCol], span);
+    });
+  };
+
+  const checkIfCellInSubtable = (rowIndex: number, colIndex: number, subtables: QuickSubtable[]) => {
+    for (const subtable of subtables) {
+      const [startRow, endRow, startCol, endCol] = subtable.table_content;
+      if (rowIndex >= startRow - 1 && rowIndex <= endRow - 1 && 
+        colIndex >= startCol - 1 && colIndex <= endCol - 1) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  const calculateBorderStyle = (rowIndex: number, colIndex: number, subtables: QuickSubtable[]): React.CSSProperties => {
+    interface BorderStyle {
+      borderTop?: string;
+      borderBottom?: string;
+      borderLeft?: string;
+      borderRight?: string;
+    }
+    const colors = ['green', 'fuchsia', 'blue', 'orange', 'navy', 'purple']; // 可以根据需求调整颜色
+    const borderStyle: BorderStyle = {};
+
+  subtables.forEach((subtable, subtableIndex) => {
+    const [startRow, endRow, startCol, endCol] = subtable.table_content.map(value => value - 1); // 修正索引从0开始
+    const color = colors[subtableIndex % colors.length]; // 从颜色数组中循环选择颜色
+    const lineStyle = `2px dashed ${color}`; // 设置为虚线
+
+    if (rowIndex >= startRow && rowIndex <= endRow && colIndex >= startCol && colIndex <= endCol) {
+      if (rowIndex === startRow) {
+        borderStyle.borderTop = lineStyle;
+      }
+      if (rowIndex === endRow) {
+        borderStyle.borderBottom = lineStyle;
+      }
+      if (colIndex === startCol) {
+        borderStyle.borderLeft = lineStyle;
+      }
+      if (colIndex === endCol) {
+        borderStyle.borderRight = lineStyle;
+      }
+    }
+  });
+
+  return borderStyle as React.CSSProperties;
+  };
+
+  // 将数字索引（从0开始）转换为对应的Excel列字母编号（如0为A, 1为B,...，超过26再从AA开始）
+  const indexToChar = (index: number) => {
+    let s = '';
+    while(index >= 0) {
+      s = String.fromCharCode((index % 26) + 65) + s;
+      index = Math.floor(index / 26) - 1;
+    }
+    return s;
+  };
+
+  // return (
+  //   <div>
+  //     <Tabs defaultActiveKey="0">
+  //       {excelData.map((sheet, index) => (
+  //         <TabPane tab={sheet.sheetName} key={index}>
+  //           <table>
+  //             <tbody>
+  //               {sheet.rows.map((row, rowIndex) => (
+  //                 <tr key={rowIndex}>
+  //                   {row.map((cell, colIndex) => {
+  //                     // const subtableHighlight = QuickData[sheet.sheetName]?.subtables ?
+  //                     //   checkIfCellInSubtable(rowIndex, colIndex, QuickData[sheet.sheetName].subtables) : false;
+  //                     // const cellStyle = cell && subtableHighlight ?
+  //                     // { ...cell.style, background: 'yellow' } : (cell ? cell.style : {}); // 高亮显示的子表格单元格
+  //                     let cellBorderStyle = {};
+  //                     if (QuickData[sheet.sheetName]?.subtables) {
+  //                       cellBorderStyle = calculateBorderStyle(rowIndex, colIndex, QuickData[sheet.sheetName].subtables);
+  //                     }
+  //                     const cellStyle = cell ? { ...cell.style, ...cellBorderStyle } : cellBorderStyle; // 合并单元格原有样式与边框样式
+            
+  //                     return cell && <td key={colIndex} style={cellStyle} colSpan={cell.colSpan} rowSpan={cell.rowSpan}>
+  //                       {cell.values}
+  //                     </td>;
+  //                   })}
+  //                 </tr>
+  //               ))}
+  //             </tbody>
+  //           </table>
+  //         </TabPane>
+  //       ))}
+  //     </Tabs>
+  //   </div>
+  // );
+  return (
+    <div className="justify-between items-center">
+      <Card className="justify-between items-center" style={{ border: '0px', padding: '15px' }}>
+        <Tabs defaultActiveKey="0">
+          {excelData.map((sheet, index) => (
+            <TabPane tab={sheet.sheetName} key={index}>
+              <div style={{ marginBottom: '20px' }}>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                    <TableCell className="text-muted-foreground">◢</TableCell> {/* 左上角留空 */}
+                      {sheet.rows[0]?.map((_, colIndex) => (
+                        <TableCell key={colIndex} className="text-muted-foreground" style={{ textAlign: 'center' }}>
+                          {indexToChar(colIndex)}
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  </TableHeader>
+
+                  <TableBody>
+                    {sheet.rows.map((row, rowIndex) => (
+                      <TableRow key={rowIndex}>
+                        <TableCell className="text-muted-foreground">{rowIndex + 1}</TableCell> {/* 行编号 */}
+                        {row.map((cell, colIndex) => {
+                          let cellBorderStyle = {};
+                          if (QuickData[sheet.sheetName]?.subtables) {
+                            cellBorderStyle = calculateBorderStyle(rowIndex, colIndex, QuickData[sheet.sheetName].subtables);
+                          }
+                          const cellStyle = cell ? { ...cell.style, ...cellBorderStyle } : cellBorderStyle;
+  
+                          {/* 不用TableCell，防止样式覆盖 */}
+                          return (
+                            cell && <td key={colIndex} style={cellStyle} colSpan={cell.colSpan} rowSpan={cell.rowSpan}>
+                              <Popover >
+                                <PopoverTrigger>{cell.values}</PopoverTrigger>
+                                <PopoverContent style={{width:'340px',height:'400px'}}>
+                                <AuditInfo src={{
+                                    src_file_name: filename,
+                                    src_page: sheet.sheetName,
+                                    src_row: rowIndex + 1,
+                                    src_col: colIndex 
+                                  }}/>  {/* src_col暂时从0开始 */}
+
+                                </PopoverContent>
+                              </Popover>
+                              {/* {cell.values} */}
+                            </td>
+                          );
+                        })}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </TabPane>
+          ))}
+        </Tabs>
+      </Card>
+    </div>
+  );
+
+};
+
+export default ExcelReader;

@@ -1,24 +1,33 @@
 # -*- coding: utf-8 -*-
 import json
+import os
 
 # 用文件模拟数据库
 class DBManager:
-    file_path = "db.json"
+    db_path = "db.json"
+    table_file_path = "db_tables.json"
+    file_folder = "./files/"
+
     _data = []
+    _tables = []
     
     # @staticmethod
     def load():
         try:
-            with open(DBManager.file_path, 'r', encoding='utf-8') as file:
+            with open(DBManager.db_path, 'r', encoding='utf-8') as file:
                 DBManager._data = json.load(file)
+            with open(DBManager.table_file_path, 'r', encoding='utf-8') as file:
+                DBManager._tables = json.load(file)
         except FileNotFoundError:
             # DBManager._data = []
             DBManager.save()
 
     @staticmethod
     def save():
-        with open(DBManager.file_path, 'w', encoding='utf-8') as file:
+        with open(DBManager.db_path, 'w', encoding='utf-8') as file:
             json.dump(DBManager._data, file, ensure_ascii=False, indent=4)
+        with open(DBManager.table_file_path, 'w', encoding='utf-8') as file:
+            json.dump(DBManager._tables, file, ensure_ascii=False, indent=4)
 
     @staticmethod
     def get_data():
@@ -29,7 +38,7 @@ class DBManager:
         if "src" in item:
             return "_".join([str(i) for i in item["src"].values()])
         elif "para" in item:
-            return "_".join([str(i) for i in item["para"]])
+            return "_".join([str(i) for i in item["para"]["keys"].values()])
         return ""
 
     @staticmethod
@@ -120,6 +129,40 @@ class DBManager:
             if data["id"] == int(id):
                 return data
         return None
+    
+    @staticmethod
+    def get_data_by_src(src):
+        if "src_file_name" in src and len(src["src_file_name"].split(".")) == 1: # 如果没有后缀
+            src["src_file_name"] += ".xlsx" # 默认后缀为xlsx
+        print(src)
+        for data in DBManager._data:
+            involved_keys = ["src_file_name", "src_page", "src_row", "src_col"]
+            data_src = data["content"]["src"]
+            # 要先检查src是否有这些key
+            if all(key in src and data_src[key] == src[key] for key in involved_keys):
+                return data
+        return None
+    
+
+    @staticmethod
+    def add_table(data):
+        DBManager._tables.append(data)
+        DBManager.save()
+
+
+    @staticmethod
+    def get_quick_data_by_filename(file_name):
+        # 在 file_folder 下找到 "{file_name.split(".")[0]}_quick_{sheet_name}.json"形式的文件
+        # 返回文件内容
+        res = {}
+        for path in os.listdir(DBManager.file_folder):
+            if path.startswith(file_name.split(".")[0] + "_quick_"):
+                with open(DBManager.file_folder + path, 'r', encoding='utf-8') as file:
+                    sheet_name = path.split("_quick_")[1].split(".")[0]
+                    res[sheet_name] = json.load(file)
+
+        return res
+
 
 DBManager.load() # 不要忘记加载数据
 
@@ -128,10 +171,13 @@ if __name__ == "__main__":
     import json
     from utils import *
     # print(DBManager.get_data())
-    data_str = json.dumps(DBManager.get_all_data_by_filename("LS"), ensure_ascii=False, indent=4)
-    to_log_file("db_test", "LS data\n" + data_str)
-    to_log_file("db_test", "\n\nid 100 data\n" + json.dumps(DBManager.get_data_by_id(100), ensure_ascii=False, indent=4))
-    data_str = json.dumps(DBManager.get_table_data_by_filename("LS"), ensure_ascii=False, indent=4)
-    to_log_file("db_test", "\n\nLS table\n" + data_str)
+    # data_str = json.dumps(DBManager.get_all_data_by_filename("LS"), ensure_ascii=False, indent=4)
+    # to_log_file("db_test", "LS data\n" + data_str)
+    # to_log_file("db_test", "\n\nid 100 data\n" + json.dumps(DBManager.get_data_by_id(100), ensure_ascii=False, indent=4))
+    # data_str = json.dumps(DBManager.get_table_data_by_filename("LS"), ensure_ascii=False, indent=4)
+    # to_log_file("db_test", "\n\nLS table\n" + data_str)
+
+    data_str = json.dumps(DBManager.get_quick_data_by_filename("LS.xlsx"), ensure_ascii=False, indent=4)
+    to_log_file("db_test", "\n\nLS quick\n" + data_str)
 
     
