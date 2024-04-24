@@ -734,16 +734,20 @@ def get_data_by_id():
     }
     return response
 
-@app.route("/getDataBySrc", methods=['GET'])
+@app.route("/getDataBySrc", methods=['POST'])
 def get_data_by_src():
-    src = request.args.get('src') 
-    if not src:
+    print("src json:", request.json)
+    json_data = request.json
+
+    # 检查是否存在 src 字段
+    if 'src' not in json_data:
         return {
             'status': 400,
-            'message': 'Bad request: src is required.',
+            'message': 'Bad request: json of src is required.',
             'payload': {}
         }, 400
-    res = DBManager.get_data_by_src(src)
+
+    res = DBManager.get_data_by_src(json_data['src'])
     if not res:
         return {
             'status': 404,

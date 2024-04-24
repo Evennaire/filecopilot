@@ -132,6 +132,9 @@ class DBManager:
     
     @staticmethod
     def get_data_by_src(src):
+        if "src_file_name" in src and len(src["src_file_name"].split(".")) == 1: # 如果没有后缀
+            src["src_file_name"] += ".xlsx" # 默认后缀为xlsx
+        print(src)
         for data in DBManager._data:
             involved_keys = ["src_file_name", "src_page", "src_row", "src_col"]
             data_src = data["content"]["src"]

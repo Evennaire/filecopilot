@@ -88,7 +88,7 @@ const ExcelReader = ({ filename }: { filename: string }) => {
       const res = response.data['payload'];
       // console.log(res);
       setQuickData(res);
-      console.log(res);
+      // console.log(res);
     })
 
     try {
@@ -348,7 +348,12 @@ const ExcelReader = ({ filename }: { filename: string }) => {
                               <Popover >
                                 <PopoverTrigger>{cell.values}</PopoverTrigger>
                                 <PopoverContent style={{width:'340px',height:'400px'}}>
-                                {/* <AuditInfo src={cell}/> */}
+                                <AuditInfo src={{
+                                    src_file_name: filename,
+                                    src_page: sheet.sheetName,
+                                    src_row: rowIndex + 1,
+                                    src_col: colIndex 
+                                  }}/>  {/* src_col暂时从0开始 */}
 
                                 </PopoverContent>
                               </Popover>

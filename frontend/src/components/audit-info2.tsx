@@ -1,3 +1,4 @@
+// 靠src获取数据的 audit info 组件
 import * as React from "react";
 import { useState, useEffect } from "react";
 import axios from "axios"
@@ -36,30 +37,35 @@ import { ScrollArea } from "@radix-ui/react-scroll-area";
 2.2 reference：用到的提前录入的知识，
 2.3 similar data：其它生成过的/解析过的文件中的相关数据 */
 
-function AuditInfo({ src }: { src: Object }) {
+export interface SrcInfo {
+    src_file_name: string;
+    src_file_path?: string;
+    src_page: string;
+    src_row: number;
+    src_col: number;
+}
+
+function AuditInfo({ src }: { src: SrcInfo }) {
     const { baseURL } = config;
     const [cellInfo, setCellInfo] = useState<any>(null);
     useEffect(() => {
-        axios.get(baseURL + '/getDataBySrc', {
-            params: {
-                src: src
-            }
+        axios.post(`${baseURL}/getDataBySrc`, {src: src}, {
+            headers: { 'Content-Type': 'application/json' }
         })
-//        .catch(error => {
-//            if (axios.isAxiosError(error) && error.response && error.response.status === 404) {
-//                // 返回一个新的Promise，以便可以使用.then()处理它
-//                return axios.get(`${baseURL}/getDataBySrc`, {
-//                    params: { src: 0 }
-//                });
-//            }
-//            // 其他错误，则抛出错误让后续的.catch()处理
-//            return Promise.reject(error);
-//        })
         .then((response) => {
             const res = response.data['payload'];
             console.log("Cell info:");
             console.log(res);
             setCellInfo(res);
+        })
+        .catch(error => {
+            if (axios.isAxiosError(error) && error.response && error.response.status === 404) {
+              // 404 错误处理，不进行任何操作
+              console.log('No cell info found.');
+              return Promise.resolve();
+            }
+            // 其他错误则继续传递
+            // return Promise.reject(error);
         })
     }, []);
 
@@ -92,8 +98,7 @@ function AuditInfo({ src }: { src: Object }) {
 
                                             {/* 如果 cellInfo.content.formulas 为空数组，则显示空白输入框 */}
                                             {/* <Input placeholder={cellInfo.content.formulas[0].formula}></Input> */}
-                                            {/* <Input placeholder={cellInfo.content.formulas.length === 0 ? "" : cellInfo.content.formulas[0].formula}></Input>
-                                 */}
+                                            {/* <Input placeholder={cellInfo.content.formulas.length === 0 ? "" : cellInfo.content.formulas[0].formula}></Input> */}
                                             <small className="text-sm font-medium leading-none">{cellInfo.content.formulas.length === 0 ? "N/A" : cellInfo.content.formulas[0].formula}</small>
 
                                         </CommandItem>
