@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import json
+import os
 
 # 用文件模拟数据库
 class DBManager:
@@ -37,7 +38,7 @@ class DBManager:
         if "src" in item:
             return "_".join([str(i) for i in item["src"].values()])
         elif "para" in item:
-            return "_".join([str(i) for i in item["para"]])
+            return "_".join([str(i) for i in item["para"]["keys"].values()])
         return ""
 
     @staticmethod
@@ -126,6 +127,16 @@ class DBManager:
     def get_data_by_id(id):
         for data in DBManager._data:
             if data["id"] == int(id):
+                return data
+        return None
+    
+    @staticmethod
+    def get_data_by_src(src):
+        for data in DBManager._data:
+            involved_keys = ["src_file_name", "src_page", "src_row", "src_col"]
+            data_src = data["content"]["src"]
+            # 要先检查src是否有这些key
+            if all(key in src and data_src[key] == src[key] for key in involved_keys):
                 return data
         return None
     

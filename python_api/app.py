@@ -734,7 +734,50 @@ def get_data_by_id():
     }
     return response
 
+@app.route("/getDataBySrc", methods=['GET'])
+def get_data_by_src():
+    src = request.args.get('src') 
+    if not src:
+        return {
+            'status': 400,
+            'message': 'Bad request: src is required.',
+            'payload': {}
+        }, 400
+    res = DBManager.get_data_by_src(src)
+    if not res:
+        return {
+            'status': 404,
+            'message': 'Not found: Invalid.',
+            'payload': {}
+        }, 404
+    response = {
+        'status': 200,
+        'message': "success",
+        'payload': res
+    }
+    return response
+
 # 若要以其他方式获取数据，可以参考上方，调用DBManager的函数
+
+@app.route("/getTableQuick", methods=['GET'])
+def get_table_quick():
+    filename = request.args.get('filename')
+    if not filename:
+        return {
+            'status': 400,
+            'message': 'Bad request: File name is required.',
+            'payload': {}
+        }, 400
+    
+    if len(filename.split(".")) == 1: # 如果没有后缀
+        filename += ".xlsx" # 默认后缀为xlsx
+    res = DBManager.get_quick_data_by_filename(filename)
+    response = {
+        'status': 200,
+        'message': "success",
+        'payload': res
+    }
+    return response
 
 @app.route("/getSrcFile", methods=['GET'])
 def get_src_files_in_db():

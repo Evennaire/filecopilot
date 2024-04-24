@@ -2,6 +2,35 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import config from './utils';
 import { Tabs } from 'antd';
+import { set } from 'date-fns';
+
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
+
+// import AuditInfo from "@/components/audit-info"
+import AuditInfo from "@/components/audit-info2"
 
 interface ExcelData {
   sheetName: string;
@@ -9,17 +38,59 @@ interface ExcelData {
   merges: Array<{ startRow: number, startCol: number, endRow: number, endCol: number }>;
 }
 
+interface QuickTableInfo {
+  table_title: string;
+  table_extra_info: [string, string | null, number, number, number, number][];
+  subtables?: QuickSubtable[];
+  // table_content?: number[];
+  // header_row?: number[];
+}
+
+interface QuickSubtable {
+  table_title: string;
+  table_extra_info: any[];
+  table_content: number[];
+  header_row: number[];
+}
+
+interface QuickData {
+  [key: string]: QuickTableInfo;
+}
+
 const { TabPane } = Tabs;
 
 const ExcelReader = ({ filename }: { filename: string }) => {
   const [excelData, setExcelData] = useState<ExcelData[]>([]);
+  const [QuickData, setQuickData] = useState<QuickData>({});
   const { baseURL } = config;
 
   useEffect(() => {
-    fetchExcelFile();
+    getAllData();
   }, [filename]);
 
-  const fetchExcelFile = async () => {
+  const getAllData = async () => {
+    axios.get(`${baseURL}/getTableQuick`, {
+      params: {
+        filename: filename
+      }
+    })
+    .catch(error => {
+      if (axios.isAxiosError(error) && error.response && error.response.status === 404) {
+        // 返回一个新的Promise，以便可以使用.then()处理它
+        return axios.get(`${baseURL}/getTableQuick`, {
+          params: { filename: "LS" } // 使用默认 filename: "LS"
+        });
+      }
+      // 如果不是404错误，或者你不希望在其他类型的错误后继续，则抛出错误让后续的.catch()处理
+      return Promise.reject(error);
+    })
+    .then((response) => {
+      const res = response.data['payload'];
+      // console.log(res);
+      setQuickData(res);
+      console.log(res);
+    })
+
     try {
       const response = await axios.get(`${baseURL}/getSrcFile`, {
         responseType: 'blob',
@@ -54,7 +125,8 @@ const ExcelReader = ({ filename }: { filename: string }) => {
                     cellStyle.fontWeight = 'bold';
                   }
                   if (cell.style.font.size) {
-                    cellStyle.fontSize = `${cell.style.font.size}px`;
+                    const displayFontSize = cell.style.font.size + 2; // 【适度放大字号】
+                    cellStyle.fontSize = `${displayFontSize}px`;
                   }
                   if (cell.style.font.color?.argb) {
                     cellStyle.color = `#${cell.style.font.color.argb.substring(2)}`;
@@ -152,29 +224,150 @@ const ExcelReader = ({ filename }: { filename: string }) => {
     });
   };
 
+  const checkIfCellInSubtable = (rowIndex: number, colIndex: number, subtables: QuickSubtable[]) => {
+    for (const subtable of subtables) {
+      const [startRow, endRow, startCol, endCol] = subtable.table_content;
+      if (rowIndex >= startRow - 1 && rowIndex <= endRow - 1 && 
+        colIndex >= startCol - 1 && colIndex <= endCol - 1) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  const calculateBorderStyle = (rowIndex: number, colIndex: number, subtables: QuickSubtable[]): React.CSSProperties => {
+    interface BorderStyle {
+      borderTop?: string;
+      borderBottom?: string;
+      borderLeft?: string;
+      borderRight?: string;
+    }
+    const colors = ['green', 'fuchsia', 'blue', 'orange', 'navy', 'purple']; // 可以根据需求调整颜色
+    const borderStyle: BorderStyle = {};
+
+  subtables.forEach((subtable, subtableIndex) => {
+    const [startRow, endRow, startCol, endCol] = subtable.table_content.map(value => value - 1); // 修正索引从0开始
+    const color = colors[subtableIndex % colors.length]; // 从颜色数组中循环选择颜色
+    const lineStyle = `2px dashed ${color}`; // 设置为虚线
+
+    if (rowIndex >= startRow && rowIndex <= endRow && colIndex >= startCol && colIndex <= endCol) {
+      if (rowIndex === startRow) {
+        borderStyle.borderTop = lineStyle;
+      }
+      if (rowIndex === endRow) {
+        borderStyle.borderBottom = lineStyle;
+      }
+      if (colIndex === startCol) {
+        borderStyle.borderLeft = lineStyle;
+      }
+      if (colIndex === endCol) {
+        borderStyle.borderRight = lineStyle;
+      }
+    }
+  });
+
+  return borderStyle as React.CSSProperties;
+  };
+
+  // 将数字索引（从0开始）转换为对应的Excel列字母编号（如0为A, 1为B,...，超过26再从AA开始）
+  const indexToChar = (index: number) => {
+    let s = '';
+    while(index >= 0) {
+      s = String.fromCharCode((index % 26) + 65) + s;
+      index = Math.floor(index / 26) - 1;
+    }
+    return s;
+  };
+
+  // return (
+  //   <div>
+  //     <Tabs defaultActiveKey="0">
+  //       {excelData.map((sheet, index) => (
+  //         <TabPane tab={sheet.sheetName} key={index}>
+  //           <table>
+  //             <tbody>
+  //               {sheet.rows.map((row, rowIndex) => (
+  //                 <tr key={rowIndex}>
+  //                   {row.map((cell, colIndex) => {
+  //                     // const subtableHighlight = QuickData[sheet.sheetName]?.subtables ?
+  //                     //   checkIfCellInSubtable(rowIndex, colIndex, QuickData[sheet.sheetName].subtables) : false;
+  //                     // const cellStyle = cell && subtableHighlight ?
+  //                     // { ...cell.style, background: 'yellow' } : (cell ? cell.style : {}); // 高亮显示的子表格单元格
+  //                     let cellBorderStyle = {};
+  //                     if (QuickData[sheet.sheetName]?.subtables) {
+  //                       cellBorderStyle = calculateBorderStyle(rowIndex, colIndex, QuickData[sheet.sheetName].subtables);
+  //                     }
+  //                     const cellStyle = cell ? { ...cell.style, ...cellBorderStyle } : cellBorderStyle; // 合并单元格原有样式与边框样式
+            
+  //                     return cell && <td key={colIndex} style={cellStyle} colSpan={cell.colSpan} rowSpan={cell.rowSpan}>
+  //                       {cell.values}
+  //                     </td>;
+  //                   })}
+  //                 </tr>
+  //               ))}
+  //             </tbody>
+  //           </table>
+  //         </TabPane>
+  //       ))}
+  //     </Tabs>
+  //   </div>
+  // );
   return (
-    <div>
-      <Tabs defaultActiveKey="0">
-        {excelData.map((sheet, index) => (
-          <TabPane tab={sheet.sheetName} key={index}>
-            <table>
-              <tbody>
-                {sheet.rows.map((row, rowIndex) => (
-                  <tr key={rowIndex}>
-                    {row.map((cell, cellIndex) => (
-                      cell && <td key={cellIndex} style={cell.style} colSpan={cell.colSpan} rowSpan={cell.rowSpan}>
-                        {cell.values}
-                      </td>
+    <div className="justify-between items-center">
+      <Card className="justify-between items-center" style={{ border: '0px', padding: '15px' }}>
+        <Tabs defaultActiveKey="0">
+          {excelData.map((sheet, index) => (
+            <TabPane tab={sheet.sheetName} key={index}>
+              <div style={{ marginBottom: '20px' }}>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                    <TableCell className="text-muted-foreground">◢</TableCell> {/* 左上角留空 */}
+                      {sheet.rows[0]?.map((_, colIndex) => (
+                        <TableCell key={colIndex} className="text-muted-foreground" style={{ textAlign: 'center' }}>
+                          {indexToChar(colIndex)}
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  </TableHeader>
+
+                  <TableBody>
+                    {sheet.rows.map((row, rowIndex) => (
+                      <TableRow key={rowIndex}>
+                        <TableCell className="text-muted-foreground">{rowIndex + 1}</TableCell> {/* 行编号 */}
+                        {row.map((cell, colIndex) => {
+                          let cellBorderStyle = {};
+                          if (QuickData[sheet.sheetName]?.subtables) {
+                            cellBorderStyle = calculateBorderStyle(rowIndex, colIndex, QuickData[sheet.sheetName].subtables);
+                          }
+                          const cellStyle = cell ? { ...cell.style, ...cellBorderStyle } : cellBorderStyle;
+  
+                          {/* 不用TableCell，防止样式覆盖 */}
+                          return (
+                            cell && <td key={colIndex} style={cellStyle} colSpan={cell.colSpan} rowSpan={cell.rowSpan}>
+                              <Popover >
+                                <PopoverTrigger>{cell.values}</PopoverTrigger>
+                                <PopoverContent style={{width:'340px',height:'400px'}}>
+                                {/* <AuditInfo src={cell}/> */}
+
+                                </PopoverContent>
+                              </Popover>
+                              {/* {cell.values} */}
+                            </td>
+                          );
+                        })}
+                      </TableRow>
                     ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TabPane>
-        ))}
-      </Tabs>
+                  </TableBody>
+                </Table>
+              </div>
+            </TabPane>
+          ))}
+        </Tabs>
+      </Card>
     </div>
   );
+
 };
 
 export default ExcelReader;

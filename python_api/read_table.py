@@ -917,8 +917,8 @@ if __name__ == "__main__":
     
     
     # file_list = ["./files/LS六月报表.xlsx", "./files/YKY.xlsx"]
-    file_list = ["./files/LS-06.xlsx", "./files/YKY五月报表.xlsx"]  
-    # file_list = ["./files/LS.xlsx"]
+    # file_list = ["./files/LS-06.xlsx", "./files/YKY五月报表.xlsx"]  
+    file_list = ["./files/LS.xlsx"]
 
 
     for file_path in file_list:
