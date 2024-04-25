@@ -215,8 +215,9 @@ def get_trend(tuple, trends, db):
     # keys = tuple[:-1]
     value = tuple["value"]
     keys = list(tuple["keys"].values())
+    main_key_labels = ["表格名", "行标题", "列标题"]
+    
     trend_current = []
-
     involved_trends = []
 
     for key in keys:
@@ -227,10 +228,10 @@ def get_trend(tuple, trends, db):
     
     involved_items_per_trend = []
     for trend, trend_current_item in zip(involved_trends, trend_current):
-        involved_items = []
-    
+        
         # 获取到所有包含factor的数据
         for trend_item in trend:
+            involved_items = []
             if trend_item == trend_current_item:
                 continue
             # todo: factor2tuple
@@ -240,16 +241,21 @@ def get_trend(tuple, trends, db):
                     # print(len(set(keys) ^ set(item['content']['para'][:-1])))
                     # if len(set(keys) ^ set(item['content']['para'][:-1])) < 7: # 筛选出整个表的数据
                         
-                    # 只要直接相关的数据 TODO 靠key的类型优化准确度
                     # if tuple_similarity(keys, item['content']['para'][:-1]) > 0.35:
-                    if len(set(keys) & set(item['content']['para']['keys'].values())) > 3:
+                    # TODO 区分entity和property，以严谨考虑时间等变量
+                    if len(set(keys) & set(item['content']['para']['keys'].values())) > 3 and \
+                        all(
+                            item['content']['para']['keys'][key_label] == tuple["keys"][key_label] # 主要key相同
+                            or tuple["keys"][key_label] == trend_current_item # 或者是当前的key
+                            for key_label in main_key_labels
+                        ):
                         involved_items.append(item['content']['para'])
-        if len(involved_items) > 0:
-            involved_items_per_trend.append({trend_current_item: involved_items})
+            # if len(involved_items) > 0:
+            involved_items_per_trend.append({trend_item: involved_items})
+    # return zip(involved_trends, involved_items_per_trend)
+    # 去除 involved_items 为空的项
+    return [(trend, trend_items) for trend, trend_items in zip(involved_trends, involved_items_per_trend) if any(trend_items.values())]
     
-    return zip(involved_trends, involved_items_per_trend)
-    
-    return involved_trends
 
 # 返回公式、趋势
 def get_relations(value_tuple, all_formulas):
@@ -330,7 +336,7 @@ if __name__ == "__main__":
     #     db = json.load(f)
     db = DBManager.get_data()
 
-    value_id = 60 # 426 资产总计
+    value_id = 1402 # 1398 # 60 # 426 资产总计
     value_tuple = db[value_id]['content']['para']
     print('正在查看', value_tuple)
 
@@ -339,5 +345,6 @@ if __name__ == "__main__":
     formulas, trends = get_relations(value_tuple, all_formulas)
     print("formulas: ", formulas)
     # print("dependencies: ", dependencies)
-    print("trends: ", trends)
+    # print("trends: ", trends)
+    print("trends: ", json.dumps(trends, ensure_ascii=False, indent=4))
     
