@@ -51,6 +51,7 @@ interface QuickSubtable {
   table_extra_info: any[];
   table_content: number[];
   header_row: number[];
+  entity_col: number;
 }
 
 interface QuickData {
@@ -61,7 +62,7 @@ const { TabPane } = Tabs;
 
 const ExcelReader = ({ filename }: { filename: string }) => {
   const [excelData, setExcelData] = useState<ExcelData[]>([]);
-  const [QuickData, setQuickData] = useState<QuickData>({});
+  const [quickData, setQuickData] = useState<QuickData>({});
   const { baseURL } = config;
 
   useEffect(() => {
@@ -223,18 +224,8 @@ const ExcelReader = ({ filename }: { filename: string }) => {
       Object.assign(rows[startRow][startCol], span);
     });
   };
-
-  const checkIfCellInSubtable = (rowIndex: number, colIndex: number, subtables: QuickSubtable[]) => {
-    for (const subtable of subtables) {
-      const [startRow, endRow, startCol, endCol] = subtable.table_content;
-      if (rowIndex >= startRow - 1 && rowIndex <= endRow - 1 && 
-        colIndex >= startCol - 1 && colIndex <= endCol - 1) {
-        return true;
-      }
-    }
-    return false;
-  };
-
+ 
+  
   const calculateBorderStyle = (rowIndex: number, colIndex: number, subtables: QuickSubtable[]): React.CSSProperties => {
     interface BorderStyle {
       borderTop?: string;
@@ -242,32 +233,54 @@ const ExcelReader = ({ filename }: { filename: string }) => {
       borderLeft?: string;
       borderRight?: string;
     }
-    const colors = ['green', 'fuchsia', 'blue', 'orange', 'navy', 'purple']; // 可以根据需求调整颜色
-    const borderStyle: BorderStyle = {};
-
-  subtables.forEach((subtable, subtableIndex) => {
-    const [startRow, endRow, startCol, endCol] = subtable.table_content.map(value => value - 1); // 修正索引从0开始
-    const color = colors[subtableIndex % colors.length]; // 从颜色数组中循环选择颜色
-    const lineStyle = `2px dashed ${color}`; // 设置为虚线
-
-    if (rowIndex >= startRow && rowIndex <= endRow && colIndex >= startCol && colIndex <= endCol) {
-      if (rowIndex === startRow) {
-        borderStyle.borderTop = lineStyle;
+    
+    const colors = ['green', 'fuchsia', 'blue', 'orange', 'navy', 'purple']; // 按需调整颜色
+    let borderStyle: BorderStyle = {};
+  
+    const updateBorderLine = (startRow: number, endRow: number, startCol: number, endCol: number, lineStyle: string) => {
+      if (rowIndex >= startRow && rowIndex <= endRow && colIndex >= startCol && colIndex <= endCol) {
+        if (rowIndex === startRow) {
+          borderStyle.borderTop = lineStyle;
+        }
+        if (rowIndex === endRow) {
+          borderStyle.borderBottom = lineStyle;
+        }
+        if (colIndex === startCol) {
+          borderStyle.borderLeft = lineStyle;
+        }
+        if (colIndex === endCol) {
+          borderStyle.borderRight = lineStyle;
+        }
       }
-      if (rowIndex === endRow) {
-        borderStyle.borderBottom = lineStyle;
-      }
-      if (colIndex === startCol) {
-        borderStyle.borderLeft = lineStyle;
-      }
-      if (colIndex === endCol) {
-        borderStyle.borderRight = lineStyle;
-      }
-    }
-  });
-
-  return borderStyle as React.CSSProperties;
+    };
+  
+    // 处理header_row和entity_col
+    subtables.forEach((subtable, subtableIndex) => {
+      const [startRow, endRow, startCol, endCol] = subtable.table_content.map(v => v - 1);
+      const color = colors[subtableIndex % colors.length];
+      const lowPriorityStyle = `2px dashed ${color}`;
+  
+      // 处理header行的四边框
+      subtable.header_row.forEach(hr => {
+        const headerRow = hr - 1;
+        updateBorderLine(headerRow, headerRow, startCol, endCol, lowPriorityStyle);
+      });
+  
+      // 处理entity列的四边框
+      let entityCol = subtable.entity_col - 1;
+      updateBorderLine(startRow, endRow, entityCol, entityCol, lowPriorityStyle);
+    });
+  
+    // 处理subtable边界，优先级较高
+    subtables.forEach((subtable, idx) => {
+      const [startRow, endRow, startCol, endCol] = subtable.table_content.map(v => v - 1);
+      const highPriorityStyle = `2px double ${colors[idx % colors.length]}`; // double
+      updateBorderLine(startRow, endRow, startCol, endCol, highPriorityStyle);
+    });
+  
+    return borderStyle as React.CSSProperties;
   };
+
 
   // 将数字索引（从0开始）转换为对应的Excel列字母编号（如0为A, 1为B,...，超过26再从AA开始）
   const indexToChar = (index: number) => {
@@ -279,6 +292,24 @@ const ExcelReader = ({ filename }: { filename: string }) => {
     return s;
   };
 
+  // 数据单元格：在子表格范围内，且不在header_row或entity_col中
+  const isDataCell = (rowIndex: number, colIndex: number, subtables: QuickSubtable[]): boolean => {
+    // 遍历所有子表。
+    for (const subtable of subtables) {
+      const [startRow, endRow, startCol, endCol] = subtable.table_content.map(v => v - 1);
+      // 判断当前单元格是否在当前子表的范围内。
+      if (rowIndex >= startRow && rowIndex <= endRow && colIndex >= startCol && colIndex <= endCol) {
+        const isHeaderRow = subtable.header_row.map(v => v - 1).includes(rowIndex);
+        const isEntityCol = subtable.entity_col - 1 === colIndex;
+        // 如果该单元格不是任何特殊列或行，且在子表范围内，它是一个数据单元格。
+        if (!isHeaderRow && !isEntityCol) {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+  
   // return (
   //   <div>
   //     <Tabs defaultActiveKey="0">
@@ -289,13 +320,9 @@ const ExcelReader = ({ filename }: { filename: string }) => {
   //               {sheet.rows.map((row, rowIndex) => (
   //                 <tr key={rowIndex}>
   //                   {row.map((cell, colIndex) => {
-  //                     // const subtableHighlight = QuickData[sheet.sheetName]?.subtables ?
-  //                     //   checkIfCellInSubtable(rowIndex, colIndex, QuickData[sheet.sheetName].subtables) : false;
-  //                     // const cellStyle = cell && subtableHighlight ?
-  //                     // { ...cell.style, background: 'yellow' } : (cell ? cell.style : {}); // 高亮显示的子表格单元格
   //                     let cellBorderStyle = {};
-  //                     if (QuickData[sheet.sheetName]?.subtables) {
-  //                       cellBorderStyle = calculateBorderStyle(rowIndex, colIndex, QuickData[sheet.sheetName].subtables);
+  //                     if (quickData[sheet.sheetName]?.subtables) {
+  //                       cellBorderStyle = calculateBorderStyle(rowIndex, colIndex, quickData[sheet.sheetName].subtables);
   //                     }
   //                     const cellStyle = cell ? { ...cell.style, ...cellBorderStyle } : cellBorderStyle; // 合并单元格原有样式与边框样式
             
@@ -337,27 +364,32 @@ const ExcelReader = ({ filename }: { filename: string }) => {
                         <TableCell className="text-muted-foreground">{rowIndex + 1}</TableCell> {/* 行编号 */}
                         {row.map((cell, colIndex) => {
                           let cellBorderStyle = {};
-                          if (QuickData[sheet.sheetName]?.subtables) {
-                            cellBorderStyle = calculateBorderStyle(rowIndex, colIndex, QuickData[sheet.sheetName].subtables);
+                          let includePopover = true;
+                          
+                          if (quickData[sheet.sheetName]?.subtables) {
+                            cellBorderStyle = calculateBorderStyle(rowIndex, colIndex, quickData[sheet.sheetName].subtables);
+                            includePopover = isDataCell(rowIndex, colIndex, quickData[sheet.sheetName].subtables);
                           }
+
                           const cellStyle = cell ? { ...cell.style, ...cellBorderStyle } : cellBorderStyle;
-  
+
                           {/* 不用TableCell，防止样式覆盖 */}
                           return (
                             cell && <td key={colIndex} style={cellStyle} colSpan={cell.colSpan} rowSpan={cell.rowSpan}>
-                              <Popover >
-                                <PopoverTrigger>{cell.values}</PopoverTrigger>
-                                <PopoverContent style={{width:'340px',height:'400px'}}>
-                                <AuditInfo src={{
-                                    src_file_name: filename,
-                                    src_page: sheet.sheetName,
-                                    src_row: rowIndex + 1,
-                                    src_col: colIndex 
-                                  }}/>  {/* src_col暂时从0开始 */}
-
-                                </PopoverContent>
-                              </Popover>
-                              {/* {cell.values} */}
+                              {includePopover ?
+                                <Popover>
+                                  <PopoverTrigger>{cell.values}</PopoverTrigger>
+                                  <PopoverContent style={{width:'340px', height:'400px'}}>
+                                    <AuditInfo src={{
+                                        src_file_name: filename,
+                                        src_page: sheet.sheetName,
+                                        src_row: rowIndex + 1,
+                                        src_col: colIndex + 1,
+                                    }}/>
+                                  </PopoverContent>
+                                </Popover>
+                                : cell.values
+                              }
                             </td>
                           );
                         })}

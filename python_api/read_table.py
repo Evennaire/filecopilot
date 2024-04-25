@@ -579,7 +579,7 @@ def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick,
             print("table_content is None")
             continue
         print(subtable["table_content"])
-        start_row, end_row, start_col, end_col = subtable["table_content"]
+        start_row, end_row, start_col, end_col = subtable["table_content"] # 1-indexed
         header_rows = subtable["header_row"]
 
         # 修正分表范围，不能超出df
@@ -612,7 +612,7 @@ def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick,
 
         for sutable_info in table_info_saved["subtables"]:
             if sutable_info["table_title"] == subtable_title:
-                sutable_info["entity_col"] = row_entity_col
+                sutable_info["entity_col"] = row_entity_col + start_col # gloabl, 1-indexed
                 break
 
         # 遍历子表格的每一行
