@@ -18,7 +18,7 @@ from search2 import get_answer2
 from flask_sockets import Sockets, Rule
 from flask_cors import CORS
 from readpdf_scanned import readpdf_scanned
-from milvus import clear_db, get_all_files_from_milvus
+from milvus import clear_db, get_all_files_from_milvus, get_index_from_milvus, set_milvus_index
 from graph_database import clear_graphdb
 
 from gevent import monkey
@@ -506,6 +506,44 @@ def query_agent():
     }
     print(response)
     return response
+
+# 获取数据库 index
+@app.route("/getDatabase", methods=['POST'])
+def get_db_index():
+    response = {
+        'status': 200,
+        'message': "success",
+        'payload': {}
+    }
+    
+    index, indexes = get_index_from_milvus()
+    response['payload'] = {
+        "index": index,
+        "indexes": indexes
+    }
+    return response
+
+# 设置当前数据库 index
+@app.route("/setDatabase", methods=['POST'])
+def set_db_index():
+    response = {
+        'status': 200,
+        'message': "success",
+        'payload': {}
+    }
+    
+    index = request.form.get("index")
+    if not index:
+        response['status'] = 400
+        response['message'] = "No index"
+        return response
+    
+    set_milvus_index(index)
+    response['payload'] = {
+        "index": index,
+    }
+    return response
+
 
 # 清空数据库
 @app.route("/clearDatabase", methods=['POST'])

@@ -67,6 +67,26 @@ def init_db():
 
     return milvus_client
 
+def get_index_from_milvus():
+    if is_milvus_server:
+        print("Milvus Database: connecting to ", milvus_host, milvus_port)
+        milvus_client = MilvusClient(
+            uri=f'http://{milvus_host}:{milvus_port}',
+            db_name="default"
+        )
+    else:
+        print("Milvus Database: connecting to ", milvus_endpoint, milvus_token)
+        milvus_client = MilvusClient(
+            uri=milvus_endpoint,
+            token=milvus_token,
+            db_name="default"
+        )
+    return milvus_collection_name, milvus_client.list_collections()
+
+def set_milvus_index(index):
+    global milvus_collection_name
+    milvus_collection_name = index
+
 def get_all_files_from_milvus():
     client = init_db()
     result = client.query(collection_name=milvus_collection_name, filter="id != ''", output_fields=["metadata"])

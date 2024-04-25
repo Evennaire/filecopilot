@@ -4,7 +4,7 @@ import { useState, useEffect } from "react"
 //shadcn组件
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { PaperPlaneIcon } from "@radix-ui/react-icons"
+import { PaperPlaneIcon, Pencil1Icon } from "@radix-ui/react-icons"
 
 import {
   Card,
@@ -74,6 +74,7 @@ import axios from "axios"
 import { set } from "date-fns"
 import { useWebSocket } from "@/components/SocketContext"
 import config from '@/components/utils';
+import { Select, SelectChangeEvent } from "@mui/material"
 
 
 interface Message {
@@ -154,7 +155,69 @@ function App(): JSX.Element {
 
   const [open, setOpen] = React.useState(false)
 
+  const [dbInput, setDbInput] = useState("");
+  const [dbIndex, setDbIndex] = useState("");
+  const [dbs, setDbs] = useState([]);
+  const [createDb, setCreateDb] = useState(false);
 
+  const handleDbCreate = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setDbInput(event.target.value);
+  }
+
+  const fetchDB = async () => {
+    try {
+      const response = await axios.postForm(baseURL + '/getDatabase', {});
+      if (response.status == 200) {
+        const index = response.data['payload']['index']
+        const indexes = response.data['payload']['indexes']
+        if (!indexes.includes(index)) {
+          indexes.unshift(index)
+        }
+        console.log('获取数据库索引成功: ', indexes);
+        setDbs(indexes);
+        setDbIndex(index);
+      }
+    } catch (error) {
+      console.error('Error fetching database index:', error);
+    }
+  };
+
+  useEffect(() => {
+    // 组件挂载时发送 HTTP 请求获取数据库索引信息
+    fetchDB();
+  }, []);
+
+  const setCurDb = async (dbIndex: string) => {
+    try {
+      const response = await axios.postForm(baseURL + '/setDatabase', { index: dbIndex });
+      if (response.status == 200) {
+        console.log('设置数据库成功:', response.data['payload']['index']);
+        setDbIndex(dbIndex);
+      }
+    } catch (error) {
+      console.error('Error fetching database index:', error);
+    }
+  }
+
+  const createNewDb = async () => {
+    if (dbInput.trim() !== "") {
+      const dbIndex = dbInput.trim()
+      setDbInput("");
+      if (dbs.includes(dbIndex)) {
+        alert('数据库已存在！');
+      }
+      else {
+        dbs.unshift(dbIndex);
+        setCreateDb(true);
+        setCurDb(dbIndex);
+        setCreateDb(false);
+      }
+    }
+  };
+
+  const handleDdChange = (event: SelectChangeEvent) => {
+    setCurDb(event.target.value);
+  }
 
   // Chatbot消息功能
 
@@ -304,6 +367,7 @@ function App(): JSX.Element {
     const response = await axios.postForm(baseURL + '/clearDatabase', {});
     if (response.status == 200) {
       updateFileList();
+      fetchDB();
       alert('数据库已清空！');
     }
   }
@@ -413,6 +477,22 @@ function App(): JSX.Element {
           <ResizablePanelGroup direction="horizontal" style={{ float: 'left', width: '930px', height: '660px' }}>
             <ResizablePanel className="py-2" style={{ float: 'left', width: '800px' }}>
               <div className=" items-center justify-center p-6">
+                <h4 className="scroll-m-20 text-xl font-semibold tracking-tight py-4">
+                {language === 'en' ? 'Current DB' : '当前数据库'}
+                </h4>
+                <div className="space-y-2">
+                  <div className="flex gap-3">
+                    <select onChange={handleDdChange} value={dbIndex} style={{ width: '50%', height: '40px', padding: '0 10px', borderColor: '#CBD5E1', borderWidth: '1px', borderRadius: '4px' }}>
+                        {dbs.map((database) => (
+                        <option key={database} value={database}>{database}</option>
+                         ))}
+                    </select>
+                    <Input style={{ width: "45%", marginLeft: '10px' }} value={dbInput} disabled={createDb} onChange={handleDbCreate} placeholder="新建数据库"></Input>
+                    <Button variant="secondary" size="icon" disabled={createDb} onClick={() => createNewDb()}>
+                      <Pencil1Icon className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
                 <h4 className="scroll-m-20 text-xl font-semibold tracking-tight py-4">
                 {language === 'en' ? 'Tasks list' : '项目列表'}
                 </h4>
