@@ -559,6 +559,8 @@ def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick,
             table_entity += '_0'
         # print("entity new_name: "+ entity)
 
+    # TODO 把表格全局信息存到数据库
+    table_info_saved = table_json_quick.copy()
 
     # 分表，实体数据
     all_entity = []
@@ -606,6 +608,12 @@ def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick,
             row_entity_col = gpt_row_entity_col
         else:
             row_entity_col = 0
+
+
+        for sutable_info in table_info_saved["subtables"]:
+            if sutable_info["table_title"] == subtable_title:
+                sutable_info["entity_col"] = row_entity_col
+                break
 
         # 遍历子表格的每一行
         entities_with_format = []
@@ -691,7 +699,7 @@ def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick,
             # 构建kv tree
             # 所有v
             for col_i in range(len(header)):
-                col_origin_index = col_i + start_col-1
+                col_origin_index = col_i + start_col # 注意，从1开始编号，和excel一致
                 if col_i == row_entity_col:
                     continue
 
@@ -750,7 +758,7 @@ def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick,
         
         all_entity_with_format.append(entities_with_format)
     
-
+    DBManager.add_sheet_info(table_info_saved, sheet_name, os.path.basename(file_path))
 
     # # 表格属性
     # # todo: 注意这里加了sheet_num次表格的实体，都是一样的，之后可能会改
@@ -915,10 +923,9 @@ if __name__ == "__main__":
 #     with open(json_path, 'w', encoding='utf-8') as f:
 #         json.dump(res, f, ensure_ascii=False, indent=4)
     
+    # file_list = ["./files/LS.xlsx", "./files/YKY.xlsx"]
+    file_list = ["./files/LS六月报表.xlsx", "./files/YKY五月报表.xlsx"]
     
-    # file_list = ["./files/LS六月报表.xlsx", "./files/YKY.xlsx"]
-    # file_list = ["./files/LS-06.xlsx", "./files/YKY五月报表.xlsx"]  
-    file_list = ["./files/LS.xlsx"]
 
 
     for file_path in file_list:
