@@ -11,15 +11,31 @@ module.exports = {
   plugins: [
     new HtmlWebpackPlugin({
       title: 'Web Version',
-      template: './public/index.html' // 确保有一个 HTML 模板
+      template: './src/index.html' // 确保有一个 HTML 模板
     })
   ],
   module: {
     rules: [
       {
-        test: /\.jsx?$/,
+        test: /\.(js|jsx|ts|tsx)$/,
         exclude: /node_modules/,
-        use: ['babel-loader']
+        use: {
+          loader: 'babel-loader',
+          options: {
+              presets: ['@babel/preset-env', '@babel/preset-react', "@babel/preset-typescript"],
+              plugins: [
+                ["@babel/plugin-proposal-decorators", { "legacy": true }],
+                ["@babel/plugin-proposal-class-properties", { "loose": true }],
+                ["@babel/plugin-transform-react-jsx", {
+                  "runtime": "automatic"  // 这允许你不必显式导入React
+                }]
+             ] 
+            }
+        }
+      },
+      {
+        test: /\.(png|svg|jpg|jpeg|gif)$/i,
+        type: 'asset/resource',
       },
       // 其他 loader 规则
     ]
@@ -30,5 +46,11 @@ module.exports = {
     },
     open: true, // 自动打开浏览器
     hot: true
-  }
+  },
+  resolve: {
+    alias: {
+      '@': path.resolve(__dirname, 'src'), // 确保这条路径正确指向你的源代码目录
+    },
+    extensions: ['.tsx', '.ts', '.js', '.jsx'] // 确保包含所有可能的扩展名
+},
 };

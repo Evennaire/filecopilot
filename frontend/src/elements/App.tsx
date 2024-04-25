@@ -25,7 +25,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { toast } from "sonner"
+
 
 
 //radix-icon
@@ -87,6 +87,9 @@ import { set } from "date-fns"
 import { useWebSocket } from "@/components/SocketContext"
 import config from '@/components/utils';
 
+import ExcelReader from "@/components/excel-reader"
+// import ExcelViewer from "@/components/excel-viewer"
+// import ExcelRenderer from "@/components/excel-renderer"
 
 interface Message {
   content: string;
@@ -577,8 +580,8 @@ function App(): JSX.Element {
           </div>
 
         </div>) : (
-        <div style={panelGroupStyle}>
-
+       <div style={panelGroupStyle}>
+          {/* <Button variant="outline" onClick={() => handleTableCellClick(filename)}>back to main page</Button> */}
           <Breadcrumb className="p-4">
             <BreadcrumbList>
               <BreadcrumbItem>
@@ -593,7 +596,9 @@ function App(): JSX.Element {
 
           {/* <Button variant="outline" onClick={() => handleTableCellClick(filename)}>back to main page</Button> */}
           <ScrollArea style={{ float: 'left', height: windowHeight * 0.8, width: windowWidth - 300 }}>
-            <AuditPage filename={filename} />
+            {/* <AuditPage filename={filename} /> */}
+            <ExcelReader filename={filename} />
+            {/* <ExcelReader/> */}
           </ScrollArea>
         </div>
       )}

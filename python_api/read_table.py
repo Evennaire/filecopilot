@@ -70,6 +70,7 @@ def process_excel(input_path, local_path):
         table_json_quicks[sheet_name] = table_json_quick
 
         json_path = input_path.replace(".xlsx", f"_quick_{sheet_name}.json")
+        DBManager.add_table(table_json_quick)
         with open(json_path, 'w', encoding='utf-8') as f:
             json.dump(table_json_quick, f, ensure_ascii=False, indent=4)
         
@@ -916,8 +917,8 @@ if __name__ == "__main__":
     
     
     # file_list = ["./files/LS六月报表.xlsx", "./files/YKY.xlsx"]
-    file_list = ["./files/LS-06.xlsx", "./files/YKY五月报表.xlsx"]  
-    # file_list = ["./files/LS.xlsx"]
+    # file_list = ["./files/LS-06.xlsx", "./files/YKY五月报表.xlsx"]  
+    file_list = ["./files/LS.xlsx"]
 
 
     for file_path in file_list:

@@ -78,7 +78,7 @@ milvus_collection_name = "test"
 milvus_endpoint = 'https://in03-39d04ab79f9ffc7.api.gcp-us-west1.zillizcloud.com'
 milvus_token = 'REMOVED_SECRET'
 
-is_milvus_server = False # False: 不用服务器数据库，用zilliz在线数据库
+is_milvus_server = True # True: 用服务器数据库；False: 万一服务器挂了用zilliz在线数据库
 
 
 global_parallel = False
