@@ -2,10 +2,18 @@ import * as React from "react"
 import { useState, useEffect } from "react"
 
 //shadcn组件
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-
-import { Progress } from "@/components/ui/progress"
 import { Separator } from "@/components/ui/separator"
 import {
   Card,
@@ -25,23 +33,12 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-
-
-
-//radix-icon
-import { CaretUpIcon } from "@radix-ui/react-icons"
-import { TrashIcon } from "@radix-ui/react-icons"
-import { PaperPlaneIcon } from "@radix-ui/react-icons"
-import { PlusIcon } from "@radix-ui/react-icons"
-
 import {
   ResizableHandle,
   ResizablePanel,
   ResizablePanelGroup,
 } from "@/components/ui/resizable"
-
 import { Input } from "@/components/ui/input"
-
 import {
   Command,
   CommandDialog,
@@ -54,15 +51,18 @@ import {
   CommandShortcut,
 } from "@/components/ui/command"
 
-import {
-  Table,
-  TableBody,
-  TableCaption,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table-original"
+
+
+//radix-icon
+import { CaretUpIcon } from "@radix-ui/react-icons"
+import { TrashIcon } from "@radix-ui/react-icons"
+import { PaperPlaneIcon } from "@radix-ui/react-icons"
+import { PlusIcon } from "@radix-ui/react-icons"
+
+
+
+
+
 
 //自己的组件
 //1.query过程可视化
@@ -467,13 +467,10 @@ function App(): JSX.Element {
                   <div className="space-y-2">
                     <div className="flex gap-3">
 
-                    <Button id="button_initdb" onClick={handleUpload}>
+                      <Button id="button_initdb" onClick={handleUpload}>
                         上传已选文件</Button>
                     </div>
                     <Input type="file" id="choose_file" multiple onChange={handleFileChange} style={{ marginBottom: '10px', cursor: 'pointer' }} />
-                    
-
-
 
                   </div>
                   <div className="space-y-2">
@@ -485,53 +482,72 @@ function App(): JSX.Element {
                       />
                     ))}
                   </div>
-                
-                    {files.length > 0 ? (
-                      <div className="py-2 space-y-2">
-                        {files.map((file, index) => (
-                          <Daishangchuan
-                            index={index}
-                            filename={file.name}
-                            filesize={file.size}
-                          />
-                        ))}
-                      </div>
-                    ) : (
-                      <div></div>
-                    )}
-                    {progress.map((msg, index) => {
-                      // 尝试解析消息字符串为 JSON 对象
-                      let progressData;
-                      try {
-                        progressData = JSON.parse(msg);
-                      } catch (error) {
-                        console.error('无法解析消息字符串为 JSON 对象:', error);
-                        return null; // 解析失败时返回空元素
-                      }
 
-                      // 从 JSON 对象中获取 progress 属性的值
-                      const progressValue = progressData.progress;
-                      const progressInfo = progressData.message;
-
-                      // 渲染 li 元素，并显示 progress 值
-                      return (
-                        <ParsingTaskBox
+                  {files.length > 0 ? (
+                    <div className="py-2 space-y-2">
+                      {files.map((file, index) => (
+                        <Daishangchuan
                           index={index}
-                          progressInfo={progressInfo}
-                          progressValue={progressValue}
+                          filename={file.name}
+                          filesize={file.size}
                         />
-                      );
-                    })}
-                  
+                      ))}
+                    </div>
+                  ) : (
+                    <div></div>
+                  )}
+                  {progress.map((msg, index) => {
+                    // 尝试解析消息字符串为 JSON 对象
+                    let progressData;
+                    try {
+                      progressData = JSON.parse(msg);
+                    } catch (error) {
+                      console.error('无法解析消息字符串为 JSON 对象:', error);
+                      return null; // 解析失败时返回空元素
+                    }
+
+                    // 从 JSON 对象中获取 progress 属性的值
+                    const progressValue = progressData.progress;
+                    const progressInfo = progressData.message;
+
+                    // 渲染上传文件ui
+                    return (
+                      <ParsingTaskBox
+                        index={index}
+                        progressInfo={progressInfo}
+                        progressValue={progressValue}
+                      />
+                    );
+                  })}
+
 
                   <div className="button-area" style={{ padding: '10px 0', borderTop: '1px solid #e2e8f0' }}>
                     {/* <Button variant="outline" id="button_cleardb" onClick={handleClearDB} style={{ color: '#dd524c', width: '100%' }}>
                       <TrashIcon /> 清空数据库
                     </Button> */}
-                    <Button variant="destructive" id="button_cleardb" onClick={handleClearDB} style={{  width: '100%' }}>
+                    {/* <Button variant="destructive" id="button_cleardb" onClick={handleClearDB} style={{  width: '100%' }}>
                       <TrashIcon /> 清空数据库
-                    </Button>
-                  </div>
+                    </Button> */}
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button variant="destructive" id="button_cleardb" style={{ width: '100%' }}>
+                          <TrashIcon /> 清空数据库
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>你确定要清空数据库吗?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            该操作不能撤回，您之前上传的所有文件内容会被从数据库中永久性移除。
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>取消</AlertDialogCancel>
+                          <AlertDialogAction onClick={handleClearDB}>确定</AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                </div>
                 </div>
 
               </ResizablePanel>
@@ -580,7 +596,7 @@ function App(): JSX.Element {
           </div>
 
         </div>) : (
-       <div style={panelGroupStyle}>
+        <div style={panelGroupStyle}>
           {/* <Button variant="outline" onClick={() => handleTableCellClick(filename)}>back to main page</Button> */}
           <Breadcrumb className="p-4">
             <BreadcrumbList>
