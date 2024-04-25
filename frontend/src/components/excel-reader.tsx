@@ -379,7 +379,7 @@ const ExcelReader = ({ filename }: { filename: string }) => {
                               {includePopover ?
                                 <Popover>
                                   <PopoverTrigger>{cell.values}</PopoverTrigger>
-                                  <PopoverContent style={{width:'340px', height:'400px'}}>
+                                  <PopoverContent style={{width:'380px', height:'400px'}}>
                                     <AuditInfo src={{
                                         src_file_name: filename,
                                         src_page: sheet.sheetName,
