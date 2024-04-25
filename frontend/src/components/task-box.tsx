@@ -18,8 +18,11 @@ const TaskBox = ({ invoice, onItemClick }) => {
     },
     invoiceNumber: {
       fontWeight: '500', // equivalent to 'font-medium'
-      // width: '300px',
+      width: '350px',
+      
+      overflow: 'hidden',
     },
+
     auditBadge: {
       cursor: 'pointer',
       backgroundColor: '#ffffff',
@@ -54,7 +57,7 @@ const TaskBox = ({ invoice, onItemClick }) => {
           }}
           style={style.auditBadge}
         >
-          audit
+          复核
         </Badge>
       </div>
     </div>

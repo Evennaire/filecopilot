@@ -25,6 +25,7 @@ const ParsingTaskBox = ({ index, progressInfo, progressValue }) => {
     invoiceNumber: {
       fontWeight: '500', // equivalent to 'font-medium'
       width: '300px',
+      overflow:'hidden'
     },
     auditBadge: {
       cursor: 'pointer',
@@ -38,14 +39,13 @@ const ParsingTaskBox = ({ index, progressInfo, progressValue }) => {
  
 
   return (
-    <Alert key={index} style={{marginBottom:'8px'}}>
+    <Alert key={index} style={{marginBottom:'8px', display:progressValue === 100 ? 'none' : 'block'}}>
       <RocketIcon className="h-4 w-4" />
       <AlertTitle>文件上传</AlertTitle>
       <AlertDescription>
       {progressInfo} <Progress value={progressValue} style={{height:'10px',marginTop:'6px'}}/>
       </AlertDescription>
       
-      <Button style={{display:progressValue === '100' ? 'block' : 'none'}}>确认</Button>
         
     </Alert>
     
