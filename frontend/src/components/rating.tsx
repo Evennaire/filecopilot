@@ -64,9 +64,9 @@ function RatingComponent() {
 
 
     return (
-        <Card style={{ transition: '0.3s ease-in-out' }}>
+        <Card style={{ transition: '0.3s ease-in-out', width:'280px'}}>
             <div style={{ display: cardVisible ? 'block' : 'none' }}>
-                <CardHeader style={{ marginLeft: '5px' }}>
+                <CardHeader style={{ marginLeft: '5px',fontSize:'14px'}}>
                     How would you like to rate our app?
                 </CardHeader>
                 <CardContent style={{ marginTop: '0px' }}>
@@ -81,7 +81,7 @@ function RatingComponent() {
                             onChange={(event, newValue) => {
                                 setValue1(newValue);
                             }}
-                            size="large"
+                            
                         />
                         </Stack>
                     <Stack spacing={.2}>
@@ -93,7 +93,7 @@ function RatingComponent() {
                             onChange={(event, newValue) => {
                                 setValue2(newValue);
                             }}
-                            size="large"
+                           
                         />
                         </Stack>
                         </Stack>

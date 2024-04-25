@@ -4,8 +4,9 @@ import { useState, useEffect } from "react"
 //shadcn组件
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { PaperPlaneIcon } from "@radix-ui/react-icons"
 
+import { Progress } from "@/components/ui/progress"
+import { Separator } from "@/components/ui/separator"
 import {
   Card,
   CardContent,
@@ -24,9 +25,14 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { toast } from "sonner"
 
+
+//radix-icon
 import { CaretUpIcon } from "@radix-ui/react-icons"
-
+import { TrashIcon } from "@radix-ui/react-icons"
+import { PaperPlaneIcon } from "@radix-ui/react-icons"
+import { PlusIcon } from "@radix-ui/react-icons"
 
 import {
   ResizableHandle,
@@ -56,7 +62,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table"
+} from "@/components/ui/table-original"
 
 //自己的组件
 //1.query过程可视化
@@ -67,6 +73,12 @@ import AuditPage from "@/components/audit-page";
 import Rating from "@/components/rating";
 //3.taskbox
 import TaskBox from "@/components/task-box";
+//4.parsing-task-box
+import ParsingTaskBox from "@/components/file-parsing";
+//5.待上传
+import Daishangchuan from "@/components/daishangchuan"
+
+
 
 
 // import io from 'socket.io-client';
@@ -96,9 +108,12 @@ function UserMessage({ message }: { message: Message }) {
     display: 'flex',
     flexDirection: 'row',
     alignItems: 'center',
-    maxWidth: '80%',
+    maxWidth: '60%',
 
   };
+
+
+
   const textStyle = {
     flexGrow: 1,
     textAlign: message.role === 'user' ? 'right' : 'left',
@@ -110,11 +125,13 @@ function UserMessage({ message }: { message: Message }) {
     marginRight: message.role === 'user' ? '10px' : '0px'
   };
 
+
   return (
     <div style={{ display: 'flex', justifyContent: message.role === 'user' ? 'flex-end' : 'flex-start' }}>
+
+
       <Card style={cardStyle}>
         <p>{message.content}</p>
-        {/* <p style={timeStyle}>{new Date(message.timestamp).toLocaleTimeString()}</p> */}
       </Card>
     </div>
   );
@@ -159,10 +176,10 @@ function App(): JSX.Element {
   // Chatbot消息功能
 
   const [messages, setMessages] = useState([
-    /* { content: 'Hi! Could you help me do something?', role: 'user' },
+    { content: 'Hi! Could you help me do something?', role: 'user' },
     { content: 'Sure! What do you want me to do?', role: 'assistant' },
     { content: 'Could you tell me what’s today’s accounting report talking about?', role: 'user' },
-   */]);
+  ]);
 
   const [sendingMessage, setSendingMessage] = useState(false);
 
@@ -202,17 +219,18 @@ function App(): JSX.Element {
 
   // socket - 收消息
   useEffect(() => {
-    // 定义处理接收消息的函数
+
     const handleMessage = message => {
       console.log("Received message:", message);
       const progressData = message.message;
+
       if (progressData.progress === 100) {
-        const newAnswer = { content: progressData.message, role: 'assistant'/* , timestamp: new Date().toISOString() */ };
+        const newAnswer = { content: progressData.message, role: 'assistant' };
         setMessages(messages => [...messages, newAnswer]);
         setSendingMessage(false);
       } else {
         const answerTimestamp = new Date().toISOString();
-        const newAnswer = { content: JSON.stringify(progressData), role: 'assistant'/* , timestamp: answerTimestamp  */ };
+        const newAnswer = { content: JSON.stringify(progressData), role: 'assistant' };
         setMessages(messages => [...messages, newAnswer]);
       }
     };
@@ -224,6 +242,7 @@ function App(): JSX.Element {
       socket_removeMessageHandler(token);
     };
   }, [socket_addMessageHandler, socket_removeMessageHandler]);
+
 
 
 
@@ -263,14 +282,14 @@ function App(): JSX.Element {
 
   // 上传并解析所有选中的文件
   const handleUpload = async () => {
-      if (files.length > 0) {
-        await Promise.all(files.map((file, index) => handleSingleFileUpload(file, index)));
-        const fileNames = Array.from(files).map(file => file.name);
-        socket_sendMessage('init_file', { local_paths: fileNames });
-        console.log('emit init_file')
-      } else {
-        alert('未选择文件！')
-      }
+    if (files.length > 0) {
+      await Promise.all(files.map((file, index) => handleSingleFileUpload(file, index)));
+      const fileNames = Array.from(files).map(file => file.name);
+      socket_sendMessage('init_file', { local_paths: fileNames });
+      console.log('emit init_file')
+    } else {
+      alert('未选择文件！')
+    }
   };
 
   useEffect(() => {
@@ -282,10 +301,12 @@ function App(): JSX.Element {
       const updatedProgress = [...progress, JSON.stringify(progressData)];  // 更新特定文件的进度
       setProgress(updatedProgress);
 
+
+
       if (progressData.progress === 100) {
-        console.log(progressData);
+        console.log("progressData=", progressData);
         updateFileList();
-        alert('文件初始化完成！')
+        // alert('文件初始化完成！')
       } else {
         console.log(progressData);
       }
@@ -299,12 +320,18 @@ function App(): JSX.Element {
     };
   }, [socket_addMessageHandler, socket_removeMessageHandler]);
 
+  const [refreshFlag, setRefreshFlag] = useState(false);
+
+  const forceRefresh = () => {
+    setRefreshFlag(prevFlag => !prevFlag); // 反转标识，触发组件重新渲染
+  };
 
   const handleClearDB = async () => {
     const response = await axios.postForm(baseURL + '/clearDatabase', {});
     if (response.status == 200) {
       updateFileList();
       alert('数据库已清空！');
+      forceRefresh(); // 强制刷新界面
     }
   }
 
@@ -322,32 +349,32 @@ function App(): JSX.Element {
 
   const updateFileList = () => {
     axios.postForm(baseURL + '/getFileList', {})
-    .then((response) => {
-      if (response.status === 200) {
-        const file_list = response.data['payload']['list'];
-        console.log('获取文件列表成功:', file_list.map(str => ({ invoice: str })));
+      .then((response) => {
+        if (response.status === 200) {
+          const file_list = response.data['payload']['list'];
+          console.log('获取文件列表成功:', file_list.map(str => ({ invoice: str })));
 
-        setInvoices([
-          {
-            invoice: "LS",
-          },
-          {
-            invoice: "YKY",
-          }, 
-          ...file_list.map(str => ({ invoice: str }))]);
+          setInvoices([
+            {
+              invoice: "LS",
+            },
+            {
+              invoice: "YKY",
+            },
+            ...file_list.map(str => ({ invoice: str }))]);
 
-        console.log(invoices)
-      } else {
+          console.log(invoices)
+        } else {
           console.error('获取文件列表失败:', response.data['message']);
-      }
-    })
-    .finally(() => {
-    });
-  }
+        }
+      })
+      .finally(() => {
+      });
+  }//更新一下强制刷新一下界面
 
   useEffect(() => {
     updateFileList();
-  },[])
+  }, [])
 
 
   useEffect(() => {
@@ -361,15 +388,38 @@ function App(): JSX.Element {
     return () => document.removeEventListener("keydown", down)
   }, [])
 
-  const [language, setLanguage] = useState('cn');  
+  const [language, setLanguage] = useState('cn');
 
   const handleLanguageChange = (newLanguage) => {
     setLanguage(newLanguage);
   };
 
+
+
+  //responsible
+
+  const [windowWidth, setWindowWidth] = useState(window.innerWidth);
+  const [windowHeight, setWindowHeight] = useState(window.innerHeight);
+
+  useEffect(() => {
+    const handleResize = () => {
+      setWindowWidth(window.innerWidth);
+      setWindowHeight(window.innerHeight);
+    };
+
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  const panelGroupStyle = {
+    width: windowWidth - 250, // For example, subtract 250px for a sidebar or other UI elements
+    height: windowHeight // Subtract 100px assuming there's some top bar or padding
+  };
+
+
   return (
     <main className="px-6 py-2 flex justify-between items-center">
-      <Card style={{ float: 'left', width: '240px', height: '650px' }}>
+      <Card style={{ float: 'left', width: '260px', height: windowHeight, borderTop: '0px', borderLeft: '0px', borderRadius: '0', boxShadow: '0 0 0 0' }} >
         <CardHeader>
           <CardTitle>Filemind</CardTitle>
         </CardHeader>
@@ -377,12 +427,12 @@ function App(): JSX.Element {
 
         <Command>
           <CommandList>
-            <CommandGroup heading="General">
-              <CommandItem>Home</CommandItem>
+            <CommandGroup heading={language === 'en' ? 'General' : '通用'}>
+              <CommandItem>{language === 'en' ? 'Home' : '主页'}</CommandItem>
               {/* <CommandItem>Database</CommandItem> */}
             </CommandGroup>
-            <CommandSeparator />
-            <CommandGroup heading="Support">
+
+            <CommandGroup heading={language === 'en' ? 'Support' : '帮助'}>
               {/* <CommandItem>Help</CommandItem>
               <CommandItem>Settings</CommandItem> */}
 
@@ -399,80 +449,107 @@ function App(): JSX.Element {
           </CommandList>
         </Command>
 
-
-
-
-
-
-
       </Card>
 
       {!showReview ? (
 
-        <div className="Dashboard" style={{ height: '660px' }}>
-          <ResizablePanelGroup direction="horizontal" style={{ float: 'left', width: '930px', height: '660px' }}>
-            <ResizablePanel className="py-2" style={{ float: 'left', width: '800px' }}>
-              <div className=" items-center justify-center p-6">
-                <h4 className="scroll-m-20 text-xl font-semibold tracking-tight py-4">
-                {language === 'en' ? 'Tasks list' : '项目列表'}
-                </h4>
-                <div className="space-y-2">
-                  <div className="flex gap-3">
-                    <Button variant="outline" id="button_cleardb" onClick={handleClearDB}>清空数据库</Button>
-                    <Button id="button_initdb" onClick={handleUpload}>上传文件</Button>
+        <div className="Dashboard">
+          <div style={{ float: 'left', position: 'relative' }}>
+            <ResizablePanelGroup direction="horizontal" style={panelGroupStyle}>
+              <ResizablePanel className="py-2" defaultSize={45} >
+                <div className=" items-center justify-center p-6">
+                  <h4 className="scroll-m-20 text-xl font-semibold py-4">
+                    {language === 'en' ? 'Tasks list' : '数据库列表'}
+                  </h4>
+                  <div className="space-y-2">
+                    <div className="flex gap-3">
+
+                    <Button id="button_initdb" onClick={handleUpload}>
+                        上传已选文件</Button>
+                    </div>
+                    <Input type="file" id="choose_file" multiple onChange={handleFileChange} style={{ marginBottom: '10px', cursor: 'pointer' }} />
+                    
+
+
+
                   </div>
-                  <Input type="file" id="choose_file" multiple onChange={handleFileChange} />
-                  <div>
+                  <div className="space-y-2">
+                    {invoices.map((invoice) => (
+                      <TaskBox
+                        key={invoice.invoice}
+                        invoice={invoice}
+                        onItemClick={handleTableCellClick}
+                      />
+                    ))}
+                  </div>
+                
                     {files.length > 0 ? (
-                      <div>
-                        <h3>已选择的文件：</h3>
-                        <ul>
-                          {files.map((file, index) => (
-                            <li key={index}>{file.name} - {file.size} bytes</li>
-                          ))}
-                        </ul>
+                      <div className="py-2 space-y-2">
+                        {files.map((file, index) => (
+                          <Daishangchuan
+                            index={index}
+                            filename={file.name}
+                            filesize={file.size}
+                          />
+                        ))}
                       </div>
                     ) : (
-                      <p>没有选择文件</p>
+                      <div></div>
                     )}
+                    {progress.map((msg, index) => {
+                      // 尝试解析消息字符串为 JSON 对象
+                      let progressData;
+                      try {
+                        progressData = JSON.parse(msg);
+                      } catch (error) {
+                        console.error('无法解析消息字符串为 JSON 对象:', error);
+                        return null; // 解析失败时返回空元素
+                      }
+
+                      // 从 JSON 对象中获取 progress 属性的值
+                      const progressValue = progressData.progress;
+                      const progressInfo = progressData.message;
+
+                      // 渲染 li 元素，并显示 progress 值
+                      return (
+                        <ParsingTaskBox
+                          index={index}
+                          progressInfo={progressInfo}
+                          progressValue={progressValue}
+                        />
+                      );
+                    })}
+                  
+
+                  <div className="button-area" style={{ padding: '10px 0', borderTop: '1px solid #e2e8f0' }}>
+                    {/* <Button variant="outline" id="button_cleardb" onClick={handleClearDB} style={{ color: '#dd524c', width: '100%' }}>
+                      <TrashIcon /> 清空数据库
+                    </Button> */}
+                    <Button variant="destructive" id="button_cleardb" onClick={handleClearDB} style={{  width: '100%' }}>
+                      <TrashIcon /> 清空数据库
+                    </Button>
                   </div>
-
-                </div>
-                <div className=" space-y-2">
-                  {invoices.map((invoice) => (
-                    <TaskBox
-                      key={invoice.invoice}
-                      invoice={invoice}
-                      onItemClick={handleTableCellClick}
-                    />
-                  ))}
                 </div>
 
-                <ul>
-                  {progress.map((msg, index) => (
-                    <li key={index}>{msg}</li>
-                  ))}
-                </ul>
-              </div>
+              </ResizablePanel>
+              <ResizableHandle withHandle />
 
-            </ResizablePanel>
-            <ResizableHandle withHandle />
+              <ResizablePanel className="gap-2" style={{ padding: '10px' }} defaultSize={40}>
+                <div className="justify-between items-center" style={{ width: '90%' }}>
+                  <Card className="flex justify-between items-center" style={{ marginLeft: '3%' }}>
+                    <h4 className="scroll-m-20 text-xl font-semibold tracking-tight px-4 py-4">My Copilot</h4>
+                  </Card>
+                  <ScrollArea key={refreshFlag} className="rounded-md p-4 px-8" style={{ height: windowHeight - 150 }}>
+                    <div className='chat-area'>
+                      <QueryCompleted invoice={invoices.length > 0 ? invoices[0] : null} handleTableCellClick={handleTableCellClick} />
+                      {/* <Query1></Query1> */}
 
-            <ResizablePanel className="gap-2" defaultSize={52} style={{ padding: '4px' }}>
-              <Card className="flex justify-between items-center" style={{ width: '94%', marginLeft: '3%' }}>
-                <h4 className="scroll-m-20 text-xl font-semibold tracking-tight px-4 py-4">My Copilot</h4>
-              </Card>
-              <ScrollArea className="h-[500px] rounded-md p-4">
-                <div className='chat-area'>
-                  <QueryCompleted invoice={invoices.length > 0 ? invoices[0] : null} handleTableCellClick={handleTableCellClick} />
-                  {/* <Query1></Query1> */}
-
-                  {messages.map((message, index) => (
-                    <UserMessage key={index} message={message} />
-                  ))}
+                      {messages.map((message, index) => (
+                        <UserMessage key={index} message={message} />
+                      ))}
 
 
-                  {/* 缺接口：【过程可视化和展示部分1/2】
+                      {/* 缺接口：【过程可视化和展示部分1/2】
                     过程可视化查询/解析的不同阶段->可以显示不同的组件，
                     （下面的QueryCompleted是全部四个查询进程结束后的组件，
                     被注释掉的Query1是进程4进行中的组件（这个组件后面应该也会扩充到3个variant：前三个进程进行中的场景）
@@ -482,25 +559,25 @@ function App(): JSX.Element {
                     3.点每个可见进程下的show more可以查看 具体的查询/解析过程的内容（也需要接口，在component/process-title那个文件里）
                     目前的组件文案是数据查询的文案，不是表格解析/生成表格的文案，这个需要多写几个组件的variant去改，不过不确定不同场景的文案可不可以一并定义？
                      */}
-                  <div style={{ marginTop: '38px' }}>
+                      <div style={{ marginTop: '38px' }}>
+                      </div>
 
+                    </div>
+                  </ScrollArea>
+
+                  <div className="send-area flex gap-2 py-2">
+                    <Input style={{ width: "80%", marginLeft: '10px' }} value={userInput} disabled={sendingMessage} onChange={handleInputChange} onKeyDown={handleKeyDown} placeholder="在此输入消息"></Input>
+                    <Button variant="secondary" size="icon" disabled={sendingMessage} onClick={() => sendMessage()}>
+                      <PaperPlaneIcon className="h-4 w-4" />
+                    </Button>
                   </div>
-
                 </div>
-              </ScrollArea>
-
-              <div className="send-area flex gap-2 py-2">
-                <Input style={{ width: "85%", marginLeft: '10px' }} value={userInput} disabled={sendingMessage} onChange={handleInputChange} onKeyDown={handleKeyDown} placeholder="在此输入消息"></Input>
-                <Button variant="secondary" size="icon" disabled={sendingMessage} onClick={() => sendMessage()}>
-                  <PaperPlaneIcon className="h-4 w-4" />
-                </Button>
-              </div>
-
-            </ResizablePanel>
-          </ResizablePanelGroup>
+              </ResizablePanel>
+            </ResizablePanelGroup>
+          </div>
 
         </div>) : (
-        <div style={{ float: 'left', width: '900px', height: '660px' }}>
+        <div style={panelGroupStyle}>
 
           <Breadcrumb className="p-4">
             <BreadcrumbList>
@@ -515,7 +592,7 @@ function App(): JSX.Element {
           </Breadcrumb>
 
           {/* <Button variant="outline" onClick={() => handleTableCellClick(filename)}>back to main page</Button> */}
-          <ScrollArea style={{ float: 'left', width: '900px', height: '600px', border: '0px' }}>
+          <ScrollArea style={{ float: 'left', height: windowHeight * 0.8, width: windowWidth - 300 }}>
             <AuditPage filename={filename} />
           </ScrollArea>
         </div>

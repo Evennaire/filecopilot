@@ -5,6 +5,8 @@ import { app, BrowserWindow } from 'electron';
 declare const MAIN_WINDOW_WEBPACK_ENTRY: string;
 declare const MAIN_WINDOW_PRELOAD_WEBPACK_ENTRY: string;
 
+let currentWidth = 1225;
+let currentHeight = 700;
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
 if (require('electron-squirrel-startup')) {
@@ -14,8 +16,8 @@ if (require('electron-squirrel-startup')) {
 const createWindow = (): void => {
   // Create the browser window.
   const mainWindow = new BrowserWindow({
-    height: 700,
-    width: 1225,
+    height: currentHeight,
+    width: currentWidth,
     webPreferences: {
       webSecurity: false,
       preload: MAIN_WINDOW_PRELOAD_WEBPACK_ENTRY,
@@ -27,6 +29,14 @@ const createWindow = (): void => {
 
   // Open the DevTools.
   mainWindow.webContents.openDevTools();
+  // 监听窗口进入全屏模式的事件
+  mainWindow.on('resize', () => {
+    // 更新全局变量以反映当前窗口大小
+    const { width, height } = mainWindow.getSize();
+    currentWidth = width;
+    currentHeight = height;
+  });
+
 };
 
 // This method will be called when Electron has finished

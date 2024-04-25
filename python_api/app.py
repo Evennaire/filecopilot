@@ -114,7 +114,7 @@ def handle_upload(data, response_method):
                     pass
 
             if json_content:
-                response_method('init_file_progress', {'progress': int((0.8+ processed_cnt)/file_cnt * 100), 'message': local_path + "读取完成，正在加入数据库..."})
+                response_method('init_file_progress', {'progress': int((processed_cnt)/file_cnt * 100), 'message': local_path """ , 'message': local_path + "读取完成，正在加入数据库..." """})
                 create_embedding(json_content)
             else:
                 response_method('init_file_progress', {'progress': int(processed_cnt/file_cnt * 100), 'message': "Error: 文件格式错误，目前只支持xls, xlsx, docx, pdf"})
@@ -124,7 +124,7 @@ def handle_upload(data, response_method):
             break
 
         processed_cnt += 1
-        response_method('init_file_progress', {'progress': int(processed_cnt/file_cnt * 100), 'message': local_path + "已完成初始化"})
+        response_method('init_file_progress', {'progress': int(processed_cnt/file_cnt * 100), 'message':local_path """ , 'message': local_path + "已完成初始化" """})
 
 
 
