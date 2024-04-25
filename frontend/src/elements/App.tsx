@@ -111,7 +111,7 @@ function UserMessage({ message }: { message: Message }) {
     display: 'flex',
     flexDirection: 'row',
     alignItems: 'center',
-    maxWidth: '60%',
+    maxWidth: '75%',
 
   };
 
@@ -282,6 +282,7 @@ function App(): JSX.Element {
     }
   };
 
+  const [showMeishangchuanLists, setShowMeishangchuanLists] = useState(true);
 
   // 上传并解析所有选中的文件
   const handleUpload = async () => {
@@ -290,6 +291,7 @@ function App(): JSX.Element {
       const fileNames = Array.from(files).map(file => file.name);
       socket_sendMessage('init_file', { local_paths: fileNames });
       console.log('emit init_file')
+      setShowMeishangchuanLists((prev) => !prev);
     } else {
       alert('未选择文件！')
     }
@@ -419,7 +421,7 @@ function App(): JSX.Element {
     height: windowHeight // Subtract 100px assuming there's some top bar or padding
   };
 
-
+  
   return (
     <main className="px-6 py-2 flex justify-between items-center">
       <Card style={{ float: 'left', width: '260px', height: windowHeight, borderTop: '0px', borderLeft: '0px', borderRadius: '0', boxShadow: '0 0 0 0' }} >
@@ -466,9 +468,6 @@ function App(): JSX.Element {
                   </h4>
                   <div className="space-y-2">
                     <div className="flex gap-3">
-
-                      <Button id="button_initdb" onClick={handleUpload}>
-                        上传已选文件</Button>
                     </div>
                     <Input type="file" id="choose_file" multiple onChange={handleFileChange} style={{ marginBottom: '10px', cursor: 'pointer' }} />
 
@@ -483,7 +482,7 @@ function App(): JSX.Element {
                     ))}
                   </div>
 
-                  {files.length > 0 ? (
+                  {/* {files.length > 0 ? (
                     <div className="py-2 space-y-2">
                       {files.map((file, index) => (
                         <Daishangchuan
@@ -519,15 +518,58 @@ function App(): JSX.Element {
                       />
                     );
                   })}
+ */}
+ {showMeishangchuanLists ? (
+        <div className="py-2 space-y-2">
+          {files.length > 0 &&
+            files.map((file, index) => (
+              <Daishangchuan
+                key={index}
+                index={index}
+                filename={file.name}
+                filesize={file.size}
+              />
+            ))}
+        </div>
+      ) : (
+        <div className="py-2 space-y-2"></div>
+      )}
+      {!showMeishangchuanLists &&
+        progress.map((msg, index) => {
+          // 尝试解析消息字符串为 JSON 对象
+          let progressData;
+          try {
+            progressData = JSON.parse(msg);
+          } catch (error) {
+            console.error('无法解析消息字符串为 JSON 对象:', error);
+            return null; // 解析失败时返回空元素
+          }
 
+          // 从 JSON 对象中获取 progress 属性的值
+          const progressValue = progressData.progress;
+          const progressInfo = progressData.message;
 
-                  <div className="button-area" style={{ padding: '10px 0', borderTop: '1px solid #e2e8f0' }}>
+          // 渲染上传文件ui
+          return (
+            <ParsingTaskBox
+              key={index}
+              index={index}
+              progressInfo={progressInfo}
+              progressValue={progressValue}
+            />
+          );
+        })}
+      
+
+                  <div className="button-area space-y-2" style={{ padding: '10px 0', borderTop: '1px solid #e2e8f0' }}>
                     {/* <Button variant="outline" id="button_cleardb" onClick={handleClearDB} style={{ color: '#dd524c', width: '100%' }}>
                       <TrashIcon /> 清空数据库
                     </Button> */}
                     {/* <Button variant="destructive" id="button_cleardb" onClick={handleClearDB} style={{  width: '100%' }}>
                       <TrashIcon /> 清空数据库
                     </Button> */}
+                    <Button id="button_initdb" style={{ width: '100%' }} onClick={handleUpload}>
+                        上传已选文件</Button>
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
                         <Button variant="destructive" id="button_cleardb" style={{ width: '100%' }}>
@@ -561,7 +603,7 @@ function App(): JSX.Element {
                   <ScrollArea key={refreshFlag} className="rounded-md p-4 px-8" style={{ height: windowHeight - 150 }}>
                     <div className='chat-area'>
                       <QueryCompleted invoice={invoices.length > 0 ? invoices[0] : null} handleTableCellClick={handleTableCellClick} />
-                      {/* <Query1></Query1> */}
+                      <Query1></Query1> 
 
                       {messages.map((message, index) => (
                         <UserMessage key={index} message={message} />

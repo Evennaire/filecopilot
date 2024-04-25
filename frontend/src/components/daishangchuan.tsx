@@ -18,7 +18,8 @@ const Daishangchuan = ({ index, filename,filesize }) => {
     },
     invoiceNumber: {
       fontWeight: '500', // equivalent to 'font-medium'
-      // width: '300px',
+      width: '350px',
+      overflow: 'hidden'
     },
     auditBadge: {
         color:"#CBD5E1",
