@@ -9,7 +9,7 @@ class DBManager:
     file_folder = "./files/"
 
     _data = []
-    _tables = []
+    _tables = {}
     
     # @staticmethod
     def load():
@@ -144,24 +144,30 @@ class DBManager:
         return None
     
 
+# 以下维护表格整体数据
     @staticmethod
-    def add_table(data):
-        DBManager._tables.append(data)
+    def add_sheet_info(sheet_info, sheet_name, file_name):
+        DBManager._tables.setdefault(file_name, {})[sheet_name] = sheet_info
         DBManager.save()
 
+    @staticmethod
+    def add_table_info(table_info, file_name):
+        DBManager._tables[file_name] = table_info
+        DBManager.save()
 
     @staticmethod
     def get_quick_data_by_filename(file_name):
-        # 在 file_folder 下找到 "{file_name.split(".")[0]}_quick_{sheet_name}.json"形式的文件
-        # 返回文件内容
-        res = {}
-        for path in os.listdir(DBManager.file_folder):
-            if path.startswith(file_name.split(".")[0] + "_quick_"):
-                with open(DBManager.file_folder + path, 'r', encoding='utf-8') as file:
-                    sheet_name = path.split("_quick_")[1].split(".")[0]
-                    res[sheet_name] = json.load(file)
+        # # 在 file_folder 下找到 "{file_name.split(".")[0]}_quick_{sheet_name}.json"形式的文件
+        # # 返回文件内容
+        # res = {}
+        # for path in os.listdir(DBManager.file_folder):
+        #     if path.startswith(file_name.split(".")[0] + "_quick_"):
+        #         with open(DBManager.file_folder + path, 'r', encoding='utf-8') as file:
+        #             sheet_name = path.split("_quick_")[1].split(".")[0]
+        #             res[sheet_name] = json.load(file)
+        # return res
 
-        return res
+        return DBManager._tables.get(file_name, {})
 
 
 DBManager.load() # 不要忘记加载数据
