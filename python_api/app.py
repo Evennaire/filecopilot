@@ -114,7 +114,7 @@ def handle_upload(data, response_method):
                     pass
 
             if json_content:
-                response_method('init_file_progress', {'progress': int((0.8+ processed_cnt)/file_cnt * 100), 'message': local_path + "读取完成，正在加入数据库..."})
+                response_method('init_file_progress', {'progress': int((0.8*processed_cnt)/file_cnt * 100),'message': local_path + "读取完成，正在加入数据库..."})
                 create_embedding(json_content)
             else:
                 response_method('init_file_progress', {'progress': int(processed_cnt/file_cnt * 100), 'message': "Error: 文件格式错误，目前只支持xls, xlsx, docx, pdf"})
@@ -772,7 +772,78 @@ def get_data_by_id():
     }
     return response
 
+@app.route("/getDataBySrc", methods=['POST'])
+def get_data_by_src():
+    print("src json:", request.json)
+    json_data = request.json
+
+    # 检查是否存在 src 字段
+    if 'src' not in json_data:
+        return {
+            'status': 400,
+            'message': 'Bad request: json of src is required.',
+            'payload': {}
+        }, 400
+
+    res = DBManager.get_data_by_src(json_data['src'])
+    if not res:
+        return {
+            'status': 404,
+            'message': 'Not found: Invalid.',
+            'payload': {}
+        }, 404
+    response = {
+        'status': 200,
+        'message': "success",
+        'payload': res
+    }
+    return response
+
 # 若要以其他方式获取数据，可以参考上方，调用DBManager的函数
+
+@app.route("/getTableQuick", methods=['GET'])
+def get_table_quick():
+    filename = request.args.get('filename')
+    if not filename:
+        return {
+            'status': 400,
+            'message': 'Bad request: File name is required.',
+            'payload': {}
+        }, 400
+    
+    if len(filename.split(".")) == 1: # 如果没有后缀
+        filename += ".xlsx" # 默认后缀为xlsx
+    res = DBManager.get_quick_data_by_filename(filename)
+    response = {
+        'status': 200,
+        'message': "success",
+        'payload': res
+    }
+    return response
+
+@app.route("/getSrcFile", methods=['GET'])
+def get_src_files_in_db():
+    filename = request.args.get('filename')
+    if not filename:
+        return {
+            'status': 400,
+            'message': 'Bad request: File name is required.',
+            'payload': {}
+        }, 400
+    
+    if len(filename.split(".")) == 1: # 如果没有后缀
+        filename += ".xlsx" # 默认后缀为xlsx
+    # 直接从files/文件夹中获取文件
+    file_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+    if not os.path.exists(file_path):
+        return {
+            'status': 404,
+            'message': 'Not found: File not found.',
+            'payload': {}
+        }, 404
+    return send_file(file_path, as_attachment=True, mimetype='application/octet-stream')
+
+
 
 
 if __name__ == "__main__":
