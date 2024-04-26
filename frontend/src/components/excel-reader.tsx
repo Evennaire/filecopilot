@@ -89,7 +89,6 @@ const ExcelReader = ({ filename }: { filename: string }) => {
       const res = response.data['payload'];
       // console.log(res);
       setQuickData(res);
-      // console.log(res);
     })
 
     try {
@@ -109,6 +108,7 @@ const ExcelReader = ({ filename }: { filename: string }) => {
 
         workbook.eachSheet((worksheet) => {
           if (!worksheet.state || worksheet.state === 'visible') {
+            // console.log(worksheet);
             const sheetRows: ExcelData['rows'] = [];
             worksheet.eachRow({ includeEmpty: true }, (row, rowNumber: number) => {
               const rowData: { values: any, style: React.CSSProperties | null }[] = Array(row.cellCount).fill(null);
@@ -160,11 +160,13 @@ const ExcelReader = ({ filename }: { filename: string }) => {
                     }
                   });
                 }
-              
-                let cellValue = cell.value instanceof Date ? 
-                  // cell.value.toLocaleDateString() + ' ' + cell.value.toLocaleTimeString() :
-                  cell.value.toLocaleDateString() :
-                  cell.value;
+
+                cellStyle.whiteSpace = 'pre-wrap'; // 保留空格和换行
+                
+                let cellValue = cell.value;
+                if (cell.value instanceof Date) cellValue = cell.value.toLocaleDateString();
+                if (typeof cell.value === 'number') cellValue = new Intl.NumberFormat().format(cell.value);
+
                 rowData[colNumber - 1] = { values: cellValue, style: cellStyle };
               });
               sheetRows[rowNumber - 1] = rowData;
@@ -503,7 +505,8 @@ const ExcelReader = ({ filename }: { filename: string }) => {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableCell className="text-muted-foreground">◢</TableCell> {/* 左上角留空 */}
+                      {/* 左上角留空 */}
+                      <TableCell className="text-muted-foreground" style={{ textAlign: 'center', width: '30px' }}>◢</TableCell> 
                       {sheet.rows[0]?.map((_, colIndex) => (
                         <TableCell key={colIndex} className="text-muted-foreground" style={{ textAlign: 'center' }}>
                           {indexToChar(colIndex)}
@@ -515,7 +518,8 @@ const ExcelReader = ({ filename }: { filename: string }) => {
                   <TableBody>
                     {sheet.rows.map((row, rowIndex) => (
                       <TableRow key={rowIndex}>
-                        <TableCell className="text-muted-foreground">{rowIndex + 1}</TableCell> {/* 行编号 */}
+                        {/* 行编号 */}
+                        <TableCell className="text-muted-foreground" style={{ textAlign: 'center' }}>{rowIndex + 1}</TableCell> 
                         {row.map((cell, colIndex) => {
                           let cellBorderStyle = {};
                           let includePopover = true;
