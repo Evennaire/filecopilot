@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import config from './utils';
 import { Tabs } from 'antd';
@@ -29,8 +29,8 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 
-// import AuditInfo from "@/components/audit-info"
 import AuditInfo from "@/components/audit-info2"
+import '@/css/style.css'
 
 interface ExcelData {
   sheetName: string;
@@ -309,47 +309,201 @@ const ExcelReader = ({ filename }: { filename: string }) => {
     }
     return false;
   };
+
+  // 支持区域选择
+  interface SelectionArea {
+    startRow: number;
+    startCol: number;
+    endRow: number;
+    endCol: number;
+  }
   
+  const [selection, setSelection] = useState<SelectionArea | null>(null);
+  const [isSelecting, setIsSelecting] = useState<boolean>(false);
+  const [initialClick, setInitialClick] = useState<{ row: number, col: number } | null>(null);
+  const [dragging, setDragging] = useState<boolean>(false);
+  const [activeHandle, setActiveHandle] = useState<string | null>(null);
+
+  const checkIsSelected = (rowIndex: number, colIndex: number) => {
+    return selection && rowIndex >= selection.startRow && rowIndex <= selection.endRow &&
+           colIndex >= selection.startCol && colIndex <= selection.endCol;
+  };
+
+  const handleMouseDown = (rowIndex: number, colIndex: number, event: React.MouseEvent) => {
+    setIsSelecting(true);
+    setInitialClick({ row: rowIndex, col: colIndex });
+    setSelection({ startRow: rowIndex, startCol: colIndex, endRow: rowIndex, endCol: colIndex });
+  };
+
+  const handleMouseOver = (rowIndex: number, colIndex: number) => {
+    if (isSelecting && initialClick) {
+      const startRow = Math.min(initialClick.row, rowIndex);
+      const endRow = Math.max(initialClick.row, rowIndex);
+      const startCol = Math.min(initialClick.col, colIndex);
+      const endCol = Math.max(initialClick.col, colIndex);
+      setSelection({ startRow, startCol, endRow, endCol });
+    }
+    if (dragging && selection && activeHandle) {
+      let { startRow, startCol, endRow, endCol } = selection;
+  
+      switch (activeHandle) {
+        case 'top-left':
+          if (rowIndex <= endRow && colIndex <= endCol) {
+            startRow = rowIndex;
+            startCol = colIndex;
+          }
+          break;
+        case 'top-right':
+          if (rowIndex <= endRow && colIndex >= startCol) {
+            startRow = rowIndex;
+            endCol = colIndex;
+          }
+          break;
+        case 'bottom-left':
+          if (rowIndex >= startRow && colIndex <= endCol) {
+            endRow = rowIndex;
+            startCol = colIndex;
+          }
+          break;
+        case 'bottom-right':
+          if (rowIndex >= startRow && colIndex >= startCol) {
+            endRow = rowIndex;
+            endCol = colIndex;
+          }
+          break;
+      }
+      setSelection({
+        startRow: Math.min(startRow, endRow),
+        startCol: Math.min(startCol, endCol),
+        endRow: Math.max(startRow, endRow),
+        endCol: Math.max(startCol, endCol)
+      });
+    }
+  };
+
+  const handleMouseUp = () => {
+    setIsSelecting(false);
+    setInitialClick(null);
+    setDragging(false);
+    setActiveHandle(null); // 清除激活的手柄
+  };
+
+  const getResizeHandles = (rowIndex: number, colIndex: number, selection: SelectionArea | null): { style: React.CSSProperties, handleId: string }[] => {
+    if (!selection) return [];
+    const { startRow, startCol, endRow, endCol } = selection;
+    const handles: { style: React.CSSProperties, handleId: string }[] = [];
+  
+    // 添加手柄和对应的标识符
+    if (rowIndex === startRow && colIndex === startCol) {
+      handles.push({
+        style: { top: '0', left: '0', cursor: 'nwse-resize', position: 'absolute', width: '10px', height: '10px' },
+        handleId: 'top-left'
+      });
+    }
+    if (rowIndex === startRow && colIndex === endCol) {
+      handles.push({
+        style: { top: '0', right: '0', cursor: 'nesw-resize', position: 'absolute', width: '10px', height: '10px' },
+        handleId: 'top-right'
+      });
+    }
+    if (rowIndex === endRow && colIndex === startCol) {
+      handles.push({
+        style: { bottom: '0', left: '0', cursor: 'nesw-resize', position: 'absolute', width: '10px', height: '10px' },
+        handleId: 'bottom-left'
+      });
+    }
+    if (rowIndex === endRow && colIndex === endCol) {
+      handles.push({
+        style: { bottom: '0', right: '0', cursor: 'nwse-resize', position: 'absolute', width: '10px', height: '10px' },
+        handleId: 'bottom-right'
+      });
+    }
+    return handles;
+  };
+  
+  const handleDragHandleMouseDown = (event: React.MouseEvent, handleId: string) => {
+    event.stopPropagation(); // 阻止事件冒泡到单元格的MouseDown事件
+    setDragging(true);
+    setActiveHandle(handleId); // 设置当前激活的手柄
+  };
+
   // return (
-  //   <div>
-  //     <Tabs defaultActiveKey="0">
-  //       {excelData.map((sheet, index) => (
-  //         <TabPane tab={sheet.sheetName} key={index}>
-  //           <table>
-  //             <tbody>
-  //               {sheet.rows.map((row, rowIndex) => (
-  //                 <tr key={rowIndex}>
-  //                   {row.map((cell, colIndex) => {
-  //                     let cellBorderStyle = {};
-  //                     if (quickData[sheet.sheetName]?.subtables) {
-  //                       cellBorderStyle = calculateBorderStyle(rowIndex, colIndex, quickData[sheet.sheetName].subtables);
-  //                     }
-  //                     const cellStyle = cell ? { ...cell.style, ...cellBorderStyle } : cellBorderStyle; // 合并单元格原有样式与边框样式
-            
-  //                     return cell && <td key={colIndex} style={cellStyle} colSpan={cell.colSpan} rowSpan={cell.rowSpan}>
-  //                       {cell.values}
-  //                     </td>;
-  //                   })}
-  //                 </tr>
-  //               ))}
-  //             </tbody>
-  //           </table>
-  //         </TabPane>
-  //       ))}
-  //     </Tabs>
+  //   <div className="justify-between items-center">
+  //     <Card className="justify-between items-center" style={{ border: '0px', padding: '15px' }}>
+  //       <Tabs defaultActiveKey="0">
+  //         {excelData.map((sheet, index) => (
+  //           <TabPane tab={sheet.sheetName} key={index}>
+  //             <div style={{ marginBottom: '20px' }}>
+  //               <Table>
+  //                 <TableHeader>
+  //                   <TableRow>
+  //                   <TableCell className="text-muted-foreground">◢</TableCell> {/* 左上角留空 */}
+  //                     {sheet.rows[0]?.map((_, colIndex) => (
+  //                       <TableCell key={colIndex} className="text-muted-foreground" style={{ textAlign: 'center' }}>
+  //                         {indexToChar(colIndex)}
+  //                       </TableCell>
+  //                     ))}
+  //                   </TableRow>
+  //                 </TableHeader>
+
+  //                 <TableBody>
+  //                   {sheet.rows.map((row, rowIndex) => (
+  //                     <TableRow key={rowIndex}>
+  //                       <TableCell className="text-muted-foreground">{rowIndex + 1}</TableCell> {/* 行编号 */}
+  //                       {row.map((cell, colIndex) => {
+  //                         let cellBorderStyle = {};
+  //                         let includePopover = true;
+                          
+  //                         if (quickData[sheet.sheetName]?.subtables) {
+  //                           cellBorderStyle = calculateBorderStyle(rowIndex, colIndex, quickData[sheet.sheetName].subtables);
+  //                           includePopover = isDataCell(rowIndex, colIndex, quickData[sheet.sheetName].subtables);
+  //                         }
+
+  //                         const cellStyle = cell ? { ...cell.style, ...cellBorderStyle } : cellBorderStyle;
+
+  //                         {/* 不用TableCell，防止样式覆盖 */}
+  //                         return (
+  //                           cell && <td key={colIndex} style={cellStyle} colSpan={cell.colSpan} rowSpan={cell.rowSpan}>
+  //                             {includePopover ?
+  //                               <Popover>
+  //                                 <PopoverTrigger>{cell.values}</PopoverTrigger>
+  //                                 <PopoverContent style={{width:'380px', height:'400px'}}>
+  //                                   <AuditInfo src={{
+  //                                       src_file_name: filename,
+  //                                       src_page: sheet.sheetName,
+  //                                       src_row: rowIndex + 1,
+  //                                       src_col: colIndex + 1,
+  //                                   }}/>
+  //                                 </PopoverContent>
+  //                               </Popover>
+  //                               : cell.values
+  //                             }
+  //                           </td>
+  //                         );
+  //                       })}
+  //                     </TableRow>
+  //                   ))}
+  //                 </TableBody>
+  //               </Table>
+  //             </div>
+  //           </TabPane>
+  //         ))}
+  //       </Tabs>
+  //     </Card>
   //   </div>
   // );
+
   return (
-    <div className="justify-between items-center">
+    <div className="justify-between items-center" onMouseUp={handleMouseUp}>
       <Card className="justify-between items-center" style={{ border: '0px', padding: '15px' }}>
-        <Tabs defaultActiveKey="0">
+        <Tabs defaultActiveKey="0" onChange={() => setSelection(null)}>
           {excelData.map((sheet, index) => (
             <TabPane tab={sheet.sheetName} key={index}>
               <div style={{ marginBottom: '20px' }}>
                 <Table>
                   <TableHeader>
                     <TableRow>
-                    <TableCell className="text-muted-foreground">◢</TableCell> {/* 左上角留空 */}
+                      <TableCell className="text-muted-foreground">◢</TableCell> {/* 左上角留空 */}
                       {sheet.rows[0]?.map((_, colIndex) => (
                         <TableCell key={colIndex} className="text-muted-foreground" style={{ textAlign: 'center' }}>
                           {indexToChar(colIndex)}
@@ -357,7 +511,7 @@ const ExcelReader = ({ filename }: { filename: string }) => {
                       ))}
                     </TableRow>
                   </TableHeader>
-
+  
                   <TableBody>
                     {sheet.rows.map((row, rowIndex) => (
                       <TableRow key={rowIndex}>
@@ -370,12 +524,28 @@ const ExcelReader = ({ filename }: { filename: string }) => {
                             cellBorderStyle = calculateBorderStyle(rowIndex, colIndex, quickData[sheet.sheetName].subtables);
                             includePopover = isDataCell(rowIndex, colIndex, quickData[sheet.sheetName].subtables);
                           }
-
-                          const cellStyle = cell ? { ...cell.style, ...cellBorderStyle } : cellBorderStyle;
-
-                          {/* 不用TableCell，防止样式覆盖 */}
+                          
+                          // const isSelected = false;  // 可以禁用选择功能
+                          const isSelected = checkIsSelected(rowIndex, colIndex);
+                          const cellStyle = {
+                            ...cell?.style,
+                            ...cellBorderStyle,
+                            backgroundColor: isSelected ? 'lightblue' : cell?.style.backgroundColor,
+                            position: 'relative' as 'relative', // 为了定位拖动手柄
+                          };
+  
                           return (
-                            cell && <td key={colIndex} style={cellStyle} colSpan={cell.colSpan} rowSpan={cell.rowSpan}>
+                            cell && <td
+                              // className={`${dragging ? 'no-select' : ''}`}
+                              className='no-select' // 禁止选中文本
+                              key={colIndex}
+                              style={cellStyle}
+                              colSpan={cell.colSpan}
+                              rowSpan={cell.rowSpan}
+                              onMouseDown={(e) => handleMouseDown(rowIndex, colIndex, e)}
+                              onMouseOver={() => handleMouseOver(rowIndex, colIndex)}
+                              onMouseUp={handleMouseUp}
+                            >
                               {includePopover ?
                                 <Popover>
                                   <PopoverTrigger>{cell.values}</PopoverTrigger>
@@ -390,6 +560,14 @@ const ExcelReader = ({ filename }: { filename: string }) => {
                                 </Popover>
                                 : cell.values
                               }
+                            { getResizeHandles(rowIndex, colIndex, selection).map((handle, index) => (
+                              <div
+                                key={index}
+                                className="drag-handle"
+                                onMouseDown={(e) => handleDragHandleMouseDown(e, handle.handleId)}
+                                style={handle.style}
+                              />
+                            ))}
                             </td>
                           );
                         })}
