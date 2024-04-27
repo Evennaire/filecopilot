@@ -90,11 +90,7 @@ const ExcelReader = ({ filename }: { filename: string }) => {
       // console.log(res);
       setQuickData(quickRes);
 
-      Object.entries(quickRes).forEach(([sheetName, sheetData]) => {
-        if (sheetData.subtables) {
-          updateTableAreas(sheetData.subtables, sheetName);
-        }
-      });
+      updateTableAreas(quickRes);
     })
 
     try {
@@ -243,54 +239,114 @@ const ExcelReader = ({ filename }: { filename: string }) => {
     lineStyle?: string;
     backgroundColor?: string;
     priority?: number; // 展示优先级
+    label?: string;
+    resizable: boolean; // 区域是否可以被调整大小
   }
   const [tableAreas, setTableAreas] = useState<{ [sheetName: string]: TableArea[] }>({});
 
   type HandleId = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
 
-  const updateTableAreas = (subtables: QuickSubtable[], sheetName: string) => {
-    console.log("updating table areas");
-    const newTableAreas: TableArea[] = [];
-    const colors = ['green', 'fuchsia', 'blue', 'orange', 'navy', 'purple']; // 按需调整颜色
+  const updateTableAreas = (newQuickData: QuickData) => {
+    const newTableAreas: { [sheetName: string]: TableArea[] } = {};
+    Object.entries(newQuickData).forEach(([sheetName, sheetData]) => {
+      const areas: TableArea[] = [];
+      const colors = ['green', 'fuchsia', 'blue', 'orange', 'navy', 'purple']; // 按需调整颜色
+
+      const processTableExtraInfo = (
+        tableExtraInfo: [string, string | null, number, number, number, number][],
+        areas: TableArea[],
+        sheetName: string,
+        baseId: string,
+        colors: string[]
+      ) => {
+        tableExtraInfo.forEach((info, idx) => {
+          const [key, value, keyRow, keyCol, valueRow, valueCol] = info;
+          const color = colors[idx % colors.length];
+          const addArea = (row: number, col: number, label: string, backgroundColor: string) => {
+            if (row !== -1 && col !== -1) {
+              areas.push({
+                id: `${baseId}-extra-${idx}`,
+                startRow: row - 1,
+                endRow: row - 1,
+                startCol: col - 1,
+                endCol: col - 1,
+                lineStyle: `2px dotted ${color}`,
+                backgroundColor,
+                label,
+                priority: 1,
+                resizable: false
+              });
+            }
+          };
+          // Add key area if it's not overlapping with value
+          if (!(keyRow === valueRow && keyCol === valueCol)) 
+            addArea(keyRow, keyCol, `Extra Info Key: ${key}`, 'khaki');
+
+          addArea(valueRow, valueCol, `Extra Info Value: ${value}`, 'beige');
+        });
+      };
   
-    subtables.forEach((subtable, idx) => {
-      const [startRow, endRow, startCol, endCol] = subtable.table_content.map(v => v - 1);
-      const color = colors[idx % colors.length];
-      const lineStyle = `2px double ${color}`;
-      const id = `${sheetName}-${idx}`; // 生成唯一ID
-  
-      newTableAreas.push({ id, startRow, endRow, startCol, endCol, lineStyle, priority: 3});
-  
-      // 处理header行和entity列的样式
-      subtable.header_row.forEach(hr => {
-        const headerRow = hr - 1;
-        newTableAreas.push({
-          id: `${id}-header-${hr}`,
-          startRow: headerRow,
-          endRow: headerRow,
+      // 处理sheet直接下属的table_extra_info
+      processTableExtraInfo(sheetData.table_extra_info, areas, sheetName, `${sheetName}`, colors);
+
+      sheetData.subtables?.forEach((subtable, subIdx) => {
+        const subColor = colors[subIdx % colors.length];
+        const baseId = `${sheetName}-sub-${subIdx}`;
+        const [startRow, endRow, startCol, endCol] = subtable.table_content.map(v => v - 1);
+
+        // 处理每个subtable的table_extra_info
+        processTableExtraInfo(subtable.table_extra_info, areas, sheetName, `${sheetName}-sub-${subIdx}`, colors);
+
+        // 处理table_content
+        areas.push({
+          id: `${baseId}-content`,
+          startRow,
+          endRow,
           startCol,
           endCol,
-          lineStyle: `2px dashed ${color}`,
-          priority: 2
+          lineStyle: `2px double ${subColor}`,
+          priority: 4,
+          label: `Subtable: ${subtable.table_title}`,
+          resizable: true
+        });
+
+        // 处理header_row
+        subtable.header_row.forEach(hr => {
+          const headerRow = hr - 1;
+          areas.push({
+            id: `${baseId}-header-${hr}`,
+            startRow: headerRow,
+            endRow: headerRow,
+            startCol,
+            endCol,
+            lineStyle: `2px dashed ${subColor}`,
+            priority: 3,
+            label: `Header Row of ${subtable.table_title}`,
+            resizable: true
+          });
+        });
+
+        // 处理entity_col
+        const entityCol = subtable.entity_col - 1;
+        areas.push({
+          id: `${baseId}-entity-${entityCol}`,
+          startRow,
+          endRow,
+          startCol: entityCol,
+          endCol: entityCol,
+          lineStyle: `2px dashed ${subColor}`,
+          priority: 2,
+          label: `Entity Column of ${subtable.table_title}`,
+          resizable: true
         });
       });
   
-      const entityCol = subtable.entity_col - 1;
-      newTableAreas.push({
-        id: `${id}-entity-${entityCol}`,
-        startRow,
-        endRow,
-        startCol: entityCol,
-        endCol: entityCol,
-        lineStyle: `2px dashed ${color}`,
-        priority: 2
-      });
+      // 确保区域按优先级排序，priority大的后更新
+      areas.sort((a, b) => a.priority - b.priority);
+      newTableAreas[sheetName] = areas;
     });
   
-    // 确保区域按优先级排序，priority大的后更新
-    newTableAreas.sort((a, b) => a.priority - b.priority);
-  
-    setTableAreas(prevAreas => ({ ...prevAreas, [sheetName]: newTableAreas }));
+    setTableAreas(newTableAreas);
   };
 
   const calculateAreaStyle = (rowIndex: number, colIndex: number, areas: TableArea[]): React.CSSProperties => {
@@ -353,7 +409,8 @@ const ExcelReader = ({ filename }: { filename: string }) => {
   const selectionId: string = 'selection';
 
   const updateSelectionArea = (startRow: number, startCol: number, endRow: number, endCol: number) => {
-    setSelection({ id: selectionId, startRow, startCol, endRow, endCol, backgroundColor: 'lightblue'});
+    // 暂时设置选区可以调整大小
+    setSelection({ id: selectionId, startRow, startCol, endRow, endCol, backgroundColor: 'lightblue', resizable: true});
     // setSelection({ startRow, startCol, endRow, endCol, backgroundColor: 'lightblue', lineStyle: '1px solid blue'});
   };
 
@@ -431,7 +488,7 @@ const ExcelReader = ({ filename }: { filename: string }) => {
   };
 
   const getResizeHandles = (rowIndex: number, colIndex: number, area: TableArea | null): { style: React.CSSProperties, handleId: HandleId, areaId: string }[] => {
-    if (!area) return [];
+    if (!area || !area.resizable) return []; // 如果区域不可调整大小或区域为null，则不返回任何手柄
     const { startRow, startCol, endRow, endCol, id } = area;
     const handles: { style: React.CSSProperties, handleId: HandleId, areaId: string }[] = [];
   
