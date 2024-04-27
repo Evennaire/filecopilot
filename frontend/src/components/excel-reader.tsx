@@ -86,9 +86,15 @@ const ExcelReader = ({ filename }: { filename: string }) => {
       return Promise.reject(error);
     })
     .then((response) => {
-      const res = response.data['payload'];
+      const quickRes = response.data['payload'] as QuickData;
       // console.log(res);
-      setQuickData(res);
+      setQuickData(quickRes);
+
+      Object.entries(quickRes).forEach(([sheetName, sheetData]) => {
+        if (sheetData.subtables) {
+          updateTableAreas(sheetData.subtables, sheetName);
+        }
+      });
     })
 
     try {
@@ -227,62 +233,79 @@ const ExcelReader = ({ filename }: { filename: string }) => {
     });
   };
  
-  
-  const calculateBorderStyle = (rowIndex: number, colIndex: number, subtables: QuickSubtable[]): React.CSSProperties => {
-    interface BorderStyle {
-      borderTop?: string;
-      borderBottom?: string;
-      borderLeft?: string;
-      borderRight?: string;
-    }
-    
+  interface TableArea {
+    startRow: number;
+    endRow: number;
+    startCol: number;
+    endCol: number;
+    lineStyle?: string;
+    backgroundColor?: string;
+    priority: number; // 展示优先级
+  }
+  const [tableAreas, setTableAreas] = useState<{ [sheetName: string]: TableArea[] }>({});
+
+  const updateTableAreas = (subtables: QuickSubtable[], sheetName: string) => {
+    const newTableAreas: TableArea[] = [];
     const colors = ['green', 'fuchsia', 'blue', 'orange', 'navy', 'purple']; // 按需调整颜色
-    let borderStyle: BorderStyle = {};
   
-    const updateBorderLine = (startRow: number, endRow: number, startCol: number, endCol: number, lineStyle: string) => {
-      if (rowIndex >= startRow && rowIndex <= endRow && colIndex >= startCol && colIndex <= endCol) {
-        if (rowIndex === startRow) {
-          borderStyle.borderTop = lineStyle;
-        }
-        if (rowIndex === endRow) {
-          borderStyle.borderBottom = lineStyle;
-        }
-        if (colIndex === startCol) {
-          borderStyle.borderLeft = lineStyle;
-        }
-        if (colIndex === endCol) {
-          borderStyle.borderRight = lineStyle;
-        }
-      }
-    };
-  
-    // 处理header_row和entity_col
-    subtables.forEach((subtable, subtableIndex) => {
-      const [startRow, endRow, startCol, endCol] = subtable.table_content.map(v => v - 1);
-      const color = colors[subtableIndex % colors.length];
-      const lowPriorityStyle = `2px dashed ${color}`;
-  
-      // 处理header行的四边框
-      subtable.header_row.forEach(hr => {
-        const headerRow = hr - 1;
-        updateBorderLine(headerRow, headerRow, startCol, endCol, lowPriorityStyle);
-      });
-  
-      // 处理entity列的四边框
-      let entityCol = subtable.entity_col - 1;
-      updateBorderLine(startRow, endRow, entityCol, entityCol, lowPriorityStyle);
-    });
-  
-    // 处理subtable边界，优先级较高
     subtables.forEach((subtable, idx) => {
       const [startRow, endRow, startCol, endCol] = subtable.table_content.map(v => v - 1);
-      const highPriorityStyle = `2px double ${colors[idx % colors.length]}`; // double
-      updateBorderLine(startRow, endRow, startCol, endCol, highPriorityStyle);
-    });
+      const color = colors[idx % colors.length];
+      const lineStyle = `2px double ${color}`;
   
-    return borderStyle as React.CSSProperties;
+      newTableAreas.push({ startRow, endRow, startCol, endCol, lineStyle, priority: 3});
+  
+      // 处理header行和entity列的样式
+      subtable.header_row.forEach(hr => {
+        const headerRow = hr - 1;
+        newTableAreas.push({
+          startRow: headerRow,
+          endRow: headerRow,
+          startCol,
+          endCol,
+          lineStyle: `2px dashed ${color}`,
+          priority: 2
+        });
+      });
+  
+      const entityCol = subtable.entity_col - 1;
+      newTableAreas.push({
+        startRow,
+        endRow,
+        startCol: entityCol,
+        endCol: entityCol,
+        lineStyle: `2px dashed ${color}`,
+        priority: 2
+      });
+    });
+
+    // 确保区域按优先级排序，priority大的后更新
+    newTableAreas.sort((a, b) => a.priority - b.priority);
+  
+    setTableAreas(prevAreas => ({ ...prevAreas, [sheetName]: newTableAreas }));
   };
 
+  const calculateAreaStyle = (rowIndex: number, colIndex: number, areas: TableArea[]): React.CSSProperties => {
+    let cellStyle: React.CSSProperties = {};
+    const addSingleAreaStyle = (area: TableArea) => {
+      if (rowIndex >= area.startRow && rowIndex <= area.endRow && colIndex >= area.startCol && colIndex <= area.endCol) {
+        if (area.lineStyle) {
+          if (rowIndex === area.startRow) cellStyle.borderTop = area.lineStyle;
+          if (rowIndex === area.endRow) cellStyle.borderBottom = area.lineStyle;
+          if (colIndex === area.startCol) cellStyle.borderLeft = area.lineStyle;
+          if (colIndex === area.endCol) cellStyle.borderRight = area.lineStyle;
+        }
+        if (area.backgroundColor) {
+          cellStyle.backgroundColor = area.backgroundColor;
+        }
+      }
+    }
+    areas.forEach(addSingleAreaStyle);
+  
+    if (selection) addSingleAreaStyle(selection);
+    
+    return cellStyle;
+  };
 
   // 将数字索引（从0开始）转换为对应的Excel列字母编号（如0为A, 1为B,...，超过26再从AA开始）
   const indexToChar = (index: number) => {
@@ -313,28 +336,30 @@ const ExcelReader = ({ filename }: { filename: string }) => {
   };
 
   // 支持区域选择
-  interface SelectionArea {
-    startRow: number;
-    startCol: number;
-    endRow: number;
-    endCol: number;
-  }
+  // interface SelectionArea {
+  //   startRow: number;
+  //   startCol: number;
+  //   endRow: number;
+  //   endCol: number;
+  // }
   
-  const [selection, setSelection] = useState<SelectionArea | null>(null);
+  // const [selection, setSelection] = useState<SelectionArea | null>(null);
+  const [selection, setSelection] = useState<TableArea | null>(null);
+  const selectionPriority: number = 10;
   const [isSelecting, setIsSelecting] = useState<boolean>(false);
   const [initialClick, setInitialClick] = useState<{ row: number, col: number } | null>(null);
   const [dragging, setDragging] = useState<boolean>(false);
   const [activeHandle, setActiveHandle] = useState<string | null>(null);
 
-  const checkIsSelected = (rowIndex: number, colIndex: number) => {
-    return selection && rowIndex >= selection.startRow && rowIndex <= selection.endRow &&
-           colIndex >= selection.startCol && colIndex <= selection.endCol;
+  const updateSelectionArea = (startRow: number, startCol: number, endRow: number, endCol: number) => {
+    setSelection({ startRow, startCol, endRow, endCol, priority: selectionPriority, backgroundColor: 'lightblue'});
+    // setSelection({ startRow, startCol, endRow, endCol, priority: selectionPriority, backgroundColor: 'lightblue', lineStyle: '1px solid blue'});
   };
-
+  
   const handleMouseDown = (rowIndex: number, colIndex: number, event: React.MouseEvent) => {
     setIsSelecting(true);
     setInitialClick({ row: rowIndex, col: colIndex });
-    setSelection({ startRow: rowIndex, startCol: colIndex, endRow: rowIndex, endCol: colIndex });
+    updateSelectionArea(rowIndex, colIndex, rowIndex, colIndex);
   };
 
   const handleMouseOver = (rowIndex: number, colIndex: number) => {
@@ -343,7 +368,7 @@ const ExcelReader = ({ filename }: { filename: string }) => {
       const endRow = Math.max(initialClick.row, rowIndex);
       const startCol = Math.min(initialClick.col, colIndex);
       const endCol = Math.max(initialClick.col, colIndex);
-      setSelection({ startRow, startCol, endRow, endCol });
+      updateSelectionArea(startRow, startCol, endRow, endCol);
     }
     if (dragging && selection && activeHandle) {
       let { startRow, startCol, endRow, endCol } = selection;
@@ -374,12 +399,12 @@ const ExcelReader = ({ filename }: { filename: string }) => {
           }
           break;
       }
-      setSelection({
-        startRow: Math.min(startRow, endRow),
-        startCol: Math.min(startCol, endCol),
-        endRow: Math.max(startRow, endRow),
-        endCol: Math.max(startCol, endCol)
-      });
+      updateSelectionArea(
+        Math.min(startRow, endRow),
+        Math.min(startCol, endCol),
+        Math.max(startRow, endRow),
+        Math.max(startCol, endCol),
+      );
     }
   };
 
@@ -390,7 +415,7 @@ const ExcelReader = ({ filename }: { filename: string }) => {
     setActiveHandle(null); // 清除激活的手柄
   };
 
-  const getResizeHandles = (rowIndex: number, colIndex: number, selection: SelectionArea | null): { style: React.CSSProperties, handleId: string }[] => {
+  const getResizeHandles = (rowIndex: number, colIndex: number, selection: TableArea | null): { style: React.CSSProperties, handleId: string }[] => {
     if (!selection) return [];
     const { startRow, startCol, endRow, endCol } = selection;
     const handles: { style: React.CSSProperties, handleId: string }[] = [];
@@ -521,20 +546,20 @@ const ExcelReader = ({ filename }: { filename: string }) => {
                         {/* 行编号 */}
                         <TableCell className="text-muted-foreground" style={{ textAlign: 'center' }}>{rowIndex + 1}</TableCell> 
                         {row.map((cell, colIndex) => {
-                          let cellBorderStyle = {};
+                          // let cellBorderStyle = {};
                           let includePopover = true;
                           
                           if (quickData[sheet.sheetName]?.subtables) {
-                            cellBorderStyle = calculateBorderStyle(rowIndex, colIndex, quickData[sheet.sheetName].subtables);
+                            // cellBorderStyle = calculateBorderStyle(rowIndex, colIndex, quickData[sheet.sheetName].subtables);
                             includePopover = isDataCell(rowIndex, colIndex, quickData[sheet.sheetName].subtables);
                           }
                           
                           // const isSelected = false;  // 可以禁用选择功能
-                          const isSelected = checkIsSelected(rowIndex, colIndex);
+                          // const isSelected = checkIsSelected(rowIndex, colIndex);
                           const cellStyle = {
                             ...cell?.style,
-                            ...cellBorderStyle,
-                            backgroundColor: isSelected ? 'lightblue' : cell?.style.backgroundColor,
+                            ...calculateAreaStyle(rowIndex, colIndex, tableAreas[sheet.sheetName] || []),
+                            // backgroundColor: isSelected ? 'lightblue' : cell?.style.backgroundColor,
                             position: 'relative' as 'relative', // 为了定位拖动手柄
                           };
   
