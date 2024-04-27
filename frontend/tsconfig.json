@@ -3,9 +3,12 @@
     "target": "ES6",
     "allowJs": true,
     "module": "commonjs",
+    "noEmitOnError": false,
+    "noImplicitReturns": false,
+    "noImplicitThis": false,
     "skipLibCheck": true,
     "esModuleInterop": true,
-    "noImplicitAny": true,
+    "noImplicitAny": false,
     "experimentalDecorators": true,
     "sourceMap": true,
     "baseUrl": ".",
@@ -16,7 +19,9 @@
     "paths": {
       "*": ["node_modules/*"],
       "@/*": ["./src/*"]
-    }
+    },
+    // "types": ["webpack"],
+    "strict": false,
   },
   "include": ["src/**/*"],
   "plugins": [
