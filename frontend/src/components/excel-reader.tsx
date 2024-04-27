@@ -233,18 +233,23 @@ const ExcelReader = ({ filename }: { filename: string }) => {
     });
   };
  
+  // 以下实现表格区域相关逻辑
   interface TableArea {
+    id: string; // 唯一标识符
     startRow: number;
     endRow: number;
     startCol: number;
     endCol: number;
     lineStyle?: string;
     backgroundColor?: string;
-    priority: number; // 展示优先级
+    priority?: number; // 展示优先级
   }
   const [tableAreas, setTableAreas] = useState<{ [sheetName: string]: TableArea[] }>({});
 
+  type HandleId = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+
   const updateTableAreas = (subtables: QuickSubtable[], sheetName: string) => {
+    console.log("updating table areas");
     const newTableAreas: TableArea[] = [];
     const colors = ['green', 'fuchsia', 'blue', 'orange', 'navy', 'purple']; // 按需调整颜色
   
@@ -252,13 +257,15 @@ const ExcelReader = ({ filename }: { filename: string }) => {
       const [startRow, endRow, startCol, endCol] = subtable.table_content.map(v => v - 1);
       const color = colors[idx % colors.length];
       const lineStyle = `2px double ${color}`;
+      const id = `${sheetName}-${idx}`; // 生成唯一ID
   
-      newTableAreas.push({ startRow, endRow, startCol, endCol, lineStyle, priority: 3});
+      newTableAreas.push({ id, startRow, endRow, startCol, endCol, lineStyle, priority: 3});
   
       // 处理header行和entity列的样式
       subtable.header_row.forEach(hr => {
         const headerRow = hr - 1;
         newTableAreas.push({
+          id: `${id}-header-${hr}`,
           startRow: headerRow,
           endRow: headerRow,
           startCol,
@@ -270,6 +277,7 @@ const ExcelReader = ({ filename }: { filename: string }) => {
   
       const entityCol = subtable.entity_col - 1;
       newTableAreas.push({
+        id: `${id}-entity-${entityCol}`,
         startRow,
         endRow,
         startCol: entityCol,
@@ -278,7 +286,7 @@ const ExcelReader = ({ filename }: { filename: string }) => {
         priority: 2
       });
     });
-
+  
     // 确保区域按优先级排序，priority大的后更新
     newTableAreas.sort((a, b) => a.priority - b.priority);
   
@@ -335,28 +343,21 @@ const ExcelReader = ({ filename }: { filename: string }) => {
     return false;
   };
 
-  // 支持区域选择
-  // interface SelectionArea {
-  //   startRow: number;
-  //   startCol: number;
-  //   endRow: number;
-  //   endCol: number;
-  // }
-  
-  // const [selection, setSelection] = useState<SelectionArea | null>(null);
   const [selection, setSelection] = useState<TableArea | null>(null);
-  const selectionPriority: number = 10;
   const [isSelecting, setIsSelecting] = useState<boolean>(false);
   const [initialClick, setInitialClick] = useState<{ row: number, col: number } | null>(null);
   const [dragging, setDragging] = useState<boolean>(false);
-  const [activeHandle, setActiveHandle] = useState<string | null>(null);
+  const [activeHandle, setActiveHandle] = useState<HandleId | null>(null);
+  const [activeSheetIndex, setActiveSheetIndex] = useState<number>(0);
+  const [resizingAreaId, setResizingAreaId] = useState<string | null>(null);
+  const selectionId: string = 'selection';
 
   const updateSelectionArea = (startRow: number, startCol: number, endRow: number, endCol: number) => {
-    setSelection({ startRow, startCol, endRow, endCol, priority: selectionPriority, backgroundColor: 'lightblue'});
-    // setSelection({ startRow, startCol, endRow, endCol, priority: selectionPriority, backgroundColor: 'lightblue', lineStyle: '1px solid blue'});
+    setSelection({ id: selectionId, startRow, startCol, endRow, endCol, backgroundColor: 'lightblue'});
+    // setSelection({ startRow, startCol, endRow, endCol, backgroundColor: 'lightblue', lineStyle: '1px solid blue'});
   };
-  
-  const handleMouseDown = (rowIndex: number, colIndex: number, event: React.MouseEvent) => {
+
+  const handleMouseDown = (rowIndex: number, colIndex: number) => {
     setIsSelecting(true);
     setInitialClick({ row: rowIndex, col: colIndex });
     updateSelectionArea(rowIndex, colIndex, rowIndex, colIndex);
@@ -370,9 +371,9 @@ const ExcelReader = ({ filename }: { filename: string }) => {
       const endCol = Math.max(initialClick.col, colIndex);
       updateSelectionArea(startRow, startCol, endRow, endCol);
     }
-    if (dragging && selection && activeHandle) {
-      let { startRow, startCol, endRow, endCol } = selection;
-  
+
+    const calculateNewArea = (area: TableArea) : TableArea => {
+      let { startRow, startCol, endRow, endCol } = area;
       switch (activeHandle) {
         case 'top-left':
           if (rowIndex <= endRow && colIndex <= endCol) {
@@ -399,12 +400,24 @@ const ExcelReader = ({ filename }: { filename: string }) => {
           }
           break;
       }
-      updateSelectionArea(
-        Math.min(startRow, endRow),
-        Math.min(startCol, endCol),
-        Math.max(startRow, endRow),
-        Math.max(startCol, endCol),
-      );
+      return { ...area, startRow, startCol, endRow, endCol };
+    }
+
+    if (dragging && resizingAreaId && activeHandle) {
+      if (resizingAreaId == selectionId) {
+        setSelection(calculateNewArea(selection!));
+      } else {
+        const activeSheetName = excelData[activeSheetIndex]?.sheetName;
+        setTableAreas(prevAreas => {
+          const areas = [...prevAreas[activeSheetName]];
+          const areaIndex = areas.findIndex(area => area.id === resizingAreaId);
+          if (areaIndex !== -1) {
+            const area = areas[areaIndex];
+            areas[areaIndex] = calculateNewArea(area);
+          }
+          return { ...prevAreas, [activeSheetName]: areas };
+        });
+      }
     }
   };
 
@@ -412,46 +425,52 @@ const ExcelReader = ({ filename }: { filename: string }) => {
     setIsSelecting(false);
     setInitialClick(null);
     setDragging(false);
-    setActiveHandle(null); // 清除激活的手柄
+    setActiveHandle(null);
+    setResizingAreaId(null);
+    // TODO TableAreas向后端更新
   };
 
-  const getResizeHandles = (rowIndex: number, colIndex: number, selection: TableArea | null): { style: React.CSSProperties, handleId: string }[] => {
-    if (!selection) return [];
-    const { startRow, startCol, endRow, endCol } = selection;
-    const handles: { style: React.CSSProperties, handleId: string }[] = [];
+  const getResizeHandles = (rowIndex: number, colIndex: number, area: TableArea | null): { style: React.CSSProperties, handleId: HandleId, areaId: string }[] => {
+    if (!area) return [];
+    const { startRow, startCol, endRow, endCol, id } = area;
+    const handles: { style: React.CSSProperties, handleId: HandleId, areaId: string }[] = [];
   
-    // 添加手柄和对应的标识符
     if (rowIndex === startRow && colIndex === startCol) {
       handles.push({
         style: { top: '0', left: '0', cursor: 'nwse-resize', position: 'absolute', width: '10px', height: '10px' },
-        handleId: 'top-left'
+        handleId: 'top-left',
+        areaId: id
       });
     }
     if (rowIndex === startRow && colIndex === endCol) {
       handles.push({
         style: { top: '0', right: '0', cursor: 'nesw-resize', position: 'absolute', width: '10px', height: '10px' },
-        handleId: 'top-right'
+        handleId: 'top-right',
+        areaId: id
       });
     }
     if (rowIndex === endRow && colIndex === startCol) {
       handles.push({
         style: { bottom: '0', left: '0', cursor: 'nesw-resize', position: 'absolute', width: '10px', height: '10px' },
-        handleId: 'bottom-left'
+        handleId: 'bottom-left',
+        areaId: id
       });
     }
     if (rowIndex === endRow && colIndex === endCol) {
       handles.push({
         style: { bottom: '0', right: '0', cursor: 'nwse-resize', position: 'absolute', width: '10px', height: '10px' },
-        handleId: 'bottom-right'
+        handleId: 'bottom-right',
+        areaId: id
       });
     }
     return handles;
   };
   
-  const handleDragHandleMouseDown = (event: React.MouseEvent, handleId: string) => {
+  const handleDragHandleMouseDown = (event: React.MouseEvent, handleId: HandleId, areaId?: string) => {
     event.stopPropagation(); // 阻止事件冒泡到单元格的MouseDown事件
     setDragging(true);
     setActiveHandle(handleId); // 设置当前激活的手柄
+    setResizingAreaId(areaId); // 设置正在调整大小的区域ID
   };
 
   // return (
@@ -523,7 +542,10 @@ const ExcelReader = ({ filename }: { filename: string }) => {
   return (
     <div className="justify-between items-center" onMouseUp={handleMouseUp}>
       <Card className="justify-between items-center" style={{ border: '0px', padding: '15px' }}>
-        <Tabs defaultActiveKey="0" onChange={() => setSelection(null)}>
+      <Tabs defaultActiveKey="0" onChange={(activeKey) => {
+        setActiveSheetIndex(parseInt(activeKey));
+        setSelection(null);
+      }}>
           {excelData.map((sheet, index) => (
             <TabPane tab={sheet.sheetName} key={index}>
               <div style={{ marginBottom: '20px' }}>
@@ -549,19 +571,19 @@ const ExcelReader = ({ filename }: { filename: string }) => {
                           // let cellBorderStyle = {};
                           let includePopover = true;
                           
-                          if (quickData[sheet.sheetName]?.subtables) {
-                            // cellBorderStyle = calculateBorderStyle(rowIndex, colIndex, quickData[sheet.sheetName].subtables);
+                          if (quickData[sheet.sheetName]?.subtables) 
                             includePopover = isDataCell(rowIndex, colIndex, quickData[sheet.sheetName].subtables);
-                          }
                           
-                          // const isSelected = false;  // 可以禁用选择功能
-                          // const isSelected = checkIsSelected(rowIndex, colIndex);
                           const cellStyle = {
                             ...cell?.style,
                             ...calculateAreaStyle(rowIndex, colIndex, tableAreas[sheet.sheetName] || []),
-                            // backgroundColor: isSelected ? 'lightblue' : cell?.style.backgroundColor,
                             position: 'relative' as 'relative', // 为了定位拖动手柄
                           };
+
+                          const resizeHandles = getResizeHandles(rowIndex, colIndex, selection);
+                          const areaHandles = tableAreas[sheet.sheetName]?.flatMap(area => 
+                            getResizeHandles(rowIndex, colIndex, area)
+                          ) || [];
   
                           return (
                             cell && <td
@@ -571,7 +593,7 @@ const ExcelReader = ({ filename }: { filename: string }) => {
                               style={cellStyle}
                               colSpan={cell.colSpan}
                               rowSpan={cell.rowSpan}
-                              onMouseDown={(e) => handleMouseDown(rowIndex, colIndex, e)}
+                              onMouseDown={() => handleMouseDown(rowIndex, colIndex)}
                               onMouseOver={() => handleMouseOver(rowIndex, colIndex)}
                               onMouseUp={handleMouseUp}
                             >
@@ -589,11 +611,19 @@ const ExcelReader = ({ filename }: { filename: string }) => {
                                 </Popover>
                                 : cell.values
                               }
-                            { getResizeHandles(rowIndex, colIndex, selection).map((handle, index) => (
+                            {/* { getResizeHandles(rowIndex, colIndex, selection).map((handle, index) => (
                               <div
                                 key={index}
                                 className="drag-handle"
                                 onMouseDown={(e) => handleDragHandleMouseDown(e, handle.handleId)}
+                                style={handle.style}
+                              />
+                            ))} */}
+                            { resizeHandles.concat(areaHandles).map((handle, index) => (
+                              <div
+                                key={index}
+                                className="drag-handle"
+                                onMouseDown={(e) => handleDragHandleMouseDown(e, handle.handleId, handle.areaId)}
                                 style={handle.style}
                               />
                             ))}
