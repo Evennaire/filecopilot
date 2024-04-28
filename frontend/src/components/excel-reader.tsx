@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import config from './utils';
 import { Tabs } from 'antd';
@@ -29,8 +29,11 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 
-// import AuditInfo from "@/components/audit-info"
+import { ScrollArea } from "@/components/ui/scroll-area"
+import { Badge } from "@/components/ui/badge"
+
 import AuditInfo from "@/components/audit-info2"
+import '@/css/style.css'
 
 interface ExcelData {
   sheetName: string;
@@ -60,7 +63,7 @@ interface QuickData {
 
 const { TabPane } = Tabs;
 
-const ExcelReader = ({ filename }: { filename: string }) => {
+const ExcelReader = ({ filename, pageHeight, pageWidth }: { filename: string, pageHeight: number, pageWidth: number }) => {
   const [excelData, setExcelData] = useState<ExcelData[]>([]);
   const [quickData, setQuickData] = useState<QuickData>({});
   const { baseURL, database_name } = config;
@@ -87,10 +90,11 @@ const ExcelReader = ({ filename }: { filename: string }) => {
       return Promise.reject(error);
     })
     .then((response) => {
-      const res = response.data['payload'];
+      const quickRes = response.data['payload'] as QuickData;
       // console.log(res);
-      setQuickData(res);
-      // console.log(res);
+      setQuickData(quickRes);
+
+      updateTableAreas(quickRes);
     })
 
     try {
@@ -110,6 +114,7 @@ const ExcelReader = ({ filename }: { filename: string }) => {
 
         workbook.eachSheet((worksheet) => {
           if (!worksheet.state || worksheet.state === 'visible') {
+            // console.log(worksheet);
             const sheetRows: ExcelData['rows'] = [];
             worksheet.eachRow({ includeEmpty: true }, (row, rowNumber: number) => {
               const rowData: { values: any, style: React.CSSProperties | null }[] = Array(row.cellCount).fill(null);
@@ -118,7 +123,7 @@ const ExcelReader = ({ filename }: { filename: string }) => {
               
                 // 处理填充色
                 if (cell.style?.fill?.type === 'pattern' && cell.style.fill.pattern === 'solid' && cell.style.fill.fgColor?.argb) {
-                  cellStyle.backgroundColor = `#${cell.style.fill.fgColor.argb.substring(2)}`;
+                  cellStyle.background = `#${cell.style.fill.fgColor.argb.substring(2)}`;
                 }
               
                 // 处理字体
@@ -161,11 +166,13 @@ const ExcelReader = ({ filename }: { filename: string }) => {
                     }
                   });
                 }
-              
-                let cellValue = cell.value instanceof Date ? 
-                  // cell.value.toLocaleDateString() + ' ' + cell.value.toLocaleTimeString() :
-                  cell.value.toLocaleDateString() :
-                  cell.value;
+
+                cellStyle.whiteSpace = 'pre-wrap'; // 保留空格和换行
+                
+                let cellValue = cell.value;
+                if (cell.value instanceof Date) cellValue = cell.value.toLocaleDateString();
+                if (typeof cell.value === 'number') cellValue = new Intl.NumberFormat().format(cell.value);
+
                 rowData[colNumber - 1] = { values: cellValue, style: cellStyle };
               });
               sheetRows[rowNumber - 1] = rowData;
@@ -226,62 +233,159 @@ const ExcelReader = ({ filename }: { filename: string }) => {
     });
   };
  
+  // 以下实现表格区域相关逻辑
+  interface TableArea {
+    id: string; // 唯一标识符
+    startRow: number;
+    endRow: number;
+    startCol: number;
+    endCol: number;
+    lineStyle?: string;
+    background?: string;
+    priority?: number; // 展示优先级
+    label?: string;
+    resizable: boolean; // 区域是否可以被调整大小
+  }
+  const [tableAreas, setTableAreas] = useState<{ [sheetName: string]: TableArea[] }>({});
+
+  type HandleId = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+
+  const updateTableAreas = (newQuickData: QuickData) => {
+    const newTableAreas: { [sheetName: string]: TableArea[] } = {};
+    Object.entries(newQuickData).forEach(([sheetName, sheetData]) => {
+      const areas: TableArea[] = [];
+      const colors = ['green', 'fuchsia', 'blue', 'orange', 'navy', 'purple']; // 按需调整颜色
+
+      const processTableExtraInfo = (
+        tableExtraInfo: [string, string | null, number, number, number, number][],
+        areas: TableArea[],
+        sheetName: string,
+        baseId: string,
+        colors: string[]
+      ) => {
+        tableExtraInfo.forEach((info, idx) => {
+          const [key, value, keyRow, keyCol, valueRow, valueCol] = info;
+          const color = colors[idx % colors.length];
+          const addArea = (row: number, col: number, label: string, idSuffix: string, background: string) => {
+            if (row !== -1 && col !== -1) {
+              areas.push({
+                id: `${baseId}-extra-${idx}-${idSuffix}`,
+                startRow: row - 1,
+                endRow: row - 1,
+                startCol: col - 1,
+                endCol: col - 1,
+                lineStyle: `2px dotted ${color}`,
+                background,
+                label,
+                priority: 1,
+                resizable: false
+              });
+            }
+          };
+          // Add key area if it's not overlapping with value
+          if (!(keyRow === valueRow && keyCol === valueCol)) 
+            addArea(keyRow, keyCol, `Extra Info Key: ${key}`, 'key', 'khaki');
+
+          addArea(valueRow, valueCol, `Extra Info Value: ${value}`, 'value', 'beige');
+        });
+      };
   
-  const calculateBorderStyle = (rowIndex: number, colIndex: number, subtables: QuickSubtable[]): React.CSSProperties => {
-    interface BorderStyle {
-      borderTop?: string;
-      borderBottom?: string;
-      borderLeft?: string;
-      borderRight?: string;
-    }
-    
-    const colors = ['green', 'fuchsia', 'blue', 'orange', 'navy', 'purple']; // 按需调整颜色
-    let borderStyle: BorderStyle = {};
-  
-    const updateBorderLine = (startRow: number, endRow: number, startCol: number, endCol: number, lineStyle: string) => {
-      if (rowIndex >= startRow && rowIndex <= endRow && colIndex >= startCol && colIndex <= endCol) {
-        if (rowIndex === startRow) {
-          borderStyle.borderTop = lineStyle;
-        }
-        if (rowIndex === endRow) {
-          borderStyle.borderBottom = lineStyle;
-        }
-        if (colIndex === startCol) {
-          borderStyle.borderLeft = lineStyle;
-        }
-        if (colIndex === endCol) {
-          borderStyle.borderRight = lineStyle;
-        }
-      }
-    };
-  
-    // 处理header_row和entity_col
-    subtables.forEach((subtable, subtableIndex) => {
-      const [startRow, endRow, startCol, endCol] = subtable.table_content.map(v => v - 1);
-      const color = colors[subtableIndex % colors.length];
-      const lowPriorityStyle = `2px dashed ${color}`;
-  
-      // 处理header行的四边框
-      subtable.header_row.forEach(hr => {
-        const headerRow = hr - 1;
-        updateBorderLine(headerRow, headerRow, startCol, endCol, lowPriorityStyle);
+      // 处理sheet直接下属的table_extra_info
+      processTableExtraInfo(sheetData.table_extra_info, areas, sheetName, `${sheetName}`, colors);
+
+      sheetData.subtables?.forEach((subtable, subIdx) => {
+        const subColor = colors[subIdx % colors.length];
+        const baseId = `${sheetName}-sub-${subIdx}`;
+        const [startRow, endRow, startCol, endCol] = subtable.table_content.map(v => v - 1);
+
+        // 处理每个subtable的table_extra_info
+        processTableExtraInfo(subtable.table_extra_info, areas, sheetName, `${sheetName}-sub-${subIdx}`, colors);
+
+        // 处理table_content
+        areas.push({
+          id: `${baseId}-content`,
+          startRow,
+          endRow,
+          startCol,
+          endCol,
+          lineStyle: `2px double ${subColor}`,
+          priority: 4,
+          label: `Subtable: ${subtable.table_title}`,
+          resizable: true
+        });
+
+        // 处理header_row
+        subtable.header_row.forEach(hr => {
+          const headerRow = hr - 1;
+          areas.push({
+            id: `${baseId}-header-${hr}`,
+            startRow: headerRow,
+            endRow: headerRow,
+            startCol,
+            endCol,
+            lineStyle: `2px dashed ${subColor}`,
+            priority: 3,
+            label: `Header Row of ${subtable.table_title}`,
+            resizable: true
+          });
+        });
+
+        // 处理entity_col
+        const entityCol = subtable.entity_col - 1;
+        areas.push({
+          id: `${baseId}-entity-${entityCol}`,
+          startRow,
+          endRow,
+          startCol: entityCol,
+          endCol: entityCol,
+          lineStyle: `2px dashed ${subColor}`,
+          priority: 2,
+          label: `Entity Column of ${subtable.table_title}`,
+          resizable: true
+        });
       });
   
-      // 处理entity列的四边框
-      let entityCol = subtable.entity_col - 1;
-      updateBorderLine(startRow, endRow, entityCol, entityCol, lowPriorityStyle);
+      // 确保区域按优先级排序，priority大的后更新
+      areas.sort((a, b) => a.priority - b.priority);
+      newTableAreas[sheetName] = areas;
     });
   
-    // 处理subtable边界，优先级较高
-    subtables.forEach((subtable, idx) => {
-      const [startRow, endRow, startCol, endCol] = subtable.table_content.map(v => v - 1);
-      const highPriorityStyle = `2px double ${colors[idx % colors.length]}`; // double
-      updateBorderLine(startRow, endRow, startCol, endCol, highPriorityStyle);
-    });
-  
-    return borderStyle as React.CSSProperties;
+    setTableAreas(newTableAreas);
   };
 
+  const calculateAreaStyle = (rowIndex: number, colIndex: number, areas: TableArea[], cellOriginalStyle: React.CSSProperties): React.CSSProperties => {
+    let cellStyle: React.CSSProperties = {...cellOriginalStyle}; // Start with the original cell style
+
+    function addBlendColors(baseColor: (string | any), overlayColor: string) {
+      // 如果baseColor不存在或不是string，设为white
+      if (!baseColor || typeof baseColor !== 'string') baseColor = 'white';
+      cellStyle.background = `linear-gradient(${overlayColor}, ${overlayColor}), ${baseColor}`;
+      cellStyle.backgroundBlendMode = 'multiply'; // Use multiply blend mode to mix colors
+    }
+    const addSingleAreaStyle = (area: TableArea, applyBlend: boolean = false) => {
+      if (rowIndex >= area.startRow && rowIndex <= area.endRow && colIndex >= area.startCol && colIndex <= area.endCol) {
+        if (area.lineStyle) {
+          if (rowIndex === area.startRow) cellStyle.borderTop = area.lineStyle;
+          if (rowIndex === area.endRow) cellStyle.borderBottom = area.lineStyle;
+          if (colIndex === area.startCol) cellStyle.borderLeft = area.lineStyle;
+          if (colIndex === area.endCol) cellStyle.borderRight = area.lineStyle;
+        }
+        if (area.background) {
+          if (applyBlend) addBlendColors(cellStyle.background, area.background);
+          else cellStyle.background = area.background;
+        }
+        if (area.id === focusedAreaId) {
+          // cellStyle.background = 'yellow'; // 加深背景颜色
+          addBlendColors(cellStyle.background, 'rgba(128, 128, 128, 0.4)');
+        }
+      }
+    }
+    areas.forEach(area => addSingleAreaStyle(area));
+  
+    if (selection) addSingleAreaStyle(selection, true);
+    
+    return cellStyle;
+  };
 
   // 将数字索引（从0开始）转换为对应的Excel列字母编号（如0为A, 1为B,...，超过26再从AA开始）
   const indexToChar = (index: number) => {
@@ -310,47 +414,223 @@ const ExcelReader = ({ filename }: { filename: string }) => {
     }
     return false;
   };
+
+  const [selection, setSelection] = useState<TableArea | null>(null);
+  const [isSelecting, setIsSelecting] = useState<boolean>(false);
+  const [initialClick, setInitialClick] = useState<{ row: number, col: number } | null>(null);
+  const [dragging, setDragging] = useState<boolean>(false);
+  const [activeHandle, setActiveHandle] = useState<HandleId | null>(null);
+  const [activeSheetIndex, setActiveSheetIndex] = useState<number>(0);
+  const [resizingAreaId, setResizingAreaId] = useState<string | null>(null);
+  const [focusedAreaId, setFocusedAreaId] = useState<string | null>(null);
+
+  const selectionId: string = 'selection';
+
+  const updateSelectionArea = (startRow: number, startCol: number, endRow: number, endCol: number) => {
+    // 暂时设置选区可以调整大小
+    setSelection({ id: selectionId, startRow, startCol, endRow, endCol, background: 'rgba(173, 216, 230, 0.5)', resizable: true});
+    // setSelection({ startRow, startCol, endRow, endCol, background: 'lightblue', lineStyle: '1px solid blue'});
+  };
+
+  const handleMouseDown = (rowIndex: number, colIndex: number) => {
+    setIsSelecting(true);
+    setInitialClick({ row: rowIndex, col: colIndex });
+    updateSelectionArea(rowIndex, colIndex, rowIndex, colIndex);
+  };
+
+  const handleMouseOver = (rowIndex: number, colIndex: number) => {
+    if (isSelecting && initialClick) {
+      const startRow = Math.min(initialClick.row, rowIndex);
+      const endRow = Math.max(initialClick.row, rowIndex);
+      const startCol = Math.min(initialClick.col, colIndex);
+      const endCol = Math.max(initialClick.col, colIndex);
+      updateSelectionArea(startRow, startCol, endRow, endCol);
+    }
+
+    const calculateNewArea = (area: TableArea) : TableArea => {
+      let { startRow, startCol, endRow, endCol } = area;
+      switch (activeHandle) {
+        case 'top-left':
+          if (rowIndex <= endRow && colIndex <= endCol) {
+            startRow = rowIndex;
+            startCol = colIndex;
+          }
+          break;
+        case 'top-right':
+          if (rowIndex <= endRow && colIndex >= startCol) {
+            startRow = rowIndex;
+            endCol = colIndex;
+          }
+          break;
+        case 'bottom-left':
+          if (rowIndex >= startRow && colIndex <= endCol) {
+            endRow = rowIndex;
+            startCol = colIndex;
+          }
+          break;
+        case 'bottom-right':
+          if (rowIndex >= startRow && colIndex >= startCol) {
+            endRow = rowIndex;
+            endCol = colIndex;
+          }
+          break;
+      }
+      return { ...area, startRow, startCol, endRow, endCol };
+    }
+
+    if (dragging && resizingAreaId && activeHandle) {
+      if (resizingAreaId == selectionId) {
+        setSelection(calculateNewArea(selection!));
+      } else {
+        const activeSheetName = excelData[activeSheetIndex]?.sheetName;
+        setTableAreas(prevAreas => {
+          const areas = [...prevAreas[activeSheetName]];
+          const areaIndex = areas.findIndex(area => area.id === resizingAreaId);
+          if (areaIndex !== -1) {
+            const area = areas[areaIndex];
+            areas[areaIndex] = calculateNewArea(area);
+          }
+          return { ...prevAreas, [activeSheetName]: areas };
+        });
+      }
+    }
+  };
+
+  const handleMouseUp = () => {
+    setIsSelecting(false);
+    setInitialClick(null);
+    setDragging(false);
+    setActiveHandle(null);
+    setResizingAreaId(null);
+    // TODO TableAreas向后端更新
+    setFocusedAreaId(null);
+  };
+
+  const getResizeHandles = (rowIndex: number, colIndex: number, area: TableArea | null): { style: React.CSSProperties, handleId: HandleId, areaId: string }[] => {
+    if (!area || !area.resizable) return []; // 如果区域不可调整大小或区域为null，则不返回任何手柄
+    const { startRow, startCol, endRow, endCol, id } = area;
+    const handles: { style: React.CSSProperties, handleId: HandleId, areaId: string }[] = [];
   
+    if (rowIndex === startRow && colIndex === startCol) {
+      handles.push({
+        style: { top: '0', left: '0', cursor: 'nwse-resize', position: 'absolute', width: '10px', height: '10px' },
+        handleId: 'top-left',
+        areaId: id
+      });
+    }
+    if (rowIndex === startRow && colIndex === endCol) {
+      handles.push({
+        style: { top: '0', right: '0', cursor: 'nesw-resize', position: 'absolute', width: '10px', height: '10px' },
+        handleId: 'top-right',
+        areaId: id
+      });
+    }
+    if (rowIndex === endRow && colIndex === startCol) {
+      handles.push({
+        style: { bottom: '0', left: '0', cursor: 'nesw-resize', position: 'absolute', width: '10px', height: '10px' },
+        handleId: 'bottom-left',
+        areaId: id
+      });
+    }
+    if (rowIndex === endRow && colIndex === endCol) {
+      handles.push({
+        style: { bottom: '0', right: '0', cursor: 'nwse-resize', position: 'absolute', width: '10px', height: '10px' },
+        handleId: 'bottom-right',
+        areaId: id
+      });
+    }
+    return handles;
+  };
+  
+  const handleDragHandleMouseDown = (event: React.MouseEvent, handleId: HandleId, areaId?: string) => {
+    event.stopPropagation(); // 阻止事件冒泡到单元格的MouseDown事件
+    setDragging(true);
+    setActiveHandle(handleId); // 设置当前激活的手柄
+    setResizingAreaId(areaId); // 设置正在调整大小的区域ID
+  };
+
   // return (
-  //   <div>
-  //     <Tabs defaultActiveKey="0">
-  //       {excelData.map((sheet, index) => (
-  //         <TabPane tab={sheet.sheetName} key={index}>
-  //           <table>
-  //             <tbody>
-  //               {sheet.rows.map((row, rowIndex) => (
-  //                 <tr key={rowIndex}>
-  //                   {row.map((cell, colIndex) => {
-  //                     let cellBorderStyle = {};
-  //                     if (quickData[sheet.sheetName]?.subtables) {
-  //                       cellBorderStyle = calculateBorderStyle(rowIndex, colIndex, quickData[sheet.sheetName].subtables);
-  //                     }
-  //                     const cellStyle = cell ? { ...cell.style, ...cellBorderStyle } : cellBorderStyle; // 合并单元格原有样式与边框样式
-            
-  //                     return cell && <td key={colIndex} style={cellStyle} colSpan={cell.colSpan} rowSpan={cell.rowSpan}>
-  //                       {cell.values}
-  //                     </td>;
-  //                   })}
-  //                 </tr>
-  //               ))}
-  //             </tbody>
-  //           </table>
-  //         </TabPane>
-  //       ))}
-  //     </Tabs>
+  //   <div className="justify-between items-center">
+  //     <Card className="justify-between items-center" style={{ border: '0px', padding: '15px' }}>
+  //       <Tabs defaultActiveKey="0">
+  //         {excelData.map((sheet, index) => (
+  //           <TabPane tab={sheet.sheetName} key={index}>
+  //             <div style={{ marginBottom: '20px' }}>
+  //               <Table>
+  //                 <TableHeader>
+  //                   <TableRow>
+  //                   <TableCell className="text-muted-foreground">◢</TableCell> {/* 左上角留空 */}
+  //                     {sheet.rows[0]?.map((_, colIndex) => (
+  //                       <TableCell key={colIndex} className="text-muted-foreground" style={{ textAlign: 'center' }}>
+  //                         {indexToChar(colIndex)}
+  //                       </TableCell>
+  //                     ))}
+  //                   </TableRow>
+  //                 </TableHeader>
+
+  //                 <TableBody>
+  //                   {sheet.rows.map((row, rowIndex) => (
+  //                     <TableRow key={rowIndex}>
+  //                       <TableCell className="text-muted-foreground">{rowIndex + 1}</TableCell> {/* 行编号 */}
+  //                       {row.map((cell, colIndex) => {
+  //                         let cellBorderStyle = {};
+  //                         let includePopover = true;
+                          
+  //                         if (quickData[sheet.sheetName]?.subtables) {
+  //                           cellBorderStyle = calculateBorderStyle(rowIndex, colIndex, quickData[sheet.sheetName].subtables);
+  //                           includePopover = isDataCell(rowIndex, colIndex, quickData[sheet.sheetName].subtables);
+  //                         }
+
+  //                         const cellStyle = cell ? { ...cell.style, ...cellBorderStyle } : cellBorderStyle;
+
+  //                         {/* 不用TableCell，防止样式覆盖 */}
+  //                         return (
+  //                           cell && <td key={colIndex} style={cellStyle} colSpan={cell.colSpan} rowSpan={cell.rowSpan}>
+  //                             {includePopover ?
+  //                               <Popover>
+  //                                 <PopoverTrigger>{cell.values}</PopoverTrigger>
+  //                                 <PopoverContent style={{width:'380px', height:'400px'}}>
+  //                                   <AuditInfo src={{
+  //                                       src_file_name: filename,
+  //                                       src_page: sheet.sheetName,
+  //                                       src_row: rowIndex + 1,
+  //                                       src_col: colIndex + 1,
+  //                                   }}/>
+  //                                 </PopoverContent>
+  //                               </Popover>
+  //                               : cell.values
+  //                             }
+  //                           </td>
+  //                         );
+  //                       })}
+  //                     </TableRow>
+  //                   ))}
+  //                 </TableBody>
+  //               </Table>
+  //             </div>
+  //           </TabPane>
+  //         ))}
+  //       </Tabs>
+  //     </Card>
   //   </div>
   // );
+
   return (
-    <div className="justify-between items-center">
-      <Card className="justify-between items-center" style={{ border: '0px', padding: '15px' }}>
-        <Tabs defaultActiveKey="0">
+    <div className="excel-reader-container justify-between items-center" onMouseUp={handleMouseUp} style={{ padding: '0px 10px', height: pageHeight, width: pageWidth }}>
+      {/* <Card className="table-display justify-between items-center" style={{ border: '0px', padding: '15px' }}> */}
+      <Tabs defaultActiveKey="0" onChange={(activeKey) => {
+        setActiveSheetIndex(parseInt(activeKey));
+        setSelection(null);
+      }}>
           {excelData.map((sheet, index) => (
             <TabPane tab={sheet.sheetName} key={index}>
-              <div style={{ marginBottom: '20px' }}>
+              <ScrollArea style={{ float: 'left', height: pageHeight * 0.65, width: pageWidth - 30, padding: '3px 15px' }}>
+              <div>
                 <Table>
                   <TableHeader>
                     <TableRow>
-                    <TableCell className="text-muted-foreground">◢</TableCell> {/* 左上角留空 */}
+                      {/* 左上角留空 */}
+                      <TableCell className="text-muted-foreground" style={{ textAlign: 'center', width: '30px' }}>◢</TableCell> 
                       {sheet.rows[0]?.map((_, colIndex) => (
                         <TableCell key={colIndex} className="text-muted-foreground" style={{ textAlign: 'center' }}>
                           {indexToChar(colIndex)}
@@ -358,39 +638,63 @@ const ExcelReader = ({ filename }: { filename: string }) => {
                       ))}
                     </TableRow>
                   </TableHeader>
-
+  
                   <TableBody>
                     {sheet.rows.map((row, rowIndex) => (
                       <TableRow key={rowIndex}>
-                        <TableCell className="text-muted-foreground">{rowIndex + 1}</TableCell> {/* 行编号 */}
+                        {/* 行编号 */}
+                        <TableCell className="text-muted-foreground" style={{ textAlign: 'center' }}>{rowIndex + 1}</TableCell> 
                         {row.map((cell, colIndex) => {
-                          let cellBorderStyle = {};
+                          // let cellBorderStyle = {};
                           let includePopover = true;
                           
-                          if (quickData[sheet.sheetName]?.subtables) {
-                            cellBorderStyle = calculateBorderStyle(rowIndex, colIndex, quickData[sheet.sheetName].subtables);
+                          if (quickData[sheet.sheetName]?.subtables) 
                             includePopover = isDataCell(rowIndex, colIndex, quickData[sheet.sheetName].subtables);
-                          }
+                          
+                          const cellStyle = {
+                            ...calculateAreaStyle(rowIndex, colIndex, tableAreas[sheet.sheetName] || [], cell?.style || {}),
+                            position: 'relative' as 'relative', // 为了定位拖动手柄
+                          };
 
-                          const cellStyle = cell ? { ...cell.style, ...cellBorderStyle } : cellBorderStyle;
-
-                          {/* 不用TableCell，防止样式覆盖 */}
+                          const resizeHandles = getResizeHandles(rowIndex, colIndex, selection);
+                          const areaHandles = tableAreas[sheet.sheetName]?.flatMap(area => 
+                            getResizeHandles(rowIndex, colIndex, area)
+                          ) || [];
+  
                           return (
-                            cell && <td key={colIndex} style={cellStyle} colSpan={cell.colSpan} rowSpan={cell.rowSpan}>
-                              {includePopover ?
-                                <Popover>
-                                  <PopoverTrigger>{cell.values}</PopoverTrigger>
-                                  <PopoverContent style={{width:'380px', height:'400px'}}>
-                                    <AuditInfo src={{
-                                        src_file_name: filename,
-                                        src_page: sheet.sheetName,
-                                        src_row: rowIndex + 1,
-                                        src_col: colIndex + 1,
-                                    }}/>
-                                  </PopoverContent>
-                                </Popover>
-                                : cell.values
-                              }
+                            cell && <td
+                              // className={`${dragging ? 'no-select' : ''}`}
+                              className='no-select' // 禁止选中文本
+                              key={colIndex}
+                              style={cellStyle}
+                              colSpan={cell.colSpan}
+                              rowSpan={cell.rowSpan}
+                              onMouseDown={() => handleMouseDown(rowIndex, colIndex)}
+                              onMouseOver={() => handleMouseOver(rowIndex, colIndex)}
+                              onMouseUp={handleMouseUp}
+                            >
+                            { includePopover ?
+                              <Popover>
+                                <PopoverTrigger>{cell.values}</PopoverTrigger>
+                                <PopoverContent style={{width:'380px', height:'400px'}}>
+                                  <AuditInfo src={{
+                                      src_file_name: filename,
+                                      src_page: sheet.sheetName,
+                                      src_row: rowIndex + 1,
+                                      src_col: colIndex + 1,
+                                  }}/>
+                                </PopoverContent>
+                              </Popover>
+                              : cell.values
+                            }
+                            { resizeHandles.concat(areaHandles).map((handle, index) => (
+                              <div
+                                key={index}
+                                className="drag-handle"
+                                onMouseDown={(e) => handleDragHandleMouseDown(e, handle.handleId, handle.areaId)}
+                                style={handle.style}
+                              />
+                            ))}
                             </td>
                           );
                         })}
@@ -399,10 +703,25 @@ const ExcelReader = ({ filename }: { filename: string }) => {
                   </TableBody>
                 </Table>
               </div>
+              </ScrollArea>
             </TabPane>
           ))}
         </Tabs>
-      </Card>
+      {/* </Card> */}
+      <div className="table-areas-list" style={{ padding: '10px' }}>
+        <h3>解析结果列表</h3>
+        <ScrollArea style={{ float: 'left', height: pageHeight * 0.25, width: pageWidth - 30, padding: '3px 15px' }}>
+          <ul>
+            {tableAreas[excelData[activeSheetIndex]?.sheetName]?.map((area, index) => (
+              <li key={area.id} onClick={() => setFocusedAreaId(area.id)}>
+                {index + 1}
+                <Badge style={{ margin: '0px 10px' }}>{area.label}</Badge>
+                <Badge variant="outline" style={{ background: 'white' }}>{`ID: ${area.id}`}</Badge>
+              </li>
+            ))}
+          </ul>
+        </ScrollArea>
+      </div>
     </div>
   );
 
