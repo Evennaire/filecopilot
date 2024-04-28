@@ -37,19 +37,20 @@ import { ScrollArea } from "@radix-ui/react-scroll-area";
 2.3 similar data：其它生成过的/解析过的文件中的相关数据 */
 
 function AuditInfo({ id }: { id: number }) {
-    const { baseURL } = config;
+    const { baseURL, database_name } = config;
     const [cellInfo, setCellInfo] = useState<any>(null);
     useEffect(() => {
         axios.get(baseURL + '/getDataById', {
             params: {
-                id: id
+                id: id,
+                database_name: database_name
             }
         })
             .catch(error => {
                 if (axios.isAxiosError(error) && error.response && error.response.status === 404) {
                     // 返回一个新的Promise，以便可以使用.then()处理它
                     return axios.get(`${baseURL}/getDataById`, {
-                        params: { id: 0 } // 使用默认 id: 0
+                        params: { id: 0, database_name: database_name } // 使用默认 id: 0
                     });
                 }
                 // 其他错误，则抛出错误让后续的.catch()处理

@@ -7,6 +7,7 @@ python_api/logs/*
 python_api/test.py
 python_api/test_*
 python_api/tmp/*
+python_api/db/*
 old-frontend/build/*
 frontend/src/**/test/*
 **/FileCopilot-darwin-x64/*

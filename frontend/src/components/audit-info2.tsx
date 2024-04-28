@@ -47,10 +47,10 @@ export interface SrcInfo {
 }
 
 function AuditInfo({ src }: { src: SrcInfo }) {
-    const { baseURL } = config;
+    const { baseURL, database_name } = config;
     const [cellInfo, setCellInfo] = useState<any>(null);
     useEffect(() => {
-        axios.post(`${baseURL}/getDataBySrc`, {src: src}, {
+        axios.post(`${baseURL}/getDataBySrc`, {src: src, database_name: database_name }, {
             headers: { 'Content-Type': 'application/json' }
         })
         .then((response) => {

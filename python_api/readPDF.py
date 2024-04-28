@@ -157,12 +157,14 @@ def process_pdf_generate_excel(input_path, output_path, local_path):
         print(content)
     write_tables_to_excel(pdf_ordered_content, output_path)
     all_sheets_data = {}
+    all_formulas_with_src = []
+    all_sheets_info = []
     try:
-        all_sheets_data = process_excel(output_path, local_path) #process_all_sheets(output_path)
+        all_sheets_data, all_formulas_with_src, all_sheets_info = process_excel(output_path, local_path) #process_all_sheets(output_path)
     except Exception as e:
         print(f"Error processing file:'{input_path}': {e}", file=sys.stderr)
         
-    return all_sheets_data
+    return all_sheets_data, all_formulas_with_src, all_sheets_info
 
 
 

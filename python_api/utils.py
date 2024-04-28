@@ -72,13 +72,13 @@ milvus_host="101.6.41.93" # 实验室服务器
 milvus_port = "19530"
 # test: 富佳数据
 # 可以再开别的数据库，比如yn: 英诺数据
-milvus_collection_name = "test"
+# milvus_collection_name = "test"
 
 # milvus线上数据库
 milvus_endpoint = 'https://in03-39d04ab79f9ffc7.api.gcp-us-west1.zillizcloud.com'
 milvus_token = 'REMOVED_SECRET'
 
-is_milvus_server = True # True: 用服务器数据库；False: 万一服务器挂了用zilliz在线数据库
+is_milvus_server = False # True: 用服务器数据库；False: 万一服务器挂了用zilliz在线数据库
 
 
 global_parallel = False
