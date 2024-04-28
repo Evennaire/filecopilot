@@ -88,7 +88,7 @@ import Daishangchuan from "@/components/daishangchuan"
 import axios from "axios"
 import { set } from "date-fns"
 import { useWebSocket } from "@/components/SocketContext"
-import config from '@/components/utils';
+import { setDatabaseName, getConfig } from '@/components/utils';
 import { Select, SelectChangeEvent } from "@mui/material"
 
 import ExcelReader from "@/components/excel-reader"
@@ -146,7 +146,7 @@ function UserMessage({ message }: { message: Message }) {
 
 
 function App(): JSX.Element {
-  const { baseURL } = config;
+  const baseURL = getConfig().baseURL;
   const [userInput, setUserInput] = useState("");
 
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -191,7 +191,8 @@ function App(): JSX.Element {
     try {
       const response = await axios.postForm(baseURL + '/getDatabase', {});
       if (response.status == 200) {
-        const index = response.data['payload']['index']
+        // const index = response.data['payload']['index']
+        const index = getConfig().database_name
         const indexes = response.data['payload']['indexes']
         if (!indexes.includes(index)) {
           indexes.unshift(index)
@@ -202,6 +203,7 @@ function App(): JSX.Element {
       }
     } catch (error) {
       console.error('Error fetching database index:', error);
+      alert("数据库连接失败！")
     }
   };
 
@@ -212,6 +214,7 @@ function App(): JSX.Element {
 
   const setCurDb = async (dbIndex: string) => {
     try {
+      setDatabaseName(dbIndex);
       const response = await axios.postForm(baseURL + '/setDatabase', { index: dbIndex });
       if (response.status == 200) {
         console.log('设置数据库成功:', response.data['payload']['index']);
@@ -232,14 +235,16 @@ function App(): JSX.Element {
       else {
         dbs.unshift(dbIndex);
         setCreateDb(true);
-        setCurDb(dbIndex);
+        await setCurDb(dbIndex);
         setCreateDb(false);
+        updateFileList();
       }
     }
   };
 
-  const handleDdChange = (event: SelectChangeEvent) => {
-    setCurDb(event.target.value);
+  const handleDdChange = async (event: SelectChangeEvent) => {
+    await setCurDb(event.target.value);
+    updateFileList();
   }
 
   // Chatbot消息功能
@@ -270,7 +275,7 @@ function App(): JSX.Element {
       setMessages(messages => [...messages, newQuery]);
 
       // socket - 发送消息
-      socket_sendMessage('chat_bot_query', userInput);
+      socket_sendMessage('chat_bot_query', {message: userInput, database_name: getConfig().database_name});
 
       //   axios.postForm(baseURL + '/queryAgent', {
       //     string: userInput.trim()
@@ -294,7 +299,7 @@ function App(): JSX.Element {
       const progressData = message.message;
 
       if (progressData.progress === 100) {
-        const newAnswer = { content: progressData.message, role: 'assistant' };
+        const newAnswer = { content: JSON.stringify(progressData.message), role: 'assistant' };
         setMessages(messages => [...messages, newAnswer]);
         setSendingMessage(false);
       } else {
@@ -330,7 +335,7 @@ function App(): JSX.Element {
   // 上传文件并更新状态
   const handleSingleFileUpload = async (file, index) => {
     try {
-      const response = await axios.postForm(baseURL + '/uploadFile', { file: file });
+      const response = await axios.postForm(baseURL + '/uploadFile', { file: file, database_name: getConfig().database_name});
       const newStatus = [...uploadingStatus];
       if (response.status === 200) {
         newStatus[index] = 'success';
@@ -355,7 +360,7 @@ function App(): JSX.Element {
     if (files.length > 0) {
       await Promise.all(files.map((file, index) => handleSingleFileUpload(file, index)));
       const fileNames = Array.from(files).map(file => file.name);
-      socket_sendMessage('init_file', { local_paths: fileNames });
+      socket_sendMessage('init_file', { local_paths: fileNames, database_name: getConfig().database_name });
       console.log('emit init_file')
       setShowMeishangchuanLists((prev) => !prev);
     } else {
@@ -398,7 +403,7 @@ function App(): JSX.Element {
   };
 
   const handleClearDB = async () => {
-    const response = await axios.postForm(baseURL + '/clearDatabase', {});
+    const response = await axios.postForm(baseURL + '/clearDatabase', {database_name: getConfig().database_name});
     if (response.status == 200) {
       updateFileList();
       fetchDB();
@@ -420,7 +425,7 @@ function App(): JSX.Element {
   ]);
 
   const updateFileList = () => {
-    axios.postForm(baseURL + '/getFileList', {})
+    axios.postForm(baseURL + '/getFileList', {database_name: getConfig().database_name})
       .then((response) => {
         if (response.status === 200) {
           const file_list = response.data['payload']['list'];

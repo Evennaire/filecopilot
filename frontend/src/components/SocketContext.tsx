@@ -11,13 +11,27 @@ export const WebSocketProvider = ({ children }) => {
 
   useEffect(() => {
     const ws = new WebSocket(socketURL);
+    let heartBeatTimer;
 
     ws.onopen = () => {
       console.log("WebSocket Connected");
+
+      // 设置心跳定时器，每30秒发送一次心跳
+      heartBeatTimer = setInterval(() => {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ token: 'ping', message: '' }));
+          console.log('Heartbeat sent');
+        }
+      }, 3000); // 30秒为心跳间隔，可根据需求调整
     };
 
     ws.onmessage = (event) => {
       const message = JSON.parse(event.data);
+      // 如果服务器回应pong消息，表示连接正常
+      if (message.token === 'pong') {
+        console.log('Heartbeat response received');
+        return;
+      }
       // 调用所有注册的处理器
       messageHandlers.current.forEach((handler, token) => {
         if (message.token === token) {
@@ -39,6 +53,7 @@ export const WebSocketProvider = ({ children }) => {
 
     return () => {
       ws.close();
+      clearInterval(heartBeatTimer);
     };
   }, [socketURL]);
 

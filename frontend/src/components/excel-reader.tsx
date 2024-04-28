@@ -63,7 +63,7 @@ const { TabPane } = Tabs;
 const ExcelReader = ({ filename }: { filename: string }) => {
   const [excelData, setExcelData] = useState<ExcelData[]>([]);
   const [quickData, setQuickData] = useState<QuickData>({});
-  const { baseURL } = config;
+  const { baseURL, database_name } = config;
 
   useEffect(() => {
     getAllData();
@@ -72,14 +72,15 @@ const ExcelReader = ({ filename }: { filename: string }) => {
   const getAllData = async () => {
     axios.get(`${baseURL}/getTableQuick`, {
       params: {
-        filename: filename
+        filename: filename,
+        database_name: database_name
       }
     })
     .catch(error => {
       if (axios.isAxiosError(error) && error.response && error.response.status === 404) {
         // 返回一个新的Promise，以便可以使用.then()处理它
         return axios.get(`${baseURL}/getTableQuick`, {
-          params: { filename: "LS" } // 使用默认 filename: "LS"
+          params: { filename: "LS", database_name: database_name } // 使用默认 filename: "LS"
         });
       }
       // 如果不是404错误，或者你不希望在其他类型的错误后继续，则抛出错误让后续的.catch()处理
@@ -95,7 +96,7 @@ const ExcelReader = ({ filename }: { filename: string }) => {
     try {
       const response = await axios.get(`${baseURL}/getSrcFile`, {
         responseType: 'blob',
-        params: { filename: filename },
+        params: { filename: filename, database_name: database_name },
       });
 
       const fileReader = new FileReader();

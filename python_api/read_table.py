@@ -2,8 +2,8 @@
 from readExcel import *
 from graph_database import *
 from grounding import *
-from get_relation import *
-from db_manager import *
+from db_manager import DBManager
+from formula import Formula
 import time
 
 # input: file path
@@ -70,7 +70,7 @@ def process_excel(input_path, local_path):
         table_json_quicks[sheet_name] = table_json_quick
 
         json_path = input_path.replace(".xlsx", f"_quick_{sheet_name}.json")
-        DBManager.add_table(table_json_quick)
+        # DBManager.add_table(table_json_quick)
         with open(json_path, 'w', encoding='utf-8') as f:
             json.dump(table_json_quick, f, ensure_ascii=False, indent=4)
         
@@ -81,6 +81,8 @@ def process_excel(input_path, local_path):
     # all_nodes_data = get_all_nodes_with_attributes()
     all_nodes_data = {}
     all_sheets_data = []
+    all_formulas_with_src = []
+    all_sheets_info = []
     for sheet_name in wb.sheetnames: 
         if wb[sheet_name].sheet_state == 'hidden':
             print("skip hidden sheet: " + sheet_name)
@@ -89,13 +91,15 @@ def process_excel(input_path, local_path):
         df_origin = dfs_origin[sheet_name]
         table_json_quick = table_json_quicks[sheet_name]
         
-        table_json_all = get_table_from_quick(input_path, sheet_name, df, df_origin, table_json_quick, table_entity, table_entity_label, local_path, all_nodes_data)
+        table_json_all, formulas_with_src, sheet_info = get_table_from_quick(input_path, sheet_name, df, df_origin, table_json_quick, table_entity, table_entity_label, local_path, all_nodes_data)
 
         all_sheets_data += table_json_all
+        all_formulas_with_src += formulas_with_src
+        all_sheets_info.append(sheet_info)
 
     print(f"3 from quick get all tables time: {time.time()-t3}")
     print(f"get all sheets data time (s): {time.time() - t0}")
-    return all_sheets_data
+    return all_sheets_data, all_formulas_with_src, all_sheets_info
 
 def convert_to_number_if_possible(s):
     # 规则1: 如果字符串以0开头且长度大于1，保持为字符串
@@ -691,10 +695,6 @@ def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick,
             # }
             # # print(json.dumps(result, indent=4, ensure_ascii=False))
             # results.append(result)
-                
-            # TODO 暂时写死一些Formula
-            # formula_strings = ["资产总计 =非流动资产合计+流动资产合计"]
-            # all_formulas = [Formula(formula_string) for formula_string in formula_strings]
 
             # 构建kv tree
             # 所有v
@@ -721,7 +721,7 @@ def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick,
                     prop_v = prop[1]
                     if prop_v != None and prop_v != "" and prop_v != "null": # 有值的属性才加入
 
-                        print(prop_k, prop_v)
+                        # print(prop_k, prop_v)
                         # ks.append(prop_v)
                         ks[prop_k] = prop_v
                 # print(ks, v)
@@ -757,8 +757,6 @@ def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick,
             all_entity.extend(nodes)
         
         all_entity_with_format.append(entities_with_format)
-    
-    DBManager.add_sheet_info(table_info_saved, sheet_name, os.path.basename(file_path))
 
     # # 表格属性
     # # todo: 注意这里加了sheet_num次表格的实体，都是一样的，之后可能会改
@@ -786,7 +784,10 @@ def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick,
         #     "properties": properties,
         #     "relations": relations
         # })
-            
+
+    sheet_info = [table_info_saved, sheet_name, os.path.basename(file_path)]
+    
+    # grounding
     all_keys = list(set(all_keys))
     print(all_keys)
     groundings = grounding(all_keys)
@@ -796,72 +797,54 @@ def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick,
         for k, v in item["para"]["keys"].items():
             item["para"]["keys"][k] = groundings[v]
 
-    DBManager.update(results)
 
     # 得到公式
-    db_formulas_path = 'db_formulas.json'
-    db_formulas = []
-    if os.path.exists(db_formulas_path):
-        with open(db_formulas_path, 'r', encoding='utf-8') as f:
-            db_formulas = json.load(f)
-    existing_formulas = [Formula(existing['formula_str']) for existing in db_formulas]
-
-    all_formulas = []
+    formulas_with_src = []
+    all_formula_strings = []
     for entities_in_one_subtable in all_entity_with_format:
         print("!!!!!!!!!! entities_in_one_subtable: ", entities_in_one_subtable)
         prompt = """
 这是一个表格中的实体名称列表。请根据实体名称前的缩进，结合通用常识，给出可发现的、重要的实体间计算关系，以形式化的公式表示，计算结果在等号左边，如"D"="A"+"B"+"C"。每个实体名称用英文引号包起来，且名称内部不出现英文引号。
 按照每行一个公式输出，以换行符间隔，不要输出序号或其它额外内容。
+如果无法发现明显的公式，直接返回空白即可。输出尽量简短。
 """
         res = gpt4_api(prompt, [construct_user(str(entities_in_one_subtable))])
         formula_strings = res.split('\n')
         print(formula_strings)
+        all_formula_strings.extend(formula_strings)
+    all_formula_strings = list(filter(lambda x: x != '', all_formula_strings))
 
-        for formula_string in formula_strings:
-            all_keys = re.findall(r'"([^"]+)"', formula_string)
-            print(all_keys)
-            groundings = grounding(all_keys)
-            for key, val in groundings.items():
+    # 公式grounding
+    all_keys = []
+    for formula_string in all_formula_strings:
+        keys = re.findall(r'"([^"]+)"', formula_string)
+        all_keys.extend(keys)
+    print(all_keys)
+    groundings = grounding(list(set(all_keys))) if len(all_keys) > 0 else {}
+
+    for formula_string in all_formula_strings:
+        keys = re.findall(r'"([^"]+)"', formula_string)
+        for key in keys:
+            val = groundings.get(key)
+            if val is not None:  
                 formula_string = re.sub(f'"{key}"', f'"{val}"', formula_string)
 
-            all_formulas.append(Formula(formula_string))
-
-    print(all_formulas)
-
-    base_idx = len(db_formulas)
-    for i, formula in enumerate(all_formulas):
-        is_duplicate = False
-        for existing_formula in existing_formulas:
-            if formula.is_equivalent(existing_formula):
-                is_duplicate = True
-                break
-
-        if not is_duplicate:
-            db_formulas.append({
-                'id': base_idx,
-                'formula_str': formula.get_str(),
-                'expression': formula.expression,
-                'src': {"src_file_name": os.path.basename(file_path), "src_file_path": local_path, "src_page": sheet_name, "src_row": -1, "src_col": -1},
-            })
-            base_idx += 1
-
-    with open(db_formulas_path, 'w', encoding='utf-8') as f:
-        json.dump(db_formulas, f, ensure_ascii=False, indent=4)
-    
-    all_formulas.extend(existing_formulas)
+        formula = Formula(formula_string)
+        if formula.ast != None:
+            formulas_with_src.append([
+                formula, 
+                {"src_file_name": os.path.basename(file_path), "src_file_path": local_path, "src_page": sheet_name, "src_row": -1, "src_col": -1}
+            ])
 
     # 再次遍历 results，添加关系
-    # formula_strings = ["资产总计 =非流动资产合计+流动资产合计"]
-    # all_formulas = [Formula(formula_string) for formula_string in formula_strings]
-    for item in results:
-        value_tuple = item["para"]
-        formulas, trends = get_relations(value_tuple, all_formulas)
-        item["formulas"] = formulas
-        # item["dependencies"] = dependencies
-        item["trends"] = trends
-
-    DBManager.update_and_save(results)
-    return results
+    # for item in results:
+    #     value_tuple = item["para"]
+    #     formulas, trends = get_relations(value_tuple, all_formulas)
+    #     item["formulas"] = formulas
+    #     # item["dependencies"] = dependencies
+    #     item["trends"] = trends
+    print(formulas_with_src)
+    return results, formulas_with_src, sheet_info
 
 # 见 db_manager.py
 # def get_unique_str(item):
@@ -923,8 +906,8 @@ if __name__ == "__main__":
 #     with open(json_path, 'w', encoding='utf-8') as f:
 #         json.dump(res, f, ensure_ascii=False, indent=4)
     
-    # file_list = ["./files/LS.xlsx", "./files/YKY.xlsx"]
-    file_list = ["./files/LS六月报表.xlsx", "./files/YKY五月报表.xlsx"]
+    file_list = ["./files/LS.xlsx", "./files/YKY.xlsx"]
+    # file_list = ["./files/LS六月报表.xlsx", "./files/YKY五月报表.xlsx"]
     
 
 
@@ -936,7 +919,8 @@ if __name__ == "__main__":
             file_path +='x'
 
         json_path = file_path.replace(".xlsx", ".json")
-        res = process_excel(file_path, "unknown")
+        formula_path = file_path.replace(".xlsx", "_formula.json")
+        all_sheets_data, all_formulas_with_src, all_sheets_info = process_excel(file_path, "unknown")
 
 
 
@@ -961,6 +945,7 @@ if __name__ == "__main__":
         # === grounding ends ===
 
         with open(json_path, 'w', encoding='utf-8') as f:
-            json.dump(res, f, ensure_ascii=False, indent=4)
-
-        # DBManager.update_and_save(res)
+            json.dump(all_sheets_data, f, ensure_ascii=False, indent=4)
+        with open(formula_path, 'w', encoding='utf-8') as f:
+            json.dump([[f.get_str(),src] for f, src in all_formulas_with_src], f, ensure_ascii=False, indent=4)
+        print(all_sheets_info)

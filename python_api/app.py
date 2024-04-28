@@ -18,7 +18,7 @@ from search2 import get_answer2
 from flask_sockets import Sockets, Rule
 from flask_cors import CORS
 from readpdf_scanned import readpdf_scanned
-from milvus import clear_db, get_all_files_from_milvus, get_index_from_milvus, set_milvus_index
+from milvus import clear_db, get_all_files_from_milvus, get_index_from_milvus, set_milvus_index, delete_existing_vectors_by_metadata_id, init_db
 from graph_database import clear_graphdb
 
 from gevent import monkey
@@ -69,7 +69,10 @@ def echo_socket(ws):
                 chat_bot_query(message_body, response_method)
             elif message_token == 'init_file':
                 handle_upload(message_body, response_method)
-
+            elif message_token == 'ping':
+                response_method('pong', '')
+    except Exception as e:
+        print(e)
     finally:
         clients.pop(client_id, None)
         print(f"Client {client_id} disconnected.")
@@ -78,10 +81,13 @@ sockets.url_map.add(Rule('/echo', endpoint=echo_socket, websocket=True))
 
 
 # @socketio.on('chat_bot_query')
-def chat_bot_query(content, response_method):
-    print("received: " + content)
+def chat_bot_query(data, response_method):
+    print("received: ", data)
+    content = data['message']
+    database_name = data['database_name']
+    print(content, database_name)
     start_time = time.time()
-    for progress_update in get_answer2(content):
+    for progress_update in get_answer2(content, database_name):
         print("sent: " + str(progress_update))
         response_method('chat_bot_answer_progress', progress_update)
     print(f"Query time: {time.time() - start_time} s")
@@ -91,12 +97,14 @@ def chat_bot_query(content, response_method):
 def handle_upload(data, response_method):
     # files = data['files']
     local_paths = data['local_paths']
+    database_name = data['database_name']
 
     file_cnt = len(local_paths)
     processed_cnt = 0
 
     for local_path in local_paths: #file_content不在socket里上传
         print("processing " + local_path)
+        response_method('init_file_progress', {'progress': int(processed_cnt/file_cnt * 100),'message': local_path + "正在读取文件..."})
         local_path = local_path.replace("\\", "/")
         filename = os.path.basename(local_path)
         filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
@@ -107,15 +115,16 @@ def handle_upload(data, response_method):
         # print(f"File saved: {filepath}")
             for progress_message in process_file(filename, filepath, local_path):
                 if progress_message['progress'] == 100:
-                    json_content = progress_message['message']
+                    res = progress_message['message']
                     break
                 else:
-                    response_method('init_file_progress', {'progress': int((0.8*progress_message['progress']/100+ processed_cnt)/file_cnt * 100), 'message': local_path + " " + progress_message['message']})
+                    response_method('init_file_progress', {'progress': int((0.8*progress_message['progress']/100+processed_cnt)/file_cnt * 100), 'message': local_path + " " + progress_message['message']})
                     pass
 
-            if json_content:
-                response_method('init_file_progress', {'progress': int((0.8*processed_cnt)/file_cnt * 100),'message': local_path + "读取完成，正在加入数据库..."})
-                create_embedding(json_content)
+            if res:
+                json_content, all_formulas_with_src, all_sheets_info = res
+                response_method('init_file_progress', {'progress': int((0.8*(processed_cnt+1))/file_cnt * 100),'message': local_path + "读取完成，正在加入数据库..."})
+                add_file_into_db(json_content, all_formulas_with_src, all_sheets_info, database_name)
             else:
                 response_method('init_file_progress', {'progress': int(processed_cnt/file_cnt * 100), 'message': "Error: 文件格式错误，目前只支持xls, xlsx, docx, pdf"})
                 break
@@ -191,7 +200,7 @@ def process_file(filename, file_path, local_path):
 
         # 处理成json
         # process_res = process_all_sheets(file_path)
-        process_res = process_excel(file_path, local_path)
+        all_sheets_data, all_formulas_with_src, all_sheets_info = process_excel(file_path, local_path)
         
         # 删除暂存文件
         # if os.path.exists(file_path):
@@ -199,11 +208,11 @@ def process_file(filename, file_path, local_path):
 
         # 返回结果
         with open(json_path, 'w', encoding='utf-8') as f:
-            json.dump(process_res, f, ensure_ascii=False, indent=4)
+            json.dump(all_sheets_data, f, ensure_ascii=False, indent=4)
         # print("\nExcel Process Results:")
         # print(process_res)
             
-        yield {'progress': 100, 'message': process_res}
+        yield {'progress': 100, 'message': [all_sheets_data, all_formulas_with_src, all_sheets_info]}
     elif filename.endswith(".docx"):
         excel_path = os.path.splitext(file_path)[0] + ".xlsx"
         json_path = os.path.splitext(file_path)[0] + ".json"
@@ -230,7 +239,7 @@ def process_file(filename, file_path, local_path):
         print("\nWord Process Results:")
         print(combined_json)
         
-        yield {'progress': 100, 'message': combined_json}
+        yield {'progress': 100, 'message': [combined_json, [], []]}
     elif filename.endswith(".pdf"):
         tmpDir = r"./tmp/" # 转换为图片
         excel_path = os.path.splitext(file_path)[0] + ".xlsx"
@@ -251,28 +260,28 @@ def process_file(filename, file_path, local_path):
         
         yield {'progress': 50, 'message': "PDF读取完成，正在理解表格..."}
         
-        if not os.path.exists(json_path):
-            json_content = process_excel(excel_path, local_path)
-            # 将 test.txt 中的内容写入 json 中 para 为 null 的地方
-            # test.txt 是按行的文字格式
-            # with open("test.txt", "r", encoding="utf-8") as f:
-            #     file_content = f.readlines()
-            #     cnt = 0
-            #     for content in json_content:
-            #         if not content["para"] and cnt < len(file_content):
-            #             content["para"] = file_content[cnt]
-            #             cnt += 1
-            #? 将 json 中的 NaN 处理为 null
-            json_str = json.dumps(json_content)
-            while "NaN" in json_str:
-                json_str = json_str.replace("NaN", "null")
-            json_content = json.loads(json_str)
+        # if not os.path.exists(json_path):
+        json_content, all_formulas_with_src, all_sheets_info = process_excel(excel_path, local_path)
+        # 将 test.txt 中的内容写入 json 中 para 为 null 的地方
+        # test.txt 是按行的文字格式
+        # with open("test.txt", "r", encoding="utf-8") as f:
+        #     file_content = f.readlines()
+        #     cnt = 0
+        #     for content in json_content:
+        #         if not content["para"] and cnt < len(file_content):
+        #             content["para"] = file_content[cnt]
+        #             cnt += 1
+        #? 将 json 中的 NaN 处理为 null
+        json_str = json.dumps(json_content)
+        while "NaN" in json_str:
+            json_str = json_str.replace("NaN", "null")
+        json_content = json.loads(json_str)
 
-            with open(json_path, 'w', encoding='utf-8') as f:
-                json.dump(json_content, f, ensure_ascii=False, indent=4)
-        else:
-            with open(json_path, 'r', encoding='utf-8') as f:
-                json_content = json.load(f)
+        with open(json_path, 'w', encoding='utf-8') as f:
+            json.dump(json_content, f, ensure_ascii=False, indent=4)
+        # else:
+        #     with open(json_path, 'r', encoding='utf-8') as f:
+        #         json_content = json.load(f)
 
         # 删除暂存文件
         # if os.path.exists(file_path):
@@ -286,23 +295,38 @@ def process_file(filename, file_path, local_path):
         print("\PDF Process Results:")
         print(json_content)
         
-        yield {'progress': 100, 'message': json_content}
+        yield {'progress': 100, 'message': [json_content, all_formulas_with_src, all_sheets_info]}
     else:
         yield {'progress': 100, 'message': None}
     
 
 
-def create_embedding(json_contents):
+def add_file_into_db(json_contents, all_formulas_with_src, all_sheets_info, database_name):
     t0 = time.time()
 
-    create_graph(json_contents)
-    embeddings = process_embedding(json_contents, 1)
+    # DBManager
+    need_embedding_update = DBManager.update(json_contents, database_name)
+    DBManager.update_formulas(all_formulas_with_src, database_name)
+    for sheet_info in all_sheets_info:
+        DBManager.add_sheet_info(*sheet_info, database_name)
+    
+    # add to vectordb
+    ## 创建embeddig和metadata
+    print(need_embedding_update)
+    embeddings = process_embedding(need_embedding_update, 1)
     print(f"len of embeddings: {len(embeddings)}")
-    embedding_cnt = store_to_db_milvus(embeddings)
+    ## 删除已有的重复id（更新）
+    metadatas = [item[2] for item in embeddings]
+    delete_existing_vectors_by_metadata_id(metadatas, database_name)
+    ## 加入新的embedding和id
+    embedding_cnt = store_to_db_milvus(embeddings, database_name)
     print("Processed Embedding Count: ", embedding_cnt)
 
+    # add to graphdb
+    # create_graph(json_contents)
+
     print(f"total time of store to db: {time.time() - t0}")
-    return {"count": embedding_cnt}
+    # return {"count": embedding_cnt}
 
 
 
@@ -516,9 +540,8 @@ def get_db_index():
         'payload': {}
     }
     
-    index, indexes = get_index_from_milvus()
+    indexes = get_index_from_milvus()
     response['payload'] = {
-        "index": index,
         "indexes": indexes
     }
     return response
@@ -538,7 +561,11 @@ def set_db_index():
         response['message'] = "No index"
         return response
     
-    set_milvus_index(index)
+    # set_milvus_index(index)
+    init_db(index)
+    DBManager.load(index)
+    print("created or loaded database ", index)
+
     response['payload'] = {
         "index": index,
     }
@@ -554,8 +581,15 @@ def clear_database():
         'payload': {}
     }
 
-    clear_db()
-    clear_graphdb()
+    database_name = request.form.get("database_name")
+    if not database_name:
+        response['status'] = 400
+        response['message'] = "No database_name"
+        return response
+
+    clear_db(database_name)
+    # clear_graphdb()
+    DBManager.clear(database_name)
 
     response['payload'] = {
     }
@@ -569,8 +603,15 @@ def get_file_list():
         'message': "success",
         'payload': {}
     }
+
+    database_name = request.form.get("database_name")
+    if not database_name:
+        response['status'] = 400
+        response['message'] = "No database_name"
+        return response
+    
     try:
-        file_list = get_all_files_from_milvus()
+        file_list = DBManager.get_all_file_list(database_name)
     except Exception as e:
         print(e)
         response['status'] = 400
@@ -702,7 +743,9 @@ from db_manager import DBManager
 @app.route("/getAllDataByFilename", methods=['GET'])
 def get_all_data_by_filename():
     # 从请求中获取文件名
-    filename = request.args.get('filename') 
+    filename = request.args.get('filename')
+    database_name = request.args.get("database_name")
+
     # 检查文件名是否提供
     if not filename:
         return {
@@ -710,7 +753,7 @@ def get_all_data_by_filename():
             'message': 'Bad request: File name is required.',
             'payload': {}
         }, 400
-    res = DBManager.get_all_data_by_filename(filename)
+    res = DBManager.get_all_data_by_filename(filename, database_name)
     if not res:
         return {
             'status': 404,
@@ -728,6 +771,7 @@ def get_all_data_by_filename():
 def get_table_data_by_filename():
     # 从请求中获取文件名
     filename = request.args.get('filename') 
+    database_name = request.args.get("database_name")
     # 检查文件名是否提供
     if not filename:
         return {
@@ -735,7 +779,7 @@ def get_table_data_by_filename():
             'message': 'Bad request: File name is required.',
             'payload': {}
         }, 400
-    res = DBManager.get_table_data_by_filename(filename)
+    res = DBManager.get_table_data_by_filename(filename, database_name)
     if not res:
         return {
             'status': 404,
@@ -752,13 +796,14 @@ def get_table_data_by_filename():
 @app.route("/getDataById", methods=['GET'])
 def get_data_by_id():
     id = request.args.get('id') 
+    database_name = request.args.get("database_name")
     if not id:
         return {
             'status': 400,
             'message': 'Bad request: ID is required.',
             'payload': {}
         }, 400
-    res = DBManager.get_data_by_id(id)
+    res = DBManager.get_data_by_id(id, database_name)
     if not res:
         return {
             'status': 404,
@@ -785,7 +830,15 @@ def get_data_by_src():
             'payload': {}
         }, 400
 
-    res = DBManager.get_data_by_src(json_data['src'])
+    # 检查是否存在 database_name 字段
+    if 'database_name' not in json_data:
+        return {
+            'status': 400,
+            'message': 'Bad request: database_name is required.',
+            'payload': {}
+        }, 400
+
+    res = DBManager.get_data_by_src(json_data['src'], json_data['database_name'])
     if not res:
         return {
             'status': 404,
@@ -804,6 +857,7 @@ def get_data_by_src():
 @app.route("/getTableQuick", methods=['GET'])
 def get_table_quick():
     filename = request.args.get('filename')
+    database_name = request.args.get("database_name")
     if not filename:
         return {
             'status': 400,
@@ -813,7 +867,7 @@ def get_table_quick():
     
     if len(filename.split(".")) == 1: # 如果没有后缀
         filename += ".xlsx" # 默认后缀为xlsx
-    res = DBManager.get_quick_data_by_filename(filename)
+    res = DBManager.get_quick_data_by_filename(filename, database_name)
     response = {
         'status': 200,
         'message': "success",

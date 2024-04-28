@@ -379,16 +379,19 @@ def grounding_by_gpt(unclear, standard_left):
     res_str = gpt4_api(prompt_grounding, history, response_format = { "type": "json_object" })
     print(res_str)
     # 解析
-    res = json.loads(res_str)
     groundings = {}
     unmatched = []
-    for k, v in res["groundings"].items():
-        k, v = int(k), int(v)
-        if -1 <= v < len(standard_left) and 0 <= k < len(unclear):
-            if v != -1:
-                groundings[unclear[int(k)]] = standard_left[int(v)]
-            else:
-                unmatched.append(unclear[int(k)])
+    try:
+        res = json.loads(res_str)
+        for k, v in res["groundings"].items():
+            k, v = int(k), int(v)
+            if -1 <= v < len(standard_left) and 0 <= k < len(unclear):
+                if v != -1:
+                    groundings[unclear[int(k)]] = standard_left[int(v)]
+                else:
+                    unmatched.append(unclear[int(k)])
+    except Exception as e:
+        print("grounding by gpt failed: ", e)
     return groundings, unmatched
 
 # ========== GPT Grounding End ==========
