@@ -68,19 +68,6 @@ const ExcelReader = ({ filename, pageHeight, pageWidth }: { filename: string, pa
   const [quickData, setQuickData] = useState<QuickData>({});
   const { baseURL } = config;
 
-  // // 和App.tsx中一样
-  // const [windowWidth, setWindowWidth] = useState(window.innerWidth);
-  // const [windowHeight, setWindowHeight] = useState(window.innerHeight);
-  // useEffect(() => {
-  //   const handleResize = () => {
-  //     setWindowWidth(window.innerWidth);
-  //     setWindowHeight(window.innerHeight);
-  //   };
-
-  //   window.addEventListener('resize', handleResize);
-  //   return () => window.removeEventListener('resize', handleResize);
-  // }, []);
-
   useEffect(() => {
     getAllData();
   }, [filename]);
@@ -135,7 +122,7 @@ const ExcelReader = ({ filename, pageHeight, pageWidth }: { filename: string, pa
               
                 // 处理填充色
                 if (cell.style?.fill?.type === 'pattern' && cell.style.fill.pattern === 'solid' && cell.style.fill.fgColor?.argb) {
-                  cellStyle.backgroundColor = `#${cell.style.fill.fgColor.argb.substring(2)}`;
+                  cellStyle.background = `#${cell.style.fill.fgColor.argb.substring(2)}`;
                 }
               
                 // 处理字体
@@ -253,7 +240,7 @@ const ExcelReader = ({ filename, pageHeight, pageWidth }: { filename: string, pa
     startCol: number;
     endCol: number;
     lineStyle?: string;
-    backgroundColor?: string;
+    background?: string;
     priority?: number; // 展示优先级
     label?: string;
     resizable: boolean; // 区域是否可以被调整大小
@@ -278,7 +265,7 @@ const ExcelReader = ({ filename, pageHeight, pageWidth }: { filename: string, pa
         tableExtraInfo.forEach((info, idx) => {
           const [key, value, keyRow, keyCol, valueRow, valueCol] = info;
           const color = colors[idx % colors.length];
-          const addArea = (row: number, col: number, label: string, idSuffix: string, backgroundColor: string) => {
+          const addArea = (row: number, col: number, label: string, idSuffix: string, background: string) => {
             if (row !== -1 && col !== -1) {
               areas.push({
                 id: `${baseId}-extra-${idx}-${idSuffix}`,
@@ -287,7 +274,7 @@ const ExcelReader = ({ filename, pageHeight, pageWidth }: { filename: string, pa
                 startCol: col - 1,
                 endCol: col - 1,
                 lineStyle: `2px dotted ${color}`,
-                backgroundColor,
+                background,
                 label,
                 priority: 1,
                 resizable: false
@@ -368,7 +355,9 @@ const ExcelReader = ({ filename, pageHeight, pageWidth }: { filename: string, pa
   const calculateAreaStyle = (rowIndex: number, colIndex: number, areas: TableArea[], cellOriginalStyle: React.CSSProperties): React.CSSProperties => {
     let cellStyle: React.CSSProperties = {...cellOriginalStyle}; // Start with the original cell style
 
-    function addBlendColors(baseColor: string, overlayColor: string) {
+    function addBlendColors(baseColor: (string | any), overlayColor: string) {
+      // 如果baseColor不存在或不是string，设为white
+      if (!baseColor || typeof baseColor !== 'string') baseColor = 'white';
       cellStyle.background = `linear-gradient(${overlayColor}, ${overlayColor}), ${baseColor}`;
       cellStyle.backgroundBlendMode = 'multiply'; // Use multiply blend mode to mix colors
     }
@@ -380,13 +369,13 @@ const ExcelReader = ({ filename, pageHeight, pageWidth }: { filename: string, pa
           if (colIndex === area.startCol) cellStyle.borderLeft = area.lineStyle;
           if (colIndex === area.endCol) cellStyle.borderRight = area.lineStyle;
         }
-        if (area.backgroundColor) {
-          if (applyBlend) addBlendColors(cellStyle.backgroundColor || 'white', area.backgroundColor);
-          else cellStyle.backgroundColor = area.backgroundColor;
+        if (area.background) {
+          if (applyBlend) addBlendColors(cellStyle.background, area.background);
+          else cellStyle.background = area.background;
         }
         if (area.id === focusedAreaId) {
-          // cellStyle.backgroundColor = 'yellow'; // 加深背景颜色
-          addBlendColors(cellStyle.backgroundColor || 'white', 'rgba(128, 128, 128, 0.4)');
+          // cellStyle.background = 'yellow'; // 加深背景颜色
+          addBlendColors(cellStyle.background, 'rgba(128, 128, 128, 0.4)');
         }
       }
     }
@@ -438,8 +427,8 @@ const ExcelReader = ({ filename, pageHeight, pageWidth }: { filename: string, pa
 
   const updateSelectionArea = (startRow: number, startCol: number, endRow: number, endCol: number) => {
     // 暂时设置选区可以调整大小
-    setSelection({ id: selectionId, startRow, startCol, endRow, endCol, backgroundColor: 'rgba(173, 216, 230, 0.5)', resizable: true});
-    // setSelection({ startRow, startCol, endRow, endCol, backgroundColor: 'lightblue', lineStyle: '1px solid blue'});
+    setSelection({ id: selectionId, startRow, startCol, endRow, endCol, background: 'rgba(173, 216, 230, 0.5)', resizable: true});
+    // setSelection({ startRow, startCol, endRow, endCol, background: 'lightblue', lineStyle: '1px solid blue'});
   };
 
   const handleMouseDown = (rowIndex: number, colIndex: number) => {
@@ -726,7 +715,7 @@ const ExcelReader = ({ filename, pageHeight, pageWidth }: { filename: string, pa
               <li key={area.id} onClick={() => setFocusedAreaId(area.id)}>
                 {index + 1}
                 <Badge style={{ margin: '0px 10px' }}>{area.label}</Badge>
-                <Badge variant="outline" style={{ backgroundColor: 'white' }}>{`ID: ${area.id}`}</Badge>
+                <Badge variant="outline" style={{ background: 'white' }}>{`ID: ${area.id}`}</Badge>
               </li>
             ))}
           </ul>
