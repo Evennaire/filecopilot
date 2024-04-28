@@ -29,6 +29,9 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 
+import { ScrollArea } from "@/components/ui/scroll-area"
+import { Badge } from "@/components/ui/badge"
+
 import AuditInfo from "@/components/audit-info2"
 import '@/css/style.css'
 
@@ -60,10 +63,23 @@ interface QuickData {
 
 const { TabPane } = Tabs;
 
-const ExcelReader = ({ filename }: { filename: string }) => {
+const ExcelReader = ({ filename, pageHeight, pageWidth }: { filename: string, pageHeight: number, pageWidth: number }) => {
   const [excelData, setExcelData] = useState<ExcelData[]>([]);
   const [quickData, setQuickData] = useState<QuickData>({});
   const { baseURL } = config;
+
+  // // 和App.tsx中一样
+  // const [windowWidth, setWindowWidth] = useState(window.innerWidth);
+  // const [windowHeight, setWindowHeight] = useState(window.innerHeight);
+  // useEffect(() => {
+  //   const handleResize = () => {
+  //     setWindowWidth(window.innerWidth);
+  //     setWindowHeight(window.innerHeight);
+  //   };
+
+  //   window.addEventListener('resize', handleResize);
+  //   return () => window.removeEventListener('resize', handleResize);
+  // }, []);
 
   useEffect(() => {
     getAllData();
@@ -262,10 +278,10 @@ const ExcelReader = ({ filename }: { filename: string }) => {
         tableExtraInfo.forEach((info, idx) => {
           const [key, value, keyRow, keyCol, valueRow, valueCol] = info;
           const color = colors[idx % colors.length];
-          const addArea = (row: number, col: number, label: string, backgroundColor: string) => {
+          const addArea = (row: number, col: number, label: string, idSuffix: string, backgroundColor: string) => {
             if (row !== -1 && col !== -1) {
               areas.push({
-                id: `${baseId}-extra-${idx}`,
+                id: `${baseId}-extra-${idx}-${idSuffix}`,
                 startRow: row - 1,
                 endRow: row - 1,
                 startCol: col - 1,
@@ -280,9 +296,9 @@ const ExcelReader = ({ filename }: { filename: string }) => {
           };
           // Add key area if it's not overlapping with value
           if (!(keyRow === valueRow && keyCol === valueCol)) 
-            addArea(keyRow, keyCol, `Extra Info Key: ${key}`, 'khaki');
+            addArea(keyRow, keyCol, `Extra Info Key: ${key}`, 'key', 'khaki');
 
-          addArea(valueRow, valueCol, `Extra Info Value: ${value}`, 'beige');
+          addArea(valueRow, valueCol, `Extra Info Value: ${value}`, 'value', 'beige');
         });
       };
   
@@ -349,9 +365,14 @@ const ExcelReader = ({ filename }: { filename: string }) => {
     setTableAreas(newTableAreas);
   };
 
-  const calculateAreaStyle = (rowIndex: number, colIndex: number, areas: TableArea[]): React.CSSProperties => {
-    let cellStyle: React.CSSProperties = {};
-    const addSingleAreaStyle = (area: TableArea) => {
+  const calculateAreaStyle = (rowIndex: number, colIndex: number, areas: TableArea[], cellOriginalStyle: React.CSSProperties): React.CSSProperties => {
+    let cellStyle: React.CSSProperties = {...cellOriginalStyle}; // Start with the original cell style
+
+    function addBlendColors(baseColor: string, overlayColor: string) {
+      cellStyle.background = `linear-gradient(${overlayColor}, ${overlayColor}), ${baseColor}`;
+      cellStyle.backgroundBlendMode = 'multiply'; // Use multiply blend mode to mix colors
+    }
+    const addSingleAreaStyle = (area: TableArea, applyBlend: boolean = false) => {
       if (rowIndex >= area.startRow && rowIndex <= area.endRow && colIndex >= area.startCol && colIndex <= area.endCol) {
         if (area.lineStyle) {
           if (rowIndex === area.startRow) cellStyle.borderTop = area.lineStyle;
@@ -360,13 +381,18 @@ const ExcelReader = ({ filename }: { filename: string }) => {
           if (colIndex === area.endCol) cellStyle.borderRight = area.lineStyle;
         }
         if (area.backgroundColor) {
-          cellStyle.backgroundColor = area.backgroundColor;
+          if (applyBlend) addBlendColors(cellStyle.backgroundColor || 'white', area.backgroundColor);
+          else cellStyle.backgroundColor = area.backgroundColor;
+        }
+        if (area.id === focusedAreaId) {
+          // cellStyle.backgroundColor = 'yellow'; // 加深背景颜色
+          addBlendColors(cellStyle.backgroundColor || 'white', 'rgba(128, 128, 128, 0.4)');
         }
       }
     }
-    areas.forEach(addSingleAreaStyle);
+    areas.forEach(area => addSingleAreaStyle(area));
   
-    if (selection) addSingleAreaStyle(selection);
+    if (selection) addSingleAreaStyle(selection, true);
     
     return cellStyle;
   };
@@ -406,11 +432,13 @@ const ExcelReader = ({ filename }: { filename: string }) => {
   const [activeHandle, setActiveHandle] = useState<HandleId | null>(null);
   const [activeSheetIndex, setActiveSheetIndex] = useState<number>(0);
   const [resizingAreaId, setResizingAreaId] = useState<string | null>(null);
+  const [focusedAreaId, setFocusedAreaId] = useState<string | null>(null);
+
   const selectionId: string = 'selection';
 
   const updateSelectionArea = (startRow: number, startCol: number, endRow: number, endCol: number) => {
     // 暂时设置选区可以调整大小
-    setSelection({ id: selectionId, startRow, startCol, endRow, endCol, backgroundColor: 'lightblue', resizable: true});
+    setSelection({ id: selectionId, startRow, startCol, endRow, endCol, backgroundColor: 'rgba(173, 216, 230, 0.5)', resizable: true});
     // setSelection({ startRow, startCol, endRow, endCol, backgroundColor: 'lightblue', lineStyle: '1px solid blue'});
   };
 
@@ -485,6 +513,7 @@ const ExcelReader = ({ filename }: { filename: string }) => {
     setActiveHandle(null);
     setResizingAreaId(null);
     // TODO TableAreas向后端更新
+    setFocusedAreaId(null);
   };
 
   const getResizeHandles = (rowIndex: number, colIndex: number, area: TableArea | null): { style: React.CSSProperties, handleId: HandleId, areaId: string }[] => {
@@ -597,15 +626,16 @@ const ExcelReader = ({ filename }: { filename: string }) => {
   // );
 
   return (
-    <div className="justify-between items-center" onMouseUp={handleMouseUp}>
-      <Card className="justify-between items-center" style={{ border: '0px', padding: '15px' }}>
+    <div className="excel-reader-container justify-between items-center" onMouseUp={handleMouseUp} style={{ padding: '0px 10px', height: pageHeight, width: pageWidth }}>
+      {/* <Card className="table-display justify-between items-center" style={{ border: '0px', padding: '15px' }}> */}
       <Tabs defaultActiveKey="0" onChange={(activeKey) => {
         setActiveSheetIndex(parseInt(activeKey));
         setSelection(null);
       }}>
           {excelData.map((sheet, index) => (
             <TabPane tab={sheet.sheetName} key={index}>
-              <div style={{ marginBottom: '20px' }}>
+              <ScrollArea style={{ float: 'left', height: pageHeight * 0.65, width: pageWidth - 30, padding: '3px 15px' }}>
+              <div>
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -632,8 +662,7 @@ const ExcelReader = ({ filename }: { filename: string }) => {
                             includePopover = isDataCell(rowIndex, colIndex, quickData[sheet.sheetName].subtables);
                           
                           const cellStyle = {
-                            ...cell?.style,
-                            ...calculateAreaStyle(rowIndex, colIndex, tableAreas[sheet.sheetName] || []),
+                            ...calculateAreaStyle(rowIndex, colIndex, tableAreas[sheet.sheetName] || [], cell?.style || {}),
                             position: 'relative' as 'relative', // 为了定位拖动手柄
                           };
 
@@ -654,28 +683,20 @@ const ExcelReader = ({ filename }: { filename: string }) => {
                               onMouseOver={() => handleMouseOver(rowIndex, colIndex)}
                               onMouseUp={handleMouseUp}
                             >
-                              {includePopover ?
-                                <Popover>
-                                  <PopoverTrigger>{cell.values}</PopoverTrigger>
-                                  <PopoverContent style={{width:'380px', height:'400px'}}>
-                                    <AuditInfo src={{
-                                        src_file_name: filename,
-                                        src_page: sheet.sheetName,
-                                        src_row: rowIndex + 1,
-                                        src_col: colIndex + 1,
-                                    }}/>
-                                  </PopoverContent>
-                                </Popover>
-                                : cell.values
-                              }
-                            {/* { getResizeHandles(rowIndex, colIndex, selection).map((handle, index) => (
-                              <div
-                                key={index}
-                                className="drag-handle"
-                                onMouseDown={(e) => handleDragHandleMouseDown(e, handle.handleId)}
-                                style={handle.style}
-                              />
-                            ))} */}
+                            { includePopover ?
+                              <Popover>
+                                <PopoverTrigger>{cell.values}</PopoverTrigger>
+                                <PopoverContent style={{width:'380px', height:'400px'}}>
+                                  <AuditInfo src={{
+                                      src_file_name: filename,
+                                      src_page: sheet.sheetName,
+                                      src_row: rowIndex + 1,
+                                      src_col: colIndex + 1,
+                                  }}/>
+                                </PopoverContent>
+                              </Popover>
+                              : cell.values
+                            }
                             { resizeHandles.concat(areaHandles).map((handle, index) => (
                               <div
                                 key={index}
@@ -692,10 +713,25 @@ const ExcelReader = ({ filename }: { filename: string }) => {
                   </TableBody>
                 </Table>
               </div>
+              </ScrollArea>
             </TabPane>
           ))}
         </Tabs>
-      </Card>
+      {/* </Card> */}
+      <div className="table-areas-list" style={{ padding: '10px' }}>
+        <h3>解析结果列表</h3>
+        <ScrollArea style={{ float: 'left', height: pageHeight * 0.25, width: pageWidth - 30, padding: '3px 15px' }}>
+          <ul>
+            {tableAreas[excelData[activeSheetIndex]?.sheetName]?.map((area, index) => (
+              <li key={area.id} onClick={() => setFocusedAreaId(area.id)}>
+                {index + 1}
+                <Badge style={{ margin: '0px 10px' }}>{area.label}</Badge>
+                <Badge variant="outline" style={{ backgroundColor: 'white' }}>{`ID: ${area.id}`}</Badge>
+              </li>
+            ))}
+          </ul>
+        </ScrollArea>
+      </div>
     </div>
   );
 

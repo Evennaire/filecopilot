@@ -3,4 +3,30 @@
     -webkit-user-select: none; /* Chrome/Safari */
     -moz-user-select: none; /* Firefox */
     -ms-user-select: none; /* IE/Edge */
-  }
+}
+
+.excel-reader-container {
+    display: flex;
+    flex-direction: column;
+}
+  
+.table-display {
+    margin-bottom: 20px;
+}
+  
+.table-areas-list ul {
+    list-style: none;
+    padding: 0;
+}
+  
+.table-areas-list li {
+    cursor: pointer;
+    padding: 3px 10px;
+    border: 1px solid #ccc;
+    margin-top: 2px;
+    border-radius: 3px;
+}
+
+.table-areas-list li:hover {
+    background-color: #e9e9e9;
+}

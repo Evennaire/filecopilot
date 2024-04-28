@@ -736,11 +736,11 @@ function App(): JSX.Element {
           </Breadcrumb>
 
           {/* <Button variant="outline" onClick={() => handleTableCellClick(filename)}>back to main page</Button> */}
-          <ScrollArea style={{ float: 'left', height: windowHeight * 0.8, width: windowWidth - 300 }}>
+          {/* <ScrollArea style={{ float: 'left', height: windowHeight * 0.8, width: windowWidth - 300 }}> */}
             {/* <AuditPage filename={filename} /> */}
-            <ExcelReader filename={filename} />
+            <ExcelReader filename={filename} pageHeight={windowHeight * 0.9} pageWidth={windowWidth - 300} />
             {/* <ExcelReader/> */}
-          </ScrollArea>
+          {/* </ScrollArea> */}
         </div>
       )}
     </main>
