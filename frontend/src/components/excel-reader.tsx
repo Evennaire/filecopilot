@@ -638,7 +638,10 @@ const ExcelReader = ({ filename, pageHeight, pageWidth }: { filename: string, pa
                     </TableRow>
                   </TableHeader>
   
-                  <TableBody>
+                  <TableBody
+                    tabIndex={0} // 使组件可以接受焦点
+                    onBlur={() => setSelection(null)} // 当焦点离开时重置选区
+                  >
                     {sheet.rows.map((row, rowIndex) => (
                       <TableRow key={rowIndex}>
                         {/* 行编号 */}
