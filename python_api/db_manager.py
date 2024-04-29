@@ -35,7 +35,7 @@ class DBManager:
                 DBManager._formulas = json.load(file)
         except FileNotFoundError:
             # DBManager._data = []
-            DBManager.save()
+            DBManager.save(database_name)
         
         print(db_path, " loaded")
 
