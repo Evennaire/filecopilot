@@ -809,7 +809,7 @@ def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick,
 如果无法发现明显的公式，直接返回空白即可。输出尽量简短。
 """
         res = gpt4_api(prompt, [construct_user(str(entities_in_one_subtable))])
-        formula_strings = res.split('\n')
+        formula_strings = res.split('\n') if res is not None else []
         print(formula_strings)
         all_formula_strings.extend(formula_strings)
     all_formula_strings = list(filter(lambda x: x != '', all_formula_strings))
