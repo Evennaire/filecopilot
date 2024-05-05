@@ -4,6 +4,15 @@ import config from './utils';
 import { Tabs } from 'antd';
 import { set } from 'date-fns';
 
+import { 
+  Accordion, 
+  AccordionItem, 
+  AccordionTrigger, 
+  AccordionContent 
+} from '@/components/ui/accordion';
+
+import { Button } from '@/components/ui/button';
+
 import {
   Card,
   CardContent,
@@ -31,9 +40,12 @@ import {
 
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Badge } from "@/components/ui/badge"
+import { Label } from '@/components/ui/label';
 
 import AuditInfo from "@/components/audit-info2"
 import '@/css/style.css'
+import { Pencil1Icon } from '@radix-ui/react-icons';
+import { Bold } from 'lucide-react';
 
 interface ExcelData {
   sheetName: string;
@@ -246,29 +258,41 @@ const ExcelReader = ({ filename, pageHeight, pageWidth }: { filename: string, pa
     label?: string;
     resizable: boolean; // 区域是否可以被调整大小
   }
+
+  interface GroupedTableArea {
+    subtable_title: string;
+    subtable_area: TableArea[];
+    priority?: number;
+  }
+
   const [tableAreas, setTableAreas] = useState<{ [sheetName: string]: TableArea[] }>({});
+  const [groupedTableAreas, setGroupedTableAreas] = useState<{ [sheetName: string]: GroupedTableArea[] }>({});
 
   type HandleId = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
 
   const updateTableAreas = (newQuickData: QuickData) => {
     const newTableAreas: { [sheetName: string]: TableArea[] } = {};
+    const newGroupedTableAreas: { [sheetName: string]: GroupedTableArea[] } = {};
     Object.entries(newQuickData).forEach(([sheetName, sheetData]) => {
       const areas: TableArea[] = [];
+      const groupedAreas: GroupedTableArea[] = [];
       const colors = ['green', 'fuchsia', 'blue', 'orange', 'navy', 'purple']; // 按需调整颜色
 
       const processTableExtraInfo = (
         tableExtraInfo: [string, string | null, number, number, number, number][],
         areas: TableArea[],
+        groupedAreas: GroupedTableArea[],
         sheetName: string,
         baseId: string,
-        colors: string[]
+        colors: string[],
+        global: boolean // 是否为全局 table_extra_info
       ) => {
         tableExtraInfo.forEach((info, idx) => {
           const [key, value, keyRow, keyCol, valueRow, valueCol] = info;
           const color = colors[idx % colors.length];
           const addArea = (row: number, col: number, label: string, idSuffix: string, background: string) => {
             if (row !== -1 && col !== -1) {
-              areas.push({
+              const extra_info_area: TableArea = {
                 id: `${baseId}-extra-${idx}-${idSuffix}`,
                 startRow: row - 1,
                 endRow: row - 1,
@@ -279,7 +303,21 @@ const ExcelReader = ({ filename, pageHeight, pageWidth }: { filename: string, pa
                 label,
                 priority: 1,
                 resizable: false
-              });
+              }
+              areas.push(extra_info_area);
+
+              if (global) {
+                const groupedAreaIndex = groupedAreas.findIndex(groupedArea => groupedArea.subtable_title === sheetData.table_title);
+                if (groupedAreaIndex === -1) {
+                  groupedAreas.push({
+                    subtable_title: sheetData.table_title,
+                    subtable_area: [extra_info_area],
+                    priority: 1
+                  });
+                } else {
+                  groupedAreas[groupedAreaIndex].subtable_area.push(extra_info_area);
+                }
+              }
             }
           };
           // Add key area if it's not overlapping with value
@@ -291,18 +329,19 @@ const ExcelReader = ({ filename, pageHeight, pageWidth }: { filename: string, pa
       };
   
       // 处理sheet直接下属的table_extra_info
-      processTableExtraInfo(sheetData.table_extra_info, areas, sheetName, `${sheetName}`, colors);
+      processTableExtraInfo(sheetData.table_extra_info, areas, groupedAreas, sheetName, `${sheetName}`, colors, true);
 
       sheetData.subtables?.forEach((subtable, subIdx) => {
         const subColor = colors[subIdx % colors.length];
         const baseId = `${sheetName}-sub-${subIdx}`;
         const [startRow, endRow, startCol, endCol] = subtable.table_content.map(v => v - 1);
+        const subAreas: TableArea[] = [];
 
         // 处理每个subtable的table_extra_info
-        processTableExtraInfo(subtable.table_extra_info, areas, sheetName, `${sheetName}-sub-${subIdx}`, colors);
+        processTableExtraInfo(subtable.table_extra_info, areas, groupedAreas, sheetName, `${sheetName}-sub-${subIdx}`, colors, false);
 
         // 处理table_content
-        areas.push({
+        const table_content_area: TableArea = {
           id: `${baseId}-content`,
           startRow,
           endRow,
@@ -310,14 +349,16 @@ const ExcelReader = ({ filename, pageHeight, pageWidth }: { filename: string, pa
           endCol,
           lineStyle: `2px double ${subColor}`,
           priority: 4,
-          label: `Subtable: ${subtable.table_title}`,
+          label: 'Subtable:',
           resizable: true
-        });
+        };
+        areas.push(table_content_area);
+        subAreas.push(table_content_area);
 
         // 处理header_row
         subtable.header_row.forEach(hr => {
           const headerRow = hr - 1;
-          areas.push({
+          const header_row_area: TableArea = {
             id: `${baseId}-header-${hr}`,
             startRow: headerRow,
             endRow: headerRow,
@@ -325,14 +366,16 @@ const ExcelReader = ({ filename, pageHeight, pageWidth }: { filename: string, pa
             endCol,
             lineStyle: `2px dashed ${subColor}`,
             priority: 3,
-            label: `Header Row of ${subtable.table_title}`,
+            label: 'Header Row:',
             resizable: true
-          });
+          };
+          areas.push(header_row_area);
+          subAreas.push(header_row_area);
         });
 
         // 处理entity_col
         const entityCol = subtable.entity_col - 1;
-        areas.push({
+        const entity_col_area: TableArea = {
           id: `${baseId}-entity-${entityCol}`,
           startRow,
           endRow,
@@ -340,17 +383,29 @@ const ExcelReader = ({ filename, pageHeight, pageWidth }: { filename: string, pa
           endCol: entityCol,
           lineStyle: `2px dashed ${subColor}`,
           priority: 2,
-          label: `Entity Column of ${subtable.table_title}`,
+          label: 'Entity Column:',
           resizable: true
+        }
+        areas.push(entity_col_area);
+        subAreas.push(entity_col_area);
+        groupedAreas.push({
+          subtable_title: `${subtable.table_title}`,
+          subtable_area: subAreas,
+          priority: 2
         });
       });
   
       // 确保区域按优先级排序，priority大的后更新
       areas.sort((a, b) => a.priority - b.priority);
       newTableAreas[sheetName] = areas;
+      newGroupedTableAreas[sheetName] = groupedAreas;
     });
   
     setTableAreas(newTableAreas);
+    setGroupedTableAreas(newGroupedTableAreas);
+
+    // console.log(newTableAreas);
+    // console.log(newGroupedTableAreas);
   };
 
   const calculateAreaStyle = (rowIndex: number, colIndex: number, areas: TableArea[], cellOriginalStyle: React.CSSProperties): React.CSSProperties => {
@@ -549,6 +604,35 @@ const ExcelReader = ({ filename, pageHeight, pageWidth }: { filename: string, pa
     setResizingAreaId(areaId); // 设置正在调整大小的区域ID
   };
 
+  const displayGroupedAreas = (groupedArea: GroupedTableArea, index: number) => {
+    return (
+      <div key={groupedArea.subtable_title + index}>
+        <li style={{marginTop: '20px', marginBottom: '20px'}}>
+        <Accordion className="AccordionRoot" type="single" collapsible>
+        <AccordionItem className="AccordionItem" value="item-1">
+        <AccordionTrigger>
+          <Badge variant='secondary' style={{ fontSize: '18px' }}>
+            {index == 0 ? 'Global Extra Information' : `Subtable ${index}: ${groupedArea.subtable_title}`}
+          </Badge>
+        </AccordionTrigger>
+        {groupedArea.subtable_area.map((area, idx) => (
+          <AccordionContent>
+            <Label style={{marginLeft: '20px'}}>
+              {index == 0 ? `${idx + 1}. ${area.label}` : `${area.label}`}
+            </Label>
+            {area.priority != 1 && <span style={{marginLeft: '20px'}}>{indexToChar(area.startCol)}{area.startRow + 1}:{indexToChar(area.endCol)}{area.endRow + 1}</span>}
+            <Button variant="secondary" onClick={() => setFocusedAreaId(area.id)} style={{marginLeft: '20px'}}>
+              <Pencil1Icon className="h-4 w-4" />
+            </Button>
+          </AccordionContent>
+        ))}
+        </AccordionItem>
+        </Accordion>
+        </li>
+      </div>
+    );
+  };
+
   // return (
   //   <div className="justify-between items-center">
   //     <Card className="justify-between items-center" style={{ border: '0px', padding: '15px' }}>
@@ -712,16 +796,10 @@ const ExcelReader = ({ filename, pageHeight, pageWidth }: { filename: string, pa
         </Tabs>
       {/* </Card> */}
       <div className="table-areas-list" style={{ padding: '10px' }}>
-        <h3>解析结果列表</h3>
+        <h3><b>解析结果列表</b></h3>
         <ScrollArea style={{ float: 'left', height: pageHeight * 0.25, width: pageWidth - 30, padding: '3px 15px' }}>
           <ul>
-            {tableAreas[excelData[activeSheetIndex]?.sheetName]?.map((area, index) => (
-              <li key={area.id} onClick={() => setFocusedAreaId(area.id)}>
-                {index + 1}
-                <Badge style={{ margin: '0px 10px' }}>{area.label}</Badge>
-                <Badge variant="outline" style={{ background: 'white' }}>{`ID: ${area.id}`}</Badge>
-              </li>
-            ))}
+            {groupedTableAreas[excelData[activeSheetIndex]?.sheetName]?.map((groupedArea, index) => displayGroupedAreas(groupedArea, index))}
           </ul>
         </ScrollArea>
       </div>
