@@ -241,21 +241,30 @@ def get_table_quick_bulk(df_strings, extra_instruction_for_table_parsing=""):
 3. 每个分表包含一个二维表格，用table_content字段表示，可认为是一个矩形，包含开始行、结束行、开始列、结束列四个位置参数。示例格式如下：[start_row, end_row, start_col, end_col]
 每个分表有一个表头，除表头外的每一行都是一个数据项，表头分别是属性名。一般来说，几个分表可能共用一个表头，表头所在行或列中的数据也应该都不是缺失的，且一般不会是浮点数。含有日期、年份等且没有重复数据的行通常作为表头。
 你需要输出表格的四个位置参数，根据【表头能否作为同列数据的属性名，且没有重复项】来判断表头在哪一行。
-4. 总表或分表的属性信息在table_extra_info字段中表示，它们一般位于二维表格之外，是一些key-value对，例如时间、负责人等。如果一个属性可以被多个分表共享，那么它应该是总表的属性而不是某个分表。请尽可能完整地提取所有属性，并仔细区分该属性属于总表还是分表。一个属性值可能有多个key，请选择最重要的一个，也可能没有key，请自行补充最可能的key，即该值所代表的属性名称。如果value或key能在表格中定位到单元格，请输出单元格的行号和列号,否则用-1表示。示例格式如下：[key, value, key_row, key_col, value_row, value_col]
-其中，所有行号/列号都是从1开始。
+4. 总表或分表的属性信息在table_extra_info字段中表示，它们一般位于二维表格之外，是一些key-value对，例如时间、负责人等。请尽可能完整地提取所有属性，并仔细区分该属性属于总表还是分表。你还需要遵照这些要求：
+(1) 如果一个属性可以被多个分表共享，那么它应该是总表的属性而不是某个分表。
+(2) 一个属性值可能有多个key，请选择最重要的一个；也可能没有key，请自行补充最可能的key，即该值所代表的属性名称。如果value或key能在表格中定位到单元格，请输出单元格的行号和列号，否则用-1表示。
+(3) key尽可能简洁通用，便于在不同表格之间配对比较，如“时间”“公司”“单位”等；如果value是日期，格式统一为yy-MM-dd( HH:mm:ss)，具体时刻若不存在或为0则省略。
+(4) 最后，属性信息会被分为两类：
+    - Core Attributes，这类属性对数据的归属和比较具有决定性影响。改变这些属性会改变数据的基本意义或其分析上的相关性。例如，如果表格的名称、公司名或日期不同，那它们通常代表着不同的数据域；
+    - Auxiliary Attributes，这类属性虽然为数据提供额外的上下文或细节，但它们的变化通常不会改变数据的归属或比较的可能性。例如，单位（可以进行转换统一）、表格编号（在存在表格名称等核心属性时，编号通常属于辅助信息）、经办人（和数据含义不直接相关）等，都不会影响数据的基本归属和比较。
+基于这样的标准，你需要给每个属性信息打上标签："core"/"auxiliary"。
+(5) table_extra_info字段的示例格式如下：[key, value, key_row, key_col, value_row, value_col, "core"/"auxiliary"]。
+
+表格所有行号/列号都是从1开始。 
 
 现在请输出一个表示总表和其中分表的json，格式大致如下：
 {
     "table_title": <string>,
     "table_extra_info": [
-        [key, value, key_row, key_col, value_row, value_col],
+        [key, value, key_row, key_col, value_row, value_col, "core"/"auxiliary"],
         ...
     ],
     "subtables": [
         {
             "table_title": <string>,
             "table_extra_info": [
-                [key, value, key_row, key_col, value_row, value_col],
+                [key, value, key_row, key_col, value_row, value_col, "core"/"auxiliary"],
                 ...
             ]
             "table_content": [start_row, end_row, start_col, end_col],
@@ -289,8 +298,8 @@ def get_table_quick_bulk(df_strings, extra_instruction_for_table_parsing=""):
 {
     "table_title": "资产负债表",
     "table_extra_info": [
-        ["公司", "LS公司", -1, -1, 2, 1],
-        ["时间", "2023-05-31", 2, 4, 2, 4]
+        ["公司", "LS公司", -1, -1, 2, 1, "core"],
+        ["时间", "2023-05-31", 2, 4, 2, 4, "core"]
     ],
     "subtables": [
         {
@@ -330,8 +339,9 @@ def get_table_quick_bulk(df_strings, extra_instruction_for_table_parsing=""):
 {
     "table_title": "财务报表附注",
     "table_extra_info": [
-        ["报告日期", "二零二一年十二月三十一日", 1, 1, 1, 1],
-        ["文档类型", "2021年年报", -1, -1, 13, 7]
+        ["时间", "二零二一年十二月三十一日", 1, 1, 1, 1, "core"],
+        ["公司", "北京控股有限公司", -1, -1, 12, 7, "core"]
+        ["文档类型", "2021年年报", -1, -1, 13, 7, "core"]
     ],
     "subtables": [
         {
@@ -710,28 +720,32 @@ def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick,
                 # ks = [table_k, entity_k, header_k]
 
                 # TODO 完善表格名实体提取
-                ks = {
+                keys = {
                     "表格名": table_k,
                     "行标题": entity_k,
                     "列标题": header_k,
                 }
+                attributes = {}
 
                 for prop in subtable_extra_info + table_extra_info:
                     prop_k = prop[0]
                     prop_v = prop[1]
+                    prop_type = prop[-1]
                     if prop_v != None and prop_v != "" and prop_v != "null": # 有值的属性才加入
-
+                        if prop_type == "core":
+                            keys[prop_k] = prop_v
+                        else:  # default: auxiliary
+                            attributes[prop_k] = prop_v
                         # print(prop_k, prop_v)
-                        # ks.append(prop_v)
-                        ks[prop_k] = prop_v
                 # print(ks, v)
 
                 # all_keys.extend(ks)
-                all_keys.extend(ks.values())
+                all_keys.extend(keys.values())
             
                 # ks.append(v)
                 para = {
-                    "keys": ks,
+                    "keys": keys,
+                    "attributes": attributes,
                     "value": v,
                 }
                 # TODO 添加关系信息

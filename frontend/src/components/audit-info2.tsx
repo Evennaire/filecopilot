@@ -139,7 +139,7 @@ function AuditInfo({ src }: { src: SrcInfo }) {
                                             {Object.entries(formula.factors).map(([key, factor]: [string, any]) => (
                                                 factor && <Card key={key} style={{ margin: '5px', padding: '10px' }}>
                                                     <span>{key}: {factor.value}</span>
-                                                    <small className="block text-gray-500">Details: {JSON.stringify(factor.keys)}</small>
+                                                    <small className="block text-gray-500">Details: {JSON.stringify(factor.para.keys)}</small>
                                                     <Badge variant="outline" style={{ backgroundColor: 'white' }}>Go to source</Badge>
                                                 </Card>
                                             ))}
@@ -169,7 +169,7 @@ function AuditInfo({ src }: { src: SrcInfo }) {
                                             {Object.entries(trend.related_data).map(([key, data]: [string, any]) => (
                                                 <Card key={key} style={{ margin: '5px', padding: '10px' }}>
                                                     <span>{key}: {data[0].value}</span>
-                                                    <small className="block text-gray-500">Details: {JSON.stringify(data[0].keys)}</small>
+                                                    <small className="block text-gray-500">Details: {JSON.stringify(data[0].para.keys)}</small>
                                                     <Badge variant="outline" style={{ backgroundColor: 'white' }}>Go to source</Badge>
                                                 </Card>
                                             ))}

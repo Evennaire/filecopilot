@@ -41,11 +41,14 @@ def get_formula_of_result(tuple, formulas, db):
             involved_items = []
             for item in db:
                 if factor in item['content']['para']['keys'].values():
-                    # involved_items.append(item['id'])
-                    involved_items.append(item['content']['para'])
+                    # involved_items.append(item['id'])                    
+                    item_data = {}
+                    item_data["id"] = item['id']
+                    item_data["para"] = item['content']['para']
+                    involved_items.append(item_data)
             # 每个factor，只保留相似度最大的唯一tuple
-            best_item = max(involved_items, key=lambda item: para_similarity(tuple, item)) if len(involved_items) > 0 else None
-            if best_item != None and para_similarity(tuple, best_item) < 0.3:
+            best_item = max(involved_items, key=lambda item: para_similarity(tuple, item["para"])) if len(involved_items) > 0 else None
+            if best_item != None and para_similarity(tuple, best_item["para"]) < 0.3:
                 best_item = None
             involved_items_per_factor[factor] = best_item
         involved_items_per_formula.append(involved_items_per_factor)
@@ -91,7 +94,10 @@ def get_trend(tuple, trends, db):
                             or tuple["keys"][key_label] == trend_current_item # 或者是当前的key
                             for key_label in main_key_labels
                         ):
-                        involved_items.append(item['content']['para'])
+                        item_data = {}
+                        item_data["id"] = item['id']
+                        item_data["para"] = item['content']['para']
+                        involved_items.append(item_data)
             # if len(involved_items) > 0:
             involved_items_per_trend.append({trend_item: involved_items})
     # return zip(involved_trends, involved_items_per_trend)
