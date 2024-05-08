@@ -14,7 +14,7 @@ def para_similarity(para1, para2):
     s2 = set(para2["keys"].values())
     return len(s1 & s2) / len(s1 | s2)
 
-def get_formula_of_result(tuple, formulas, db):
+def get_factors_from_formulas(tuple, formulas, db):
     # value = tuple[-1]
     # keys = tuple[:-1]
     value = tuple["value"]
@@ -40,7 +40,7 @@ def get_formula_of_result(tuple, formulas, db):
             # todo: factor2tuple
             involved_items = []
             for item in db:
-                if factor in item['content']['para']['keys'].values():
+                if factor in item['content']['para']['keys'].values() and para_similarity(tuple, item['content']['para']) > 0.5:
                     # involved_items.append(item['id'])                    
                     item_data = {}
                     item_data["id"] = item['id']
@@ -48,62 +48,113 @@ def get_formula_of_result(tuple, formulas, db):
                     involved_items.append(item_data)
             # 每个factor，只保留相似度最大的唯一tuple
             best_item = max(involved_items, key=lambda item: para_similarity(tuple, item["para"])) if len(involved_items) > 0 else None
-            if best_item != None and para_similarity(tuple, best_item["para"]) < 0.3:
-                best_item = None
             involved_items_per_factor[factor] = best_item
         involved_items_per_formula.append(involved_items_per_factor)
     
     return zip(involved_formulas, involved_items_per_formula)
 
-def get_trend(tuple, trends, db):
-    # value = tuple[-1]
-    # keys = tuple[:-1]
-    value = tuple["value"]
-    keys = list(tuple["keys"].values())
-    main_key_labels = ["表格名", "行标题", "列标题"]
+# def get_factors_from_trends(tuple, trends, db):
+#     # value = tuple[-1]
+#     # keys = tuple[:-1]
+#     value = tuple["value"]
+#     keys = list(tuple["keys"].values())
+#     # main_key_labels = ["表格名", "行标题", "列标题"]
     
-    trend_current = []
-    involved_trends = []
+#     trend_current = []
+#     involved_trends = []
 
-    for key in keys:
-        for trend in trends:
-            if key in trend:
-                involved_trends.append(trend)
-                trend_current.append(key)
+#     for key in keys:
+#         for trend in trends:
+#             if key in trend:
+#                 involved_trends.append(trend)
+#                 trend_current.append(key)
     
-    involved_items_per_trend = []
-    for trend, trend_current_item in zip(involved_trends, trend_current):
-        
-        # 获取到所有包含factor的数据
-        for trend_item in trend:
-            involved_items = []
-            if trend_item == trend_current_item:
-                continue
-            # todo: factor2tuple
-            for item in db:
-                if trend_item in item['content']['para']['keys'].values():
-                    # print(item['content']['para'])
-                    # print(len(set(keys) ^ set(item['content']['para'][:-1])))
-                    # if len(set(keys) ^ set(item['content']['para'][:-1])) < 7: # 筛选出整个表的数据
+#     involved_items_per_trend = []
+#     for trend, trend_current_item in zip(involved_trends, trend_current):
+
+#         involved_items_per_factor = {}
+#         # 获取到所有包含factor的数据
+#         for trend_item in trend:
+#             involved_items = []
+#             if trend_item == trend_current_item: # 目前不包含自身
+#                 continue
+#             # todo: factor2tuple
+#             for item in db:
+#                 if trend_item in item['content']['para']['keys'].values():
+#                     # print(item['content']['para'])
                         
-                    # if tuple_similarity(keys, item['content']['para'][:-1]) > 0.35:
-                    # TODO 区分entity和property，以严谨考虑时间等变量
-                    if len(set(keys) & set(item['content']['para']['keys'].values())) > 3 and \
-                        all(
-                            item['content']['para']['keys'][key_label] == tuple["keys"][key_label] # 主要key相同
-                            or tuple["keys"][key_label] == trend_current_item # 或者是当前的key
-                            for key_label in main_key_labels
-                        ):
-                        item_data = {}
-                        item_data["id"] = item['id']
-                        item_data["para"] = item['content']['para']
-                        involved_items.append(item_data)
-            # if len(involved_items) > 0:
-            involved_items_per_trend.append({trend_item: involved_items})
-    # return zip(involved_trends, involved_items_per_trend)
-    # 去除 involved_items 为空的项
-    return [(trend, trend_items) for trend, trend_items in zip(involved_trends, involved_items_per_trend) if any(trend_items.values())]
+#                     # if tuple_similarity(keys, item['content']['para'][:-1]) > 0.35:
+#                     # TODO 特殊处理部分 attributes？如单位
+#                     if all(
+#                             not key_label in tuple["keys"] # key不在tuple中，则暂时不考虑
+#                             or key == tuple["keys"][key_label] # key相同
+#                             or tuple["keys"][key_label] == trend_current_item # 或者是当前的key
+#                             for key_label, key in item['content']['para']['keys'].items()
+#                         ):
+#                         item_data = {}
+#                         item_data["id"] = item['id']
+#                         item_data["para"] = item['content']['para']
+#                         involved_items.append(item_data)
+#             if involved_items:
+#                 involved_items_per_factor[trend_item] = involved_items
+#         involved_items_per_trend.append(involved_items_per_factor)
+#     # return zip(involved_trends, involved_items_per_trend)
+#     # 去除 involved_items 为空的项
+#     return [(trend, trend_items) for trend, trend_items in zip(involved_trends, involved_items_per_trend) if any(trend_items.values())]
+
+# 不预先设定trends，自动检测
+# 返回的 related_data 包含自身
+def get_trends_and_factors(tuple, db):
+    target_keys = tuple["keys"]
+    # TODO 不同行、列标题也可能构成trend，未借助AI时，暂时不考虑
+    excluded_key_labels = ["行标题", "列标题"]
     
+    # This dictionary will store the trends for each key label that is not exclusive
+    trends = {key: {} for key in target_keys if key not in excluded_key_labels}
+    
+    # Traverse the database once to collect trends
+    for item in db:
+        item_keys = item['content']['para']['keys']
+        
+        # Check each key in the target tuple
+        for key in trends:
+            item_key_value = item_keys.get(key)
+            if item_key_value:
+                # TODO 特殊处理部分 attributes？如单位
+                # If the rest of the keys match except the current key, it's part of the trend
+                if all(item_keys.get(k, target_keys[k]) == target_keys[k] for k in target_keys if k != key):
+                    if item_key_value not in trends[key]:
+                        trends[key][item_key_value] = []
+                    trends[key][item_key_value].append(item)
+
+    # Prepare the output by filtering out non-trend keys and organizing the data
+    involved_trends = []
+    involved_items_per_trend = []
+    print("trends: ", trends.keys())
+    
+    for key_label, variations in trends.items():
+        if len(variations) > 1:  # Only consider it a trend if there's more than one variation
+            trend = list(variations.keys())
+            involved_trends.append({
+                "label": key_label,
+                "keys": trend
+            })
+            print("variations: ", variations)
+
+            involved_items_per_factor = {}
+            for key in trend:
+                involved_items = []
+                
+                for item in variations[key]:
+                    item_data = {
+                        "id": item['id'],
+                        "para": item['content']['para']
+                    }
+                    involved_items.append(item_data)
+                involved_items_per_factor[key] = involved_items
+            involved_items_per_trend.append(involved_items_per_factor)
+    
+    return zip(involved_trends, involved_items_per_trend)
 
 # 返回公式、趋势
 def get_relations(value_tuple, all_formulas, database_name):
@@ -111,22 +162,20 @@ def get_relations(value_tuple, all_formulas, database_name):
     # with open(db_path, 'r', encoding='utf-8') as f:
     #     db = json.load(f)
     db = DBManager.get_data(database_name)
-    value_formulas_with_factors = get_formula_of_result(value_tuple, all_formulas, db)
+    value_formulas_with_factors = get_factors_from_formulas(value_tuple, all_formulas, db)
     formulas = []
     # dependencies = []
     for value_formula_with_factor in value_formulas_with_factors:
         formula, factors = value_formula_with_factor
         formulas.append({"formula": formula.get_str(), "factors": factors})
         # dependencies.append(factors)
-    #     print(formula)
-    #     # for factor_id in factors:
-    #     #     print(db[factor_id]['content']['para'])
-    #     print(factors)
+
     # formulas = [x[0].get_str() for x in value_formulas_with_factors]
     # print("f", formulas)
     trends_data = []
-    trends = [["2023-05-31", "2023-06-30"], ["LS", "YKY"]] # TODO 自动检测，不用写死
-    value_trends_with_factors = get_trend(value_tuple, trends, db)
+    # trends = [["2023-05-31", "2023-06-30"], ["LS", "YKY", "QRST-05"]]
+    # value_trends_with_factors = get_factors_from_trends(value_tuple, trends, db)
+    value_trends_with_factors = get_trends_and_factors(value_tuple, db) # 自动检测，不写死
     for value_trend_with_factors in value_trends_with_factors:
         trend, factors = value_trend_with_factors
         print(trend)
@@ -137,6 +186,23 @@ def get_relations(value_tuple, all_formulas, database_name):
     return formulas, trends_data
 
 if __name__ == "__main__":
+
+    database_name = "test"
+    db = DBManager.get_data(database_name)
+
+    value_id = 952 # 492 # 1076 # 1398 # 60 # 426 流动资产合计
+    value_tuple = db[value_id]['content']['para']
+
+    # formula_strings = ["资产总计 =非流动资产合计+流动资产合计"]
+    all_formulas = [Formula(existing['formula_str']) for existing in DBManager._formulas]
+
+    print('正在查看', json.dumps(value_tuple, ensure_ascii=False, indent=4))
+    formulas, trends = get_relations(value_tuple, all_formulas, database_name)
+
+    # print("formulas: ", json.dumps(formulas, ensure_ascii=False, indent=4))
+    print("trends: ", json.dumps(trends, ensure_ascii=False, indent=4))
+
+
     # formula = Formula('"总资产" =("合营企业资产"+"联营企业资产") / 2 + "本司资产"')
     # print(formula.evaluate(合营企业资产=100, 联营企业资产=200, 本司资产=300))
     # print(formula.get_str())
@@ -182,17 +248,3 @@ if __name__ == "__main__":
     # db_path = "db.json"
     # with open(db_path, 'r', encoding='utf-8') as f:
     #     db = json.load(f)
-    db = DBManager.get_data("test")
-
-    value_id = 1402 # 1398 # 60 # 426 资产总计
-    value_tuple = db[value_id]['content']['para']
-    print('正在查看', value_tuple)
-
-    formula_strings = ["资产总计 =非流动资产合计+流动资产合计"]
-    all_formulas = [Formula(formula_string) for formula_string in formula_strings]
-    formulas, trends = get_relations(value_tuple, all_formulas)
-    print("formulas: ", formulas)
-    # print("dependencies: ", dependencies)
-    # print("trends: ", trends)
-    print("trends: ", json.dumps(trends, ensure_ascii=False, indent=4))
-    
