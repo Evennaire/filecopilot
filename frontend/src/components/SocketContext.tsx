@@ -22,7 +22,7 @@ export const WebSocketProvider = ({ children }) => {
           ws.send(JSON.stringify({ token: 'ping', message: '' }));
           console.log('Heartbeat sent');
         }
-      }, 3000); // 30秒为心跳间隔，可根据需求调整
+      }, 30000); // 30秒为心跳间隔，可根据需求调整
     };
 
     ws.onmessage = (event) => {

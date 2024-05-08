@@ -160,11 +160,11 @@ function AuditInfo({ src }: { src: SrcInfo }) {
                             <CommandList>
                                 
                                 {trends.map((trend: any, index: number) => (
-                                    <CommandGroup key={index} heading={`Trend ${index + 1}`}> 
+                                    <CommandGroup key={index} heading={`Trend ${index + 1}: ${trend.trend.label}`}> 
                                     
                                         <div>
                                             <CommandItem >
-                                                <small className="text-sm font-medium leading-none">{ trend.trend.join(', ') }</small>
+                                                <small className="text-sm font-medium leading-none">{ trend.trend.keys.join(', ') }</small>
                                             </CommandItem>
                                             {Object.entries(trend.related_data).map(([key, data]: [string, any]) => (
                                                 <Card key={key} style={{ margin: '5px', padding: '10px' }}>
