@@ -75,6 +75,36 @@ function AuditInfo({ src }: { src: SrcInfo }) {
     }
     const { content } = cellInfo;
     const { formulas, trends, para } = content;
+
+    const factorCards = (factors: any) => {
+        return (
+            <div>
+                { Object.entries(factors).map(([key, data]: [string, any]) => {
+                    if (!data) return null;
+                    // 如果 data 为数组，则取第一个元素；如果data为对象，则直接使用
+                    const factor = Array.isArray(data) ? data[0] : data;
+                    
+                    return (
+                        <Card key={key} style={{ margin: '5px', padding: '10px' }}>
+                            <span>{key}:</span>
+                            <small className="block text-gray-500">Value: <b>{ factor.para.value }</b></small>
+
+                            <small className="block text-gray-500">
+                                Labels: &nbsp;
+                                { Object.values(factor.para.keys).join(' · ')}
+                                {/* { Object.entries(factor.para.keys).map(([label, value]: [string, string], index: number) => (
+                                    // <Badge variant="outline" style={{ backgroundColor: '#dddddd', margin: '3px' }} className="text-xs" key={index}>{ value }</Badge>
+                                    <span>&nbsp;<u>{ value }</u>&nbsp;</span>
+                                ))} */}
+                            </small>
+                            <Badge variant="outline" style={{ backgroundColor: 'white' }}>Go to source</Badge>
+                        </Card>
+                    )}
+                )}
+            </div>
+        );
+    };
+
     return ( 
         <Tabs defaultValue="paras" className="w-[350px] h-[400px] justify-between align-center">
             {/* 确保在cellInfo初始化后使用 */}
@@ -89,14 +119,28 @@ function AuditInfo({ src }: { src: SrcInfo }) {
                     <TabsContent value="paras">
                         <Command>
                             <CommandList>
-                                <CommandGroup key={0} heading={`Info`}>
+                                <CommandGroup key={0} heading={ <b>单元格值</b> } className="text-base">
                                     <CommandItem >
-                                        <small className="text-sm font-medium leading-none">{ JSON.stringify(para.keys) }</small>
+                                        
+                                        <Badge className="text-sm">{ `${para.value}` }</Badge>
                                     </CommandItem>
-                                    <CommandItem >
-                                        <small className="text-sm font-medium leading-none">{ `值：${para.value}` }</small>
-                                    </CommandItem>
-                                    </CommandGroup>
+                                </CommandGroup>
+                                <CommandGroup key={1} heading={ <b>Keys</b> }>
+                                    { Object.entries(para.keys).map(([key, value]: [string, string], index: number) => (
+                                        <CommandItem key={index}>
+                                            <small className="text-sm font-medium leading-none">{ key }</small>：
+                                            <Badge variant="outline" style={{ backgroundColor: 'white' }} className="text-sm">{ value }</Badge>
+                                        </CommandItem>
+                                    ))}
+                                </CommandGroup>
+                                <CommandGroup key={2} heading={ <b>Attributes</b> }>
+                                    { Object.entries(para.attributes).map(([key, value]: [string, string], index: number) => (
+                                        <CommandItem key={index}>
+                                            <small className="text-sm font-medium leading-none">{ key }</small>：
+                                            <Badge variant="outline" style={{ backgroundColor: 'white' }} className="text-sm">{ value }</Badge>
+                                        </CommandItem>
+                                    ))}
+                                </CommandGroup>
                                 
                                 {/* {trends.map((trend: any, index: number) => (
                                     <CommandGroup key={index} heading={`Trend ${index + 1}`}> 
@@ -127,7 +171,7 @@ function AuditInfo({ src }: { src: SrcInfo }) {
                         <Command>
                             <CommandList>
                                 {formulas.map((formula: any, index: number) => (
-                                    <CommandGroup key={index} heading={`Formula ${index + 1}`}> 
+                                    <CommandGroup key={index} heading={ <b>Formula {index + 1} </b>}> 
                                     
                                         <div>
                                             <CommandItem >
@@ -136,13 +180,14 @@ function AuditInfo({ src }: { src: SrcInfo }) {
                                                 {/* <small className="text-sm font-medium leading-none">{cellInfo.content.formulas.length === 0 ? "N/A" : cellInfo.content.formulas[0].formula}</small> */}
                                                 <small className="text-sm font-medium leading-none">{ formula.formula }</small>
                                             </CommandItem>
-                                            {Object.entries(formula.factors).map(([key, factor]: [string, any]) => (
+                                            {/* {Object.entries(formula.factors).map(([key, factor]: [string, any]) => (
                                                 factor && <Card key={key} style={{ margin: '5px', padding: '10px' }}>
-                                                    <span>{key}: {factor.value}</span>
+                                                    <span>{key}:</span>
                                                     <small className="block text-gray-500">Details: {JSON.stringify(factor.para.keys)}</small>
                                                     <Badge variant="outline" style={{ backgroundColor: 'white' }}>Go to source</Badge>
                                                 </Card>
-                                            ))}
+                                            ))} */}
+                                            { factorCards(formula.factors) }
                                         </div>
 
                                     </CommandGroup>
@@ -160,19 +205,14 @@ function AuditInfo({ src }: { src: SrcInfo }) {
                             <CommandList>
                                 
                                 {trends.map((trend: any, index: number) => (
-                                    <CommandGroup key={index} heading={`Trend ${index + 1}: ${trend.trend.label}`}> 
+                                    <CommandGroup key={index} heading={ <b>Trend {index + 1}: {trend.trend.label}</b>}> 
                                     
                                         <div>
                                             <CommandItem >
                                                 <small className="text-sm font-medium leading-none">{ trend.trend.keys.join(', ') }</small>
                                             </CommandItem>
-                                            {Object.entries(trend.related_data).map(([key, data]: [string, any]) => (
-                                                <Card key={key} style={{ margin: '5px', padding: '10px' }}>
-                                                    <span>{key}: {data[0].value}</span>
-                                                    <small className="block text-gray-500">Details: {JSON.stringify(data[0].para.keys)}</small>
-                                                    <Badge variant="outline" style={{ backgroundColor: 'white' }}>Go to source</Badge>
-                                                </Card>
-                                            ))}
+                                            { factorCards(trend.related_data) }
+
                                         </div>
 
                                     </CommandGroup>
@@ -198,16 +238,18 @@ function AuditInfo({ src }: { src: SrcInfo }) {
                         </Button> */}
                         <Command>
                             <CommandList>
-
-                                <CommandGroup heading="Source Info">
-                                    <CommandItem className="justify-between">
-                                        Filename: {src.src_file_name}
+                                <CommandGroup heading={ <b>Source Info</b> }>
+                                    <CommandItem className="justify-left">
+                                        文件名： <b>{src.src_file_name}</b>
                                     </CommandItem>
-                                    <CommandItem className="justify-between">
-                                        Row: {src.src_row}, Col: {src.src_col}
+                                    <CommandItem className="justify-left">
+                                        表单名： <b>{src.src_page}</b>
+                                    </CommandItem>
+                                    <CommandItem className="justify-left">
+                                        第 {src.src_row} 行，第 {src.src_col} 列
                                     </CommandItem>
                                 </CommandGroup>
-                                <CommandGroup heading="Grounding References">
+                                <CommandGroup heading={ <b>Grounding References</b> }>
                                     <CommandItem className="justify-between">
                                         <p style={{ width: '60%' }}>Example: Net profit = Profit for the year.</p>
                                         <Badge variant="outline" style={{ backgroundColor: 'white' }}>Go to source</Badge>
@@ -215,9 +257,9 @@ function AuditInfo({ src }: { src: SrcInfo }) {
                                 </CommandGroup>
                             </CommandList>
                         </Command>
-                        <div style={{ backgroundColor: "#64748B" }}>
+                        {/* <div style={{ backgroundColor: "#64748B" }}>
                             <img style={{ width: '80%', margin: '5%' }} src={testpic}></img>
-                        </div>
+                        </div> */}
                     </TabsContent>
                 </React.Fragment>
             )}

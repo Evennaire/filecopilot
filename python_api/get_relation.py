@@ -40,7 +40,7 @@ def get_factors_from_formulas(tuple, formulas, db):
             # todo: factor2tuple
             involved_items = []
             for item in db:
-                if factor in item['content']['para']['keys'].values() and para_similarity(tuple, item['content']['para']) > 0.5:
+                if factor in item['content']['para']['keys'].values() and para_similarity(tuple, item['content']['para']) > 0.4:
                     # involved_items.append(item['id'])                    
                     item_data = {}
                     item_data["id"] = item['id']

@@ -616,7 +616,7 @@ const ExcelReader = ({ filename, pageHeight, pageWidth }: { filename: string, pa
           </Badge>
         </AccordionTrigger>
         {groupedArea.subtable_area.map((area, idx) => (
-          <AccordionContent>
+          <AccordionContent key={area.id}>
             <Label style={{marginLeft: '20px'}}>
               {index == 0 ? `${idx + 1}. ${area.label}` : `${area.label}`}
             </Label>
