@@ -660,14 +660,15 @@ const ExcelReader = ({ initialFilename, pageHeight, pageWidth }: { initialFilena
         <AccordionItem className="AccordionItem" value="item-1">
         <AccordionTrigger>
           <Badge variant='secondary' style={{ fontSize: '18px' }}>
-            {index == 0 ? 'Global Extra Information' : `Subtable ${index}: ${groupedArea.subtable_title}`}
+            {groupedArea.priority == 1 ? 'Global Extra Information' : `Subtable: ${groupedArea.subtable_title}`}
           </Badge>
         </AccordionTrigger>
         {groupedArea.subtable_area.map((area, idx) => (
           <AccordionContent key={area.id}>
             <Label style={{marginLeft: '20px'}}>
-              {index == 0 ? `${idx + 1}. ${area.label}` : `${area.label}`}
+              {groupedArea.priority == 1 ? `${idx + 1}. ${area.label}` : `${area.label}`}
             </Label>
+            {/* 可以在这里更改不同信息的显示方式 */}
             {area.priority != 1 && <span style={{marginLeft: '20px'}}>{indexToChar(area.startCol)}{area.startRow + 1}:{indexToChar(area.endCol)}{area.endRow + 1}</span>}
             <Button variant="secondary" style={{marginLeft: '20px'}} onClick={() => {
               setFocusedAreaId(area.id);
