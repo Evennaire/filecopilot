@@ -821,7 +821,7 @@ function App(): JSX.Element {
           {/* <Button variant="outline" onClick={() => handleTableCellClick(filename)}>back to main page</Button> */}
           {/* <ScrollArea style={{ float: 'left', height: windowHeight * 0.8, width: windowWidth - 300 }}> */}
           {/* <AuditPage filename={filename} /> */}
-          <ExcelReader filename={filename} pageHeight={windowHeight * 0.9} pageWidth={windowWidth - 300} />
+          <ExcelReader initialFilename={filename} pageHeight={windowHeight * 0.9} pageWidth={windowWidth - 300} />
           {/* <ExcelReader/> */}
           {/* </ScrollArea> */}
         </div>
