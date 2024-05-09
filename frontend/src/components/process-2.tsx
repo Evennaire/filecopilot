@@ -23,7 +23,16 @@ import { CaretUpIcon } from "@radix-ui/react-icons"
 import { PauseIcon } from "@radix-ui/react-icons"
 import { ResumeIcon } from "@radix-ui/react-icons"
 
-function Query1() {
+function Query1( {variant} ) {
+    const variants = {
+        Variant1: { stage: <ProcessTitle variant="Variant5" /> },
+        Variant2: { stage: <ProcessTitle variant="Variant6" /> },
+        Variant3: { stage: <ProcessTitle variant="Variant7" /> },
+        Variant4: { stage: <ProcessTitle variant="Variant8" /> }
+      };
+      const { stage } = variants[variant];
+
+    
     const [showProcessTitle, setShowProcessTitle] = useState(false);
     const [iconRotation, setIconRotation] = useState(0); // State to manage rotation of CaretUpIcon
 
@@ -54,8 +63,7 @@ function Query1() {
             </div>
             <div className='flex justify-between items-center'>
             <div className='process-part flex gap-2'>
-                <ProcessTitle variant="Variant8" />
-                
+                {stage}
             </div>
             <ResumeIcon className="h-4 w-8" style={{cursor:'pointer'}} />
             </div>
