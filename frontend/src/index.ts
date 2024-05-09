@@ -5,7 +5,7 @@ import { app, BrowserWindow } from 'electron';
 declare const MAIN_WINDOW_WEBPACK_ENTRY: string;
 declare const MAIN_WINDOW_PRELOAD_WEBPACK_ENTRY: string;
 
-let currentWidth = 1320;
+let currentWidth = 950;
 let currentHeight = 680;
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
