@@ -481,6 +481,8 @@ const ExcelReader = ({ initialFilename, pageHeight, pageWidth }: { initialFilena
   const [resizingAreaId, setResizingAreaId] = useState<string | null>(null);
   const [focusedAreaId, setFocusedAreaId] = useState<string | null>(null);
 
+  const tableScrollAreaRef = useRef<HTMLDivElement>(null);
+
   const selectionId: string = 'selection';
 
   const updateSelectionArea = (startRow: number, startCol: number, endRow: number, endCol: number, background='rgba(173, 216, 230, 0.5)') => {
@@ -609,12 +611,28 @@ const ExcelReader = ({ initialFilename, pageHeight, pageWidth }: { initialFilena
     setResizingAreaId(areaId); // 设置正在调整大小的区域ID
   };
 
-  // 有 bug，会自动高亮当前单元格
+  const scrollToCell = (row: number, col: number) => {
+    setTimeout(() => {
+      if (tableScrollAreaRef.current) {
+        // 使用 startRow 和 startCol 来定位单元格
+        const selector = `tr:nth-child(${row + 1}) > td:nth-child(${col + 2})`; // +1 因为行索引是从1开始的，+2 因为第一列是行号
+        const element = tableScrollAreaRef.current.querySelector(selector);
+        if (element) {
+          if ('scrollIntoViewIfNeeded' in element)
+            element.scrollIntoViewIfNeeded({ block: 'center' }); // 避免其他区域的滚动，但并非所有浏览器都支持
+          else
+            element.scrollIntoView({ behavior: 'auto', block: 'center' }); // 将元素滚动到视图中心
+        }
+      }
+    }, 10);
+  };
+
   const onGoToSource = (sourceInfo) => {
     console.log('Go to source:', sourceInfo);
     // 检查是否需要加载新文件
-    // TODO 这样实际上用户体验不好，因为无法回溯，也许弹出新窗口更好
+    // TODO 这样实际上用户体验不好，因为无法回溯，AuditInfo也可能遮挡单元格。也许弹出新窗口更好
     // TODO 目前没有更改上层Breadcrumb处显示的文件名
+    // TODO 更新文件和查找sheet异步进行，可能导致sheet未找到
     if (filename !== sourceInfo.src_file_name) {
       setFilename(sourceInfo.src_file_name);  // 更新filename，触发重新加载
     }
@@ -628,6 +646,7 @@ const ExcelReader = ({ initialFilename, pageHeight, pageWidth }: { initialFilena
       const startRow = sourceInfo.src_row - 1; // 转换为0-based index
       const startCol = sourceInfo.src_col - 1; // 转换为0-based index
       updateSelectionArea(startRow, startCol, startRow, startCol, 'rgba(255, 240, 50, 0.6)'); // 高亮为黄色半透明
+      scrollToCell(startRow, startCol);
     } else {
       console.error('Sheet not found:', sourceInfo.src_page);
     }
@@ -650,7 +669,11 @@ const ExcelReader = ({ initialFilename, pageHeight, pageWidth }: { initialFilena
               {index == 0 ? `${idx + 1}. ${area.label}` : `${area.label}`}
             </Label>
             {area.priority != 1 && <span style={{marginLeft: '20px'}}>{indexToChar(area.startCol)}{area.startRow + 1}:{indexToChar(area.endCol)}{area.endRow + 1}</span>}
-            <Button variant="secondary" onClick={() => setFocusedAreaId(area.id)} style={{marginLeft: '20px'}}>
+            <Button variant="secondary" style={{marginLeft: '20px'}} onClick={() => {
+              setFocusedAreaId(area.id);
+              scrollToCell(area.startRow, area.startCol);
+            }}>
+            {/* <Button variant="secondary" onClick={() => setFocusedAreaId(area.id)} style={{marginLeft: '20px'}}> */}
               <Pencil1Icon className="h-4 w-4" />
             </Button>
           </AccordionContent>
@@ -662,72 +685,6 @@ const ExcelReader = ({ initialFilename, pageHeight, pageWidth }: { initialFilena
     );
   };
 
-  // return (
-  //   <div className="justify-between items-center">
-  //     <Card className="justify-between items-center" style={{ border: '0px', padding: '15px' }}>
-  //       <Tabs defaultActiveKey="0">
-  //         {excelData.map((sheet, index) => (
-  //           <TabPane tab={sheet.sheetName} key={index}>
-  //             <div style={{ marginBottom: '20px' }}>
-  //               <Table>
-  //                 <TableHeader>
-  //                   <TableRow>
-  //                   <TableCell className="text-muted-foreground">◢</TableCell> {/* 左上角留空 */}
-  //                     {sheet.rows[0]?.map((_, colIndex) => (
-  //                       <TableCell key={colIndex} className="text-muted-foreground" style={{ textAlign: 'center' }}>
-  //                         {indexToChar(colIndex)}
-  //                       </TableCell>
-  //                     ))}
-  //                   </TableRow>
-  //                 </TableHeader>
-
-  //                 <TableBody>
-  //                   {sheet.rows.map((row, rowIndex) => (
-  //                     <TableRow key={rowIndex}>
-  //                       <TableCell className="text-muted-foreground">{rowIndex + 1}</TableCell> {/* 行编号 */}
-  //                       {row.map((cell, colIndex) => {
-  //                         let cellBorderStyle = {};
-  //                         let includePopover = true;
-                          
-  //                         if (quickData[sheet.sheetName]?.subtables) {
-  //                           cellBorderStyle = calculateBorderStyle(rowIndex, colIndex, quickData[sheet.sheetName].subtables);
-  //                           includePopover = isDataCell(rowIndex, colIndex, quickData[sheet.sheetName].subtables);
-  //                         }
-
-  //                         const cellStyle = cell ? { ...cell.style, ...cellBorderStyle } : cellBorderStyle;
-
-  //                         {/* 不用TableCell，防止样式覆盖 */}
-  //                         return (
-  //                           cell && <td key={colIndex} style={cellStyle} colSpan={cell.colSpan} rowSpan={cell.rowSpan}>
-  //                             {includePopover ?
-  //                               <Popover>
-  //                                 <PopoverTrigger>{cell.values}</PopoverTrigger>
-  //                                 <PopoverContent style={{width:'380px', height:'400px'}}>
-  //                                   <AuditInfo src={{
-  //                                       src_file_name: filename,
-  //                                       src_page: sheet.sheetName,
-  //                                       src_row: rowIndex + 1,
-  //                                       src_col: colIndex + 1,
-  //                                   }}/>
-  //                                 </PopoverContent>
-  //                               </Popover>
-  //                               : cell.values
-  //                             }
-  //                           </td>
-  //                         );
-  //                       })}
-  //                     </TableRow>
-  //                   ))}
-  //                 </TableBody>
-  //               </Table>
-  //             </div>
-  //           </TabPane>
-  //         ))}
-  //       </Tabs>
-  //     </Card>
-  //   </div>
-  // );
-
   return (
     <div className="excel-reader-container justify-between items-center" onMouseUp={handleMouseUp} style={{ padding: '0px 10px', height: pageHeight, width: pageWidth }}>
       {/* <Card className="table-display justify-between items-center" style={{ border: '0px', padding: '15px' }}> */}
@@ -738,7 +695,7 @@ const ExcelReader = ({ initialFilename, pageHeight, pageWidth }: { initialFilena
       }}>
           {excelData.map((sheet, index) => (
             <TabPane tab={sheet.sheetName} key={index}>
-              <ScrollArea style={{ float: 'left', height: pageHeight * 0.65, width: pageWidth - 30, padding: '3px 15px' }}>
+              <ScrollArea ref={tableScrollAreaRef} style={{ float: 'left', height: pageHeight * 0.65, width: pageWidth - 30, padding: '3px 15px' }}>
               <div>
                 <Table>
                   <TableHeader>
