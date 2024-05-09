@@ -46,7 +46,12 @@ export interface SrcInfo {
     src_col: number;
 }
 
-function AuditInfo({ src }: { src: SrcInfo }) {
+interface AuditInfoProps {
+    src: SrcInfo;
+    onGoToSource?: (source: SrcInfo) => void;  // 父组件传入回调函数
+}
+
+function AuditInfo({ src, onGoToSource }: AuditInfoProps) {
     const { baseURL, database_name } = config;
     const [cellInfo, setCellInfo] = useState<any>(null);
     useEffect(() => {
@@ -97,7 +102,7 @@ function AuditInfo({ src }: { src: SrcInfo }) {
                                     <span>&nbsp;<u>{ value }</u>&nbsp;</span>
                                 ))} */}
                             </small>
-                            <Badge variant="outline" style={{ backgroundColor: 'white' }}>Go to source</Badge>
+                            <Badge onClick={() => onGoToSource && onGoToSource(factor.src)}>Go to source</Badge>
                         </Card>
                     )}
                 )}

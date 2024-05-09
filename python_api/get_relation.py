@@ -41,10 +41,12 @@ def get_factors_from_formulas(tuple, formulas, db):
             involved_items = []
             for item in db:
                 if factor in item['content']['para']['keys'].values() and para_similarity(tuple, item['content']['para']) > 0.4:
-                    # involved_items.append(item['id'])                    
-                    item_data = {}
-                    item_data["id"] = item['id']
-                    item_data["para"] = item['content']['para']
+                    # involved_items.append(item['id'])
+                    item_data = {
+                        "id": item['id'],
+                        "para": item['content']['para'],
+                        "src": item['content']['src']
+                    }
                     involved_items.append(item_data)
             # 每个factor，只保留相似度最大的唯一tuple
             best_item = max(involved_items, key=lambda item: para_similarity(tuple, item["para"])) if len(involved_items) > 0 else None
@@ -148,7 +150,8 @@ def get_trends_and_factors(tuple, db):
                 for item in variations[key]:
                     item_data = {
                         "id": item['id'],
-                        "para": item['content']['para']
+                        "para": item['content']['para'],
+                        "src": item['content']['src']
                     }
                     involved_items.append(item_data)
                 involved_items_per_factor[key] = involved_items

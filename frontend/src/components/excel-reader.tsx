@@ -46,6 +46,7 @@ import AuditInfo from "@/components/audit-info2"
 import '@/css/style.css'
 import { Pencil1Icon } from '@radix-ui/react-icons';
 import { Bold } from 'lucide-react';
+import { log } from 'console';
 
 interface ExcelData {
   sheetName: string;
@@ -75,9 +76,10 @@ interface QuickData {
 
 const { TabPane } = Tabs;
 
-const ExcelReader = ({ filename, pageHeight, pageWidth }: { filename: string, pageHeight: number, pageWidth: number }) => {
+const ExcelReader = ({ initialFilename, pageHeight, pageWidth }: { initialFilename: string, pageHeight: number, pageWidth: number }) => {
   const [excelData, setExcelData] = useState<ExcelData[]>([]);
   const [quickData, setQuickData] = useState<QuickData>({});
+  const [filename, setFilename] = useState<string>(initialFilename);  // 使用外部传入的初始文件名
   const { baseURL, database_name } = config;
 
   useEffect(() => {
@@ -102,8 +104,8 @@ const ExcelReader = ({ filename, pageHeight, pageWidth }: { filename: string, pa
       return Promise.reject(error);
     })
     .then((response) => {
-      const quickRes = response.data['payload'] as QuickData;
-      // console.log(res);
+      const quickRes = response.data['payload'] as QuickData; // table_extra_info 多了一项，但暂不影响
+      // console.log(quickRes);
       setQuickData(quickRes);
 
       updateTableAreas(quickRes);
@@ -481,19 +483,21 @@ const ExcelReader = ({ filename, pageHeight, pageWidth }: { filename: string, pa
 
   const selectionId: string = 'selection';
 
-  const updateSelectionArea = (startRow: number, startCol: number, endRow: number, endCol: number) => {
+  const updateSelectionArea = (startRow: number, startCol: number, endRow: number, endCol: number, background='rgba(173, 216, 230, 0.5)') => {
     // 暂时设置选区可以调整大小
-    setSelection({ id: selectionId, startRow, startCol, endRow, endCol, background: 'rgba(173, 216, 230, 0.5)', resizable: true});
+    setSelection({ id: selectionId, startRow, startCol, endRow, endCol, background: background, resizable: true});
     // setSelection({ startRow, startCol, endRow, endCol, background: 'lightblue', lineStyle: '1px solid blue'});
   };
 
   const handleMouseDown = (rowIndex: number, colIndex: number) => {
+    // console.log('Mouse down:', rowIndex, colIndex);
     setIsSelecting(true);
     setInitialClick({ row: rowIndex, col: colIndex });
     updateSelectionArea(rowIndex, colIndex, rowIndex, colIndex);
   };
 
   const handleMouseOver = (rowIndex: number, colIndex: number) => {
+    // console.log('Mouse over:', rowIndex, colIndex);
     if (isSelecting && initialClick) {
       const startRow = Math.min(initialClick.row, rowIndex);
       const endRow = Math.max(initialClick.row, rowIndex);
@@ -552,6 +556,7 @@ const ExcelReader = ({ filename, pageHeight, pageWidth }: { filename: string, pa
   };
 
   const handleMouseUp = () => {
+    // console.log('Mouse up');
     setIsSelecting(false);
     setInitialClick(null);
     setDragging(false);
@@ -602,6 +607,30 @@ const ExcelReader = ({ filename, pageHeight, pageWidth }: { filename: string, pa
     setDragging(true);
     setActiveHandle(handleId); // 设置当前激活的手柄
     setResizingAreaId(areaId); // 设置正在调整大小的区域ID
+  };
+
+  // 有 bug，会自动高亮当前单元格
+  const onGoToSource = (sourceInfo) => {
+    console.log('Go to source:', sourceInfo);
+    // 检查是否需要加载新文件
+    // TODO 这样实际上用户体验不好，因为无法回溯，也许弹出新窗口更好
+    // TODO 目前没有更改上层Breadcrumb处显示的文件名
+    if (filename !== sourceInfo.src_file_name) {
+      setFilename(sourceInfo.src_file_name);  // 更新filename，触发重新加载
+    }
+
+    // 查找对应的sheet index
+    const sheetIndex = excelData.findIndex(sheet => sheet.sheetName === sourceInfo.src_page);
+    if (sheetIndex !== -1) {
+      setActiveSheetIndex(sheetIndex);
+
+      // 计算选区
+      const startRow = sourceInfo.src_row - 1; // 转换为0-based index
+      const startCol = sourceInfo.src_col - 1; // 转换为0-based index
+      updateSelectionArea(startRow, startCol, startRow, startCol, 'rgba(255, 240, 50, 0.6)'); // 高亮为黄色半透明
+    } else {
+      console.error('Sheet not found:', sourceInfo.src_page);
+    }
   };
 
   const displayGroupedAreas = (groupedArea: GroupedTableArea, index: number) => {
@@ -702,9 +731,10 @@ const ExcelReader = ({ filename, pageHeight, pageWidth }: { filename: string, pa
   return (
     <div className="excel-reader-container justify-between items-center" onMouseUp={handleMouseUp} style={{ padding: '0px 10px', height: pageHeight, width: pageWidth }}>
       {/* <Card className="table-display justify-between items-center" style={{ border: '0px', padding: '15px' }}> */}
-      <Tabs defaultActiveKey="0" onChange={(activeKey) => {
-        setActiveSheetIndex(parseInt(activeKey));
-        setSelection(null);
+      <Tabs defaultActiveKey="0" activeKey={activeSheetIndex.toString()}
+        onChange={(activeKey) => {
+          setActiveSheetIndex(parseInt(activeKey));
+          setSelection(null);
       }}>
           {excelData.map((sheet, index) => (
             <TabPane tab={sheet.sheetName} key={index}>
@@ -763,13 +793,19 @@ const ExcelReader = ({ filename, pageHeight, pageWidth }: { filename: string, pa
                             { includePopover ?
                               <Popover>
                                 <PopoverTrigger>{cell.values}</PopoverTrigger>
-                                <PopoverContent style={{width:'380px', height:'400px'}}>
+                                <PopoverContent style={{width:'380px', height:'400px'}}
+                                  onMouseDown={(e) => e.stopPropagation()} // 阻止事件冒泡到单元格的Mouse事件
+                                  onMouseOver={(e) => e.stopPropagation()}
+                                  onMouseUp={(e) => e.stopPropagation()}
+                                >
                                   <AuditInfo src={{
                                       src_file_name: filename,
                                       src_page: sheet.sheetName,
                                       src_row: rowIndex + 1,
                                       src_col: colIndex + 1,
-                                  }}/>
+                                    }}
+                                    onGoToSource={onGoToSource}
+                                  />
                                 </PopoverContent>
                               </Popover>
                               : cell.values
