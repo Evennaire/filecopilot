@@ -186,6 +186,10 @@ const ExcelReader = ({ initialFilename, pageHeight, pageWidth }: { initialFilena
                 let cellValue = cell.value;
                 if (cell.value instanceof Date) cellValue = cell.value.toLocaleDateString();
                 if (typeof cell.value === 'number') cellValue = new Intl.NumberFormat().format(cell.value);
+                if (cell.value && typeof cell.value === 'object' && cell.value.richText) {
+                  // 如果单元格是富文本类型，合并所有文本片段为一个字符串
+                  cellValue = cell.value.richText.map(part => part.text).join('');
+                }
 
                 rowData[colNumber - 1] = { values: cellValue, style: cellStyle };
               });

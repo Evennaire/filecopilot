@@ -30,13 +30,14 @@ import {
     CardDescription,
     CardHeader,
     CardTitle,
-  } from "@/components/ui/card"
+} from "@/components/ui/card"
 
 import testpic from "@/api/testpic.png"
 
 import config from './utils';
 import { ScrollArea } from "@radix-ui/react-scroll-area";
 
+import { LineChart } from "@mui/x-charts/LineChart";
 
 export interface SrcInfo {
     src_file_name: string;
@@ -81,6 +82,16 @@ function AuditInfo({ src, onGoToSource }: AuditInfoProps) {
     const { content } = cellInfo;
     const { formulas, trends, para } = content;
 
+    // 如果是字符串，太长时截断
+    function truncateValue(value: string | number | null, frontLength: number, backLength: number): any {
+        if (!value) return "未知";
+        if (typeof value === 'number') return value;
+        if (value.length > frontLength + backLength) {
+          return `${value.slice(0, frontLength)}...${value.slice(-backLength)}`;
+        }
+        return value;
+      }
+
     const factorCards = (factors: any) => {
         return (
             <div>
@@ -92,7 +103,9 @@ function AuditInfo({ src, onGoToSource }: AuditInfoProps) {
                     return (
                         <Card key={key} style={{ margin: '5px', padding: '10px' }}>
                             <span>{key}:</span>
-                            <small className="block text-gray-500">Value: <b>{ factor.para.value }</b></small>
+                            <small className="block text-gray-500">
+                                Value: <b>{ truncateValue(factor.para.value, 5, 3) }</b>
+                            </small>
 
                             <small className="block text-gray-500">
                                 Labels: &nbsp;
@@ -127,7 +140,7 @@ function AuditInfo({ src, onGoToSource }: AuditInfoProps) {
                                 <CommandGroup key={0} heading={ <b>单元格值</b> } className="text-base">
                                     <CommandItem >
                                         
-                                        <Badge className="text-sm">{ `${para.value}` }</Badge>
+                                        <Badge className="text-sm">{ truncateValue(para.value, 6, 3) }</Badge>
                                     </CommandItem>
                                 </CommandGroup>
                                 <CommandGroup key={1} heading={ <b>Keys</b> }>
@@ -211,6 +224,7 @@ function AuditInfo({ src, onGoToSource }: AuditInfoProps) {
                                 
                                 {trends.map((trend: any, index: number) => (
                                     <CommandGroup key={index} heading={ <b>Trend {index + 1}: {trend.trend.label}</b>}> 
+                                        {/* <ChartsOverviewDemo /> */}
                                     
                                         <div>
                                             <CommandItem >
