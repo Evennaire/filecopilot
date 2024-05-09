@@ -110,7 +110,7 @@ interface Message {
 function UserMessage({ message }: { message: Message }) {
   const cardStyle = {
     marginTop: '10px',
-    border: '1px solid #CBD5E1',
+    border: '1.8px solid #CBD5E1',
     borderRadius: '20px',
     borderBottomRightRadius: message.role === 'user' ? '0px' : '20px',
     borderBottomLeftRadius: message.role === 'assistant' ? '0px' : '20px',
@@ -140,7 +140,6 @@ function UserMessage({ message }: { message: Message }) {
 
   return (
     <div style={{ display: 'flex', justifyContent: message.role === 'user' ? 'flex-end' : 'flex-start' }}>
-
 
       <Card style={cardStyle}>
         <p>{message.content}</p>
@@ -299,6 +298,8 @@ function App(): JSX.Element {
   const [processTitleVariant, setProcessTitleVariant] = useState("Variant1");
   const [processTitleShow, setProcessTitleShow] = useState("none");
   const [processTitleResult, setProcessTitleResult] = useState(null);
+  const [pstage, setPstage] = useState(null);
+
   // socket - 收消息
   useEffect(() => {
 
@@ -312,8 +313,7 @@ function App(): JSX.Element {
         const newAnswer = { content: JSON.stringify(progressData.message.ans).replace(/"/g, ""), role: 'assistant' };
         setMessages(messages => [...messages, newAnswer]);
         setSendingMessage(false);
-      } else if (progressData.progress === 20) {
-      } else if (progressData.progress === 40) {
+      } else if (progressData.progress <= 100) {
         console.log("40!");
         console.log("progressData.progress=", progressData.progress);
         console.log("progressData=", progressData);
@@ -321,20 +321,8 @@ function App(): JSX.Element {
         setProcessTitleVariant("Variant2");
         setProcessTitleShow("block");
         setProcessTitleResult(progressData.result);
-      } else if (progressData.progress === 60) {
-        console.log("60!")
-
-        setProcessTitleVariant("Variant3");
-        setProcessTitleShow("block");
-        setProcessTitleResult(progressData.result);
-      } else if (progressData.progress === 80) {
-        console.log("80!")
-
-
-        setProcessTitleVariant("Variant4");
-        setProcessTitleShow("block");
-        setProcessTitleResult(progressData.result);
-      }
+        setPstage(progressData.message);
+      } 
       else {
         console.log("else!")
         const newAnswer = { content: JSON.stringify(progressData), role: 'assistant' };
@@ -538,33 +526,44 @@ function App(): JSX.Element {
 
 
   return (
-    <main className="px-6 py-2 flex justify-between items-center">
-      <Card className="p-2" style={{float: 'left', width: '260px', height: windowHeight, borderTop: '0px', borderLeft: '0px', borderRadius: '0', boxShadow: '0 0 0 0' }} >
+    <main className="px-2 py-2 flex justify-between items-center">
+      <Card className="" style={{ float: 'left', width: '230px', height: windowHeight, borderTop: '0px', paddingRight: '10px', borderLeft: '0px', borderRadius: '0', boxShadow: '0 0 0 0' }} >
         <CardHeader>
-          <CardTitle>Filemind</CardTitle>
+          <CardTitle style={{ fontSize: '16px' }}>Filemind</CardTitle>
         </CardHeader>
         <Command style={{}}>
           <CommandList>
             <CommandGroup heading={language === 'en' ? 'General' : '通用'}>
-              <CommandItem >
-                <p onClick={handleNavigateToHome} style={{ width: '100%', cursor: 'pointer' }}>{language === 'en' ? 'Home' : '主页'}</p></CommandItem>
+              <CommandItem style={{"&:hover": { backgroundColor: 'transparent' } }}>
+                <p onClick={handleNavigateToHome} style={{ width: '100%', cursor: 'pointer'}}>{language === 'en' ? 'Home' : '主页'}</p></CommandItem>
               <CommandItem>
                 <p onClick={handleNavigateToDB} style={{ width: '100%', cursor: 'pointer' }}>{language === 'en' ? 'Database' : '数据库'}</p></CommandItem>
             </CommandGroup>
 
-            <CommandGroup heading={language === 'en' ? 'Support' : '帮助'}>
-            </CommandGroup>
-            <CommandGroup heading={language === 'en' ? 'Language' : '语言'}>
-              <Tabs defaultValue="cn" className="w-[400px]" onValueChange={handleLanguageChange}>
-                <TabsList>
-                  <TabsTrigger value="cn">CN</TabsTrigger>
-                  <TabsTrigger value="en">EN</TabsTrigger>
-                </TabsList>
+            {/* <CommandGroup heading={language === 'en' ? 'Support' : '帮助'}>
+            </CommandGroup> */}
 
-              </Tabs>
-            </CommandGroup>
+
+
           </CommandList>
         </Command>
+        <div style={{ position: 'fixed', bottom: 0, left: 0, width: '230px', padding: '10px' }}>
+          <Command >
+            <CommandList>
+            <CommandGroup>
+              {/* <CommandGroup heading={language === 'en' ? 'Language' : '语言'} > */}
+                <Tabs defaultValue="cn" className="w-[400px]" onValueChange={handleLanguageChange}>
+                  <TabsList>
+                    <TabsTrigger value="cn">CN</TabsTrigger>
+                    <TabsTrigger value="en">EN</TabsTrigger>
+                  </TabsList>
+
+                </Tabs>
+              </CommandGroup>
+
+            </CommandList>
+          </Command>
+        </div>
 
 
       </Card>
@@ -573,24 +572,24 @@ function App(): JSX.Element {
 
         <div className="Dashboard">
           {!showDB ? (
-            <div className="justify-between items-center" style={{ width: windowWidth - 300, height: windowHeight * 0.9 }}>
+            <div className="justify-between items-center" style={{ width: windowWidth - 240, height: windowHeight * 0.96 }}>
               <div className="gap-2" style={{}}>
-                <div className="justify-between items-center px-6" style={{}}>
+                <div className="justify-between items-center px-2" style={{}}>
                   <Card className="flex justify-between items-center" style={{}}>
                     <h4 className="scroll-m-20 text-l font-semibold tracking-tight px-4 py-4">{language === 'en' ? 'My Copilot' : '我的文件助手'}</h4>
-                    <div className="flex round-md justify-between items-center " style={{backgroundColor : "#e3e8ef",borderRadius: '10px',paddingLeft:'10px',paddingRight:'10px',marginRight:'10px'}}>
+                    <div className="flex round-md justify-between items-center " style={{ backgroundColor: "#e3e8ef", borderRadius: '10px', paddingLeft: '10px', paddingRight: '10px', marginRight: '10px' }}>
 
-                    <TokensIcon className="h-4 w-4" style={{margin:0,padding:0}} />
-                    <p  style={{ fontSize:'14px',paddingLeft:'10px'}}>{language==="en"?"current database:":"当前数据库:"}</p>
-                    <select onChange={handleDdChange} value={dbIndex} style={{ fontSize:'14px', height: '30px', padding: '0 0px', borderColor: '#CBD5E1', borderWidth: '0px', borderRadius: '4px' ,backgroundColor:"rgba(255,255,255,0)",cursor:"pointer"}}>
+                      <TokensIcon onClick={handleNavigateToDB} className="h-4 w-4" style={{ margin: 0, padding: 0, cursor: 'pointer' }} />
+                      <p style={{ fontSize: '14px', paddingLeft: '10px' }}>{language === "en" ? "current database:" : "当前数据库:"}</p>
+                      <select onChange={handleDdChange} value={dbIndex} style={{ fontSize: '14px', height: '30px', padding: '0 0px', borderColor: '#CBD5E1', borderWidth: '0px', borderRadius: '4px', backgroundColor: "rgba(255,255,255,0)", cursor: "pointer" }}>
                         {dbs.map((database) => (
                           <option key={database} value={database}>{database}</option>
                         ))}
                       </select>
-                      </div>
-                      
+                    </div>
+
                   </Card>
-                  <ScrollArea key={refreshFlag} className="rounded-md p-4 px-8" style={{ height: windowHeight * 0.76 }}>
+                  <ScrollArea key={refreshFlag} className="rounded-md p-4 px-2" style={{ height: windowHeight * 0.76 }}>
                     <div className='chat-area'>
                       {/* <QueryCompleted invoice={invoices.length > 0 ? invoices[0] : null} handleTableCellClick={handleTableCellClick} />
                       <Query1></Query1>
@@ -599,7 +598,7 @@ function App(): JSX.Element {
                       {messages.map((message, index) => (
                         <UserMessage key={index} message={message} />
                       ))}
-                      <ProcessTitle variant={processTitleVariant} show={processTitleShow} result={processTitleResult} />
+                      <ProcessTitle stage={pstage} variant={processTitleVariant} show={processTitleShow} result={processTitleResult} />
 
 
 
@@ -609,7 +608,7 @@ function App(): JSX.Element {
                     </div>
                   </ScrollArea>
 
-                  <div className="send-area flex gap-2" style={{ position: 'fixed', bottom: 0, right: 0, width: windowWidth - 290, padding: '10px' }}>
+                  <div className="send-area flex gap-2" style={{ position: 'fixed', bottom: 0, right: 0, width: windowWidth - 240, padding: '10px' }}>
                     <Button variant="ghost" size="icon" disabled={sendingMessage} onClick={() => sendMessage()}>
                       <Link2Icon className="h-4 w-4" />
                     </Button>
@@ -628,24 +627,24 @@ function App(): JSX.Element {
 
 
 
-            
-            ) : (
+
+          ) : (
 
 
 
 
 
 
-            <div className="justify-between items-center " style={{ width: windowWidth - 300, height: windowHeight * 0.9 }}>
+            <div className="justify-between items-center " style={{ width: windowWidth - 240, height: windowHeight * 0.96 }}>
               {/* 数据库 */}
-              <div className="py-2" >
+              <div className="" >
                 <div className=" items-center justify-center px-6">
                   <h4 className="scroll-m-20 text-xl font-semibold tracking-tight py-4">
                     {language === 'en' ? 'Current DB' : '当前数据库'}
                   </h4>
                   <div className="space-y-2">
                     <div className="flex gap-3">
-                      
+
                       <select onChange={handleDdChange} value={dbIndex} style={{ width: '50%', height: '40px', padding: '0 10px', borderColor: '#CBD5E1', borderWidth: '1px', borderRadius: '4px' }}>
                         {dbs.map((database) => (
                           <option key={database} value={database}>{database}</option>
@@ -728,7 +727,7 @@ function App(): JSX.Element {
 
                     </div>
                   </ScrollArea>
-{/* style={{ position: 'fixed', bottom: 0, right: 0, width: windowWidth - 290, padding: '10px' }} */}
+                  {/* style={{ position: 'fixed', bottom: 0, right: 0, width: windowWidth - 290, padding: '10px' }} */}
                   {/* {files.length > 0 ? (
                     <div className="py-2 space-y-2">
                       {files.map((file, index) => (
@@ -768,7 +767,7 @@ function App(): JSX.Element {
  */}
 
 
-                  <div className="button-area space-y-2" style={{ position: 'fixed', bottom: 0, right: 0, width: windowWidth - 290, padding: '10px', borderTop: '1px solid #e2e8f0' }}>
+                  <div className="button-area space-y-2" style={{ position: 'fixed', bottom: 0, right: 0, width: windowWidth - 240, padding: '10px', borderTop: '1px solid #e2e8f0' }}>
                     {/* <Button variant="outline" id="button_cleardb" onClick={handleClearDB} style={{ color: '#dd524c', width: '100%' }}>
                       <TrashIcon /> 清空数据库
                     </Button> */}
@@ -821,9 +820,9 @@ function App(): JSX.Element {
 
           {/* <Button variant="outline" onClick={() => handleTableCellClick(filename)}>back to main page</Button> */}
           {/* <ScrollArea style={{ float: 'left', height: windowHeight * 0.8, width: windowWidth - 300 }}> */}
-            {/* <AuditPage filename={filename} /> */}
-            <ExcelReader initialFilename={filename} pageHeight={windowHeight * 0.9} pageWidth={windowWidth - 300} />
-            {/* <ExcelReader/> */}
+          {/* <AuditPage filename={filename} /> */}
+          <ExcelReader filename={filename} pageHeight={windowHeight * 0.9} pageWidth={windowWidth - 300} />
+          {/* <ExcelReader/> */}
           {/* </ScrollArea> */}
         </div>
       )}
