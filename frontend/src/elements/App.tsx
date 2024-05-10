@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { PaperPlaneIcon, Pencil1Icon, Link2Icon, TokensIcon, ShadowInnerIcon ,HomeIcon} from "@radix-ui/react-icons"
+import { PaperPlaneIcon, Pencil1Icon, Link2Icon, TokensIcon, ShadowInnerIcon, HomeIcon,OpenInNewWindowIcon } from "@radix-ui/react-icons"
 
 import { Separator } from "@/components/ui/separator"
 import {
@@ -115,14 +115,46 @@ import ExcelReader from "@/components/excel-reader"
 // import ExcelViewer from "@/components/excel-viewer"
 // import ExcelRenderer from "@/components/excel-renderer"
 
+interface SrcItem {
+  src_file_name: string;
+  src_page: string;
+  src_row: number;
+  src_col: number;
+}
+
 interface Message {
   content: string;
   role: string;
-  timestamp: string;
+  src?: SrcItem[];
 }
 
+//function UserMessage({ message }: { message: Message }) {
+  function UserMessage({ message, handleSourceClick }: { message: Message; handleSourceClick: (filename: string) => void; }) {
+  const style = {
+    container: {
+      display: 'flex',
+      borderRadius: '0.375rem', 
+      border: '1px solid #CBD5E1',
+      padding: '6px',
+      backgroundColor: '#F1F5F9',
+      
+      fontSize: '0.875rem', 
+      boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+    },
+    invoiceNumber: {
+      fontWeight: '500', 
+      width: '350px',
 
-function UserMessage({ message }: { message: Message }) {
+      overflow: 'hidden',
+    },
+
+    auditBadge: {
+      cursor: 'pointer',
+      backgroundColor: '#ffffff',
+      fontWeight: '500', // equivalent to 'font-medium'
+    },
+  };
+
   const cardStyle = {
     marginTop: '10px',
     border: '1.8px solid #CBD5E1',
@@ -132,7 +164,7 @@ function UserMessage({ message }: { message: Message }) {
     backgroundColor: message.role === 'user' ? '#CBD5E1' : '#FFFFFF',
     boxShadow: '0 0 0 0',
     padding: '10px 20px',
-    display: 'flex',
+
     flexDirection: 'row',
     alignItems: 'center',
     maxWidth: '75%',
@@ -152,13 +184,46 @@ function UserMessage({ message }: { message: Message }) {
     marginRight: message.role === 'user' ? '10px' : '0px'
   };
 
+  const [showSource, setShowSource] = useState(false);
+
+  const [showSrc, setShowSrc] = useState(false);
+
+  const toggleSrc = () => {
+    setShowSrc(prevShowSrc => !prevShowSrc);
+  };
 
   return (
-    <div style={{ display: 'flex', justifyContent: message.role === 'user' ? 'flex-end' : 'flex-start' }}>
-
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: message.role === 'user' ? 'flex-end' : 'flex-start' }}>
       <Card style={cardStyle}>
-        <p>{message.content}</p>
+        <p className="text-sm">{message.content}</p>
+        {/* 只显示“查看来源”链接 */}
+        {message.src && message.src.length > 0 && (
+          <p className="text-xs text-muted-foreground mt-2" onClick={toggleSrc} style={{ cursor: 'pointer' }}>
+            查看来源
+          </p>
+        )}
+        {showSrc && message.src && message.src.length > 0 && (
+          <div className="mt-1">
+            <ul>
+              {/* 遍历src列表，但只显示第一个相同filename的项 */}
+              {message.src.map((srcItem, index) => (
+                // 检查是否是第一个相同filename的项
+                message.src.findIndex(item => item.src_file_name === srcItem.src_file_name) === index && (
+                  <div className="invoice-item items-center justify-between" style={style.container} key={index}>
+                    <div style={style.invoiceNumber}>{srcItem.src_file_name}</div>
+                    <div onClick={() => handleSourceClick(srcItem.src_file_name)}>
+                    <OpenInNewWindowIcon className="h-4 w-4" />
+                  </div>
+                  </div>
+
+                )/* , Page: {srcItem.src_page}, Row: {srcItem.src_row}, Col: {srcItem.src_col} */
+              ))}
+            </ul>
+          </div>
+        )}
       </Card>
+
+
     </div>
   );
 }
@@ -325,7 +390,18 @@ function App(): JSX.Element {
       if (progressData.progress === 100) {
         console.log("100!")
         setProcessTitleShow("none");
-        const newAnswer = { content: JSON.stringify(progressData.message.ans).replace(/"/g, ""), role: 'assistant' };
+
+
+        const srcItems = progressData.message.src.map(src => ({
+          src_file_name: src.src_file_name,
+          src_page: src.src_page,
+          src_row: src.src_row,
+          src_col: src.src_col
+        }));
+        const newAnswer = { content: JSON.stringify(progressData.message.ans).replace(/"/g, ""), role: 'assistant', src: srcItems };
+
+
+
         setMessages(messages => [...messages, newAnswer]);
         setSendingMessage(false);
       } else if (progressData.progress <= 100) {
@@ -532,6 +608,14 @@ function App(): JSX.Element {
     console.log("show db!")
   }
 
+  const handleSourceClick = (filename: string) =>
+  {
+    console.log('Clicked source file:', filename); // 示例中的处理逻辑
+    setFilename(filename);
+    setShowReview(true);
+
+  }
+
   const handleNavigateToHome = () => {
     setShowDB(false);
     setShowReview(false);
@@ -582,12 +666,12 @@ function App(): JSX.Element {
               <NavigationMenuList className='flex-col gap-2 p-0 m-0 space-x-0' >
                 <NavigationMenuItem >
                   <NavigationMenuTrigger className="gap-2 justify-start" style={{ width: '200px' }} onClick={handleNavigateToHome}>
-                    <HomeIcon className="w-4 h-4"/>
+                    <HomeIcon className="w-4 h-4" />
                     {language === 'en' ? 'Home' : ' 主页'}</NavigationMenuTrigger>
                 </NavigationMenuItem>
                 <NavigationMenuItem>
-                <NavigationMenuTrigger className="gap-2 justify-start m-0" style={{ width: '200px' }} onClick={handleNavigateToDB}>
-                <TokensIcon className="w-4 h-4"/>
+                  <NavigationMenuTrigger className="gap-2 justify-start m-0" style={{ width: '200px' }} onClick={handleNavigateToDB}>
+                    <TokensIcon className="w-4 h-4" />
                     {language === 'en' ? 'Database' : '数据库'}</NavigationMenuTrigger>
                 </NavigationMenuItem>
               </NavigationMenuList>
@@ -643,7 +727,7 @@ function App(): JSX.Element {
                     <div className='chat-area'>
 
                       {messages.map((message, index) => (
-                        <UserMessage key={index} message={message} />
+                        <UserMessage key={index} message={message} handleSourceClick={handleSourceClick}/>
                       ))}
                       <ProcessTitle stage={pstage} variant={processTitleVariant} show={processTitleShow} result={processTitleResult} />
 
@@ -708,7 +792,7 @@ function App(): JSX.Element {
                       </Button>
                     </div>
                   </div>
-                  <h4 className="scroll-m-20 text-xl font-semibold py-4">
+                  <h4 className="text-xl font-semibold py-4">
                     {language === 'en' ? 'Tasks list' : '数据库列表'}
                   </h4>
                   <div className="space-y-2">

@@ -48,13 +48,13 @@ function ProcessTitle({ stage,variant,show,result}) {
     alignItems: 'center',
     maxWidth: '75%',
  }}>
-      <div className='process-title flex' style={{ alignItems: "center" }}>
+      <div className='process-title flex gap-2' style={{ alignItems: "center" }}>
         <img src={imageSrc} style={{ width: '30px', height: '30px' }} />
-        <div style={{ margin: '10px' }}>
-          <CardTitle style={{ fontSize: '14px', fontFamily: 'Inter, sans-serif' }}>
-            {stage}
+        <div style={{}}>
+          <CardTitle className="font-light text-sm text-muted-foreground" style={{ fontSize: '14px' }}>
+            {stage}...
           </CardTitle>
-          <CardDescription onClick={toggleMoreInfo} style={{ cursor: 'pointer' }}>
+          <CardDescription className="text-xs" onClick={toggleMoreInfo} style={{ cursor: 'pointer' }}>
             {showMoreInfo? ("Hide"):("Show More")}
           </CardDescription>
         </div>
