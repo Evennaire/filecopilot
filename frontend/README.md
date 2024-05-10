@@ -13,6 +13,9 @@
 更新了界面布局和数据库切换
 查询过程可视化接收数据有些问题
 
+### 5.10
+改动了shadcn navigation组件 注释了ChevronDown Icon
+
 ### How to run
 * cd到frontend
 * npm / yarn install

@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { PaperPlaneIcon, Pencil1Icon, Link2Icon, TokensIcon } from "@radix-ui/react-icons"
+import { PaperPlaneIcon, Pencil1Icon, Link2Icon, TokensIcon, ShadowInnerIcon ,HomeIcon} from "@radix-ui/react-icons"
 
 import { Separator } from "@/components/ui/separator"
 import {
@@ -57,6 +57,18 @@ import {
   CommandShortcut,
 } from "@/components/ui/command"
 
+import {
+  NavigationMenu,
+  NavigationMenuContent,
+  NavigationMenuIndicator,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuList,
+  NavigationMenuTrigger,
+  NavigationMenuViewport,
+} from "@/components/ui/navigation-menu"
+
+
 
 
 //radix-icon
@@ -75,6 +87,7 @@ import { PlusIcon } from "@radix-ui/react-icons"
 import QueryCompleted from "@/components/process-visualization";
 import Query1 from "@/components/process-2";
 import AuditPage from "@/components/audit-page";
+import ProcessTitle from "@/components/process-title"
 //2.rating
 import Rating from "@/components/rating";
 //3.taskbox
@@ -83,8 +96,10 @@ import TaskBox from "@/components/task-box";
 import ParsingTaskBox from "@/components/file-parsing";
 //5.待上传
 import Daishangchuan from "@/components/daishangchuan"
+//
+import icon from "@/components/pics/icon-test.png";
 
-import ProcessTitle from "@/components/process-title"
+
 
 
 
@@ -114,7 +129,7 @@ function UserMessage({ message }: { message: Message }) {
     borderRadius: '20px',
     borderBottomRightRadius: message.role === 'user' ? '0px' : '20px',
     borderBottomLeftRadius: message.role === 'assistant' ? '0px' : '20px',
-    backgroundColor: message.role === 'user' ? '#F1F5F9' : '#FFFFFF',
+    backgroundColor: message.role === 'user' ? '#CBD5E1' : '#FFFFFF',
     boxShadow: '0 0 0 0',
     padding: '10px 20px',
     display: 'flex',
@@ -322,7 +337,7 @@ function App(): JSX.Element {
         setProcessTitleShow("block");
         setProcessTitleResult(progressData.result);
         setPstage(progressData.message);
-      } 
+      }
       else {
         console.log("else!")
         const newAnswer = { content: JSON.stringify(progressData), role: 'assistant' };
@@ -434,8 +449,6 @@ function App(): JSX.Element {
   }
 
 
-  /* （不重要）缺接口：【已经操作过的文件列表】
-  这个列表对应的ui是进入某一特定文件复核界面的入口，因此做demo可能需要把复核demo的文件放在这个列表里面 */
   const [invoices, setInvoices] = useState([
     {
       invoice: "LS",
@@ -515,68 +528,103 @@ function App(): JSX.Element {
 
   const handleNavigateToDB = () => {
     setShowDB(true);
+    setShowReview(false);
     console.log("show db!")
   }
 
   const handleNavigateToHome = () => {
     setShowDB(false);
+    setShowReview(false);
     console.log("show !")
 
   }
 
 
   return (
-    <main className="px-2 py-2 flex justify-between items-center">
-      <Card className="" style={{ float: 'left', width: '230px', height: windowHeight, borderTop: '0px', paddingRight: '10px', borderLeft: '0px', borderRadius: '0', boxShadow: '0 0 0 0' }} >
-        <CardHeader>
-          <CardTitle style={{ fontSize: '16px' }}>Filemind</CardTitle>
-        </CardHeader>
-        <Command style={{}}>
-          <CommandList>
-            <CommandGroup heading={language === 'en' ? 'General' : '通用'}>
-              <CommandItem style={{"&:hover": { backgroundColor: 'transparent' } }}>
-                <p onClick={handleNavigateToHome} style={{ width: '100%', cursor: 'pointer'}}>{language === 'en' ? 'Home' : '主页'}</p></CommandItem>
-              <CommandItem>
-                <p onClick={handleNavigateToDB} style={{ width: '100%', cursor: 'pointer' }}>{language === 'en' ? 'Database' : '数据库'}</p></CommandItem>
-            </CommandGroup>
+    <main className="flex justify-between " style={{ backgroundColor: "", margin: 0, padding: 0 }}>
+      <div>
+        <div className="flex justify-between items-center" style={{}}>
+          <div className="flex px-4 py-4 items-center gap-2">
+            <div >
+              <img src={icon} className="h-3"></img>
+            </div>
+            <h4 className="font-semibold tracking-tight">FileMind.ai</h4></div>
+          <Tabs defaultValue="cn" className="mr-2" onValueChange={handleLanguageChange} style={{ padding: '2px', margin: 0 }}>
+            <TabsList className="mr-2" style={{ padding: '4px', height: '70%' }}>
+              <TabsTrigger className="text-xs" value="cn" style={{ margin: 0, padding: '4px' }}>CN</TabsTrigger>
+              <Separator orientation="vertical" />
+              <TabsTrigger className="text-xs" value="en" style={{ margin: 0, padding: '4px' }}>EN</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </div>
+        <Separator />
 
-            {/* <CommandGroup heading={language === 'en' ? 'Support' : '帮助'}>
-            </CommandGroup> */}
 
+        <Card className="m-2" style={{ float: 'left', width: '210px', height: windowHeight, border: '0px', borderLeft: '0px', borderRadius: '0', boxShadow: '0 0 0 0' }} >
 
-
-          </CommandList>
-        </Command>
-        <div style={{ position: 'fixed', bottom: 0, left: 0, width: '230px', padding: '10px' }}>
-          <Command >
+          {/* <Command style={{}}>
             <CommandList>
-            <CommandGroup>
-              {/* <CommandGroup heading={language === 'en' ? 'Language' : '语言'} > */}
-                <Tabs defaultValue="cn" className="w-[400px]" onValueChange={handleLanguageChange}>
-                  <TabsList>
-                    <TabsTrigger value="cn">CN</TabsTrigger>
-                    <TabsTrigger value="en">EN</TabsTrigger>
-                  </TabsList>
-
-                </Tabs>
+              <CommandGroup heading={language === 'en' ? 'General' : '通用'}>
+                <CommandItem style={{}}>
+                  <p onClick={handleNavigateToHome} style={{ width: '100%', cursor: 'pointer' }}>{language === 'en' ? 'Home' : '主页'}</p></CommandItem>
+                <CommandItem>
+                  <p onClick={handleNavigateToDB} style={{ width: '100%', cursor: 'pointer' }}>{language === 'en' ? 'Database' : '数据库'}</p></CommandItem>
               </CommandGroup>
 
+            
+
+
+
             </CommandList>
-          </Command>
-        </div>
+          </Command> */}
+          <div className='container p-6'>
+            <NavigationMenu orientation='vertical' className='p-2 h-5 py-6' style={{ width: '100%' }}>
+              <NavigationMenuList className='flex-col gap-2 p-0 m-0 space-x-0' >
+                <NavigationMenuItem >
+                  <NavigationMenuTrigger className="gap-2 justify-start" style={{ width: '200px' }} onClick={handleNavigateToHome}>
+                    <HomeIcon className="w-4 h-4"/>
+                    {language === 'en' ? 'Home' : ' 主页'}</NavigationMenuTrigger>
+                </NavigationMenuItem>
+                <NavigationMenuItem>
+                <NavigationMenuTrigger className="gap-2 justify-start m-0" style={{ width: '200px' }} onClick={handleNavigateToDB}>
+                <TokensIcon className="w-4 h-4"/>
+                    {language === 'en' ? 'Database' : '数据库'}</NavigationMenuTrigger>
+                </NavigationMenuItem>
+              </NavigationMenuList>
+            </NavigationMenu>
+
+          </div>
 
 
-      </Card>
+          <div style={{ position: 'fixed', bottom: 0, left: 0, width: '210px' }}>
+
+
+          </div>
+
+        </Card>
+
+      </div>
+      <Separator orientation="vertical" style={{ height: windowHeight }} />
+
+
 
       {!showReview ? (
 
-        <div className="Dashboard">
+        <div className="Dashboard" style={{ height: windowHeight, position: 'relative', top: 0, margin: 0, padding: 0 }}>
+
           {!showDB ? (
-            <div className="justify-between items-center" style={{ width: windowWidth - 240, height: windowHeight * 0.96 }}>
-              <div className="gap-2" style={{}}>
-                <div className="justify-between items-center px-2" style={{}}>
-                  <Card className="flex justify-between items-center" style={{}}>
-                    <h4 className="scroll-m-20 text-l font-semibold tracking-tight px-4 py-4">{language === 'en' ? 'My Copilot' : '我的文件助手'}</h4>
+
+
+            <div className="justify-between items-center bg-slate-50" style={{ width: windowWidth - 210, height: windowHeight, margin: 0, padding: 0, float: 'left', }}>
+
+
+              <div className="" style={{}}>
+                <div className="justify-between items-center">
+                  {/* header */}
+                  <div className="flex justify-between items-center px-4" style={{ backgroundColor: '#ffffff' }}>
+
+                    <h4 className="scroll-m-20 text-base font-normal tracking-tight px-4 py-4">{language === 'en' ? 'My Copilot' : '我的文件助手'}</h4>
+
                     <div className="flex round-md justify-between items-center " style={{ backgroundColor: "#e3e8ef", borderRadius: '10px', paddingLeft: '10px', paddingRight: '10px', marginRight: '10px' }}>
 
                       <TokensIcon onClick={handleNavigateToDB} className="h-4 w-4" style={{ margin: 0, padding: 0, cursor: 'pointer' }} />
@@ -588,12 +636,11 @@ function App(): JSX.Element {
                       </select>
                     </div>
 
-                  </Card>
-                  <ScrollArea key={refreshFlag} className="rounded-md p-4 px-2" style={{ height: windowHeight * 0.76 }}>
+                  </div>
+                  <Separator />
+
+                  <ScrollArea key={refreshFlag} className="rounded-md px-4 items-center justify-center" style={{ height: windowHeight * 0.76, width: windowWidth - 220 }}>
                     <div className='chat-area'>
-                      {/* <QueryCompleted invoice={invoices.length > 0 ? invoices[0] : null} handleTableCellClick={handleTableCellClick} />
-                      <Query1></Query1>
- */}
 
                       {messages.map((message, index) => (
                         <UserMessage key={index} message={message} />
@@ -608,12 +655,12 @@ function App(): JSX.Element {
                     </div>
                   </ScrollArea>
 
-                  <div className="send-area flex gap-2" style={{ position: 'fixed', bottom: 0, right: 0, width: windowWidth - 240, padding: '10px' }}>
+                  <div className="send-area flex gap-2" style={{ position: 'fixed', bottom: 0, right: 0, width: windowWidth - 220, padding: '10px' }}>
                     <Button variant="ghost" size="icon" disabled={sendingMessage} onClick={() => sendMessage()}>
                       <Link2Icon className="h-4 w-4" />
                     </Button>
                     <Input style={{}} value={userInput} disabled={sendingMessage} onChange={handleInputChange} onKeyDown={handleKeyDown} placeholder="在此输入消息"></Input>
-                    <Button variant="default" size="icon" disabled={sendingMessage} onClick={() => sendMessage()}>
+                    <Button variant="default" size="icon" className="" style={{ width: '50px' }} disabled={sendingMessage} onClick={() => sendMessage()}>
                       <PaperPlaneIcon className="h-4 w-4" />
 
                     </Button>
@@ -635,13 +682,18 @@ function App(): JSX.Element {
 
 
 
-            <div className="justify-between items-center " style={{ width: windowWidth - 240, height: windowHeight * 0.96 }}>
+            <div className="justify-between items-center " style={{ width: windowWidth - 220, height: windowHeight }}>
               {/* 数据库 */}
               <div className="" >
-                <div className=" items-center justify-center px-6">
-                  <h4 className="scroll-m-20 text-xl font-semibold tracking-tight py-4">
-                    {language === 'en' ? 'Current DB' : '当前数据库'}
-                  </h4>
+                <div className="flex justify-between items-center px-4" style={{ backgroundColor: '#ffffff' }}>
+
+                  <h4 className="scroll-m-20 text-base font-normal tracking-tight px-4 py-4">{language === 'en' ? 'Current DB' : '当前数据库'}</h4>
+
+
+                </div><Separator />
+                <div className=" items-center justify-center p-4">
+
+
                   <div className="space-y-2">
                     <div className="flex gap-3">
 
@@ -767,7 +819,7 @@ function App(): JSX.Element {
  */}
 
 
-                  <div className="button-area space-y-2" style={{ position: 'fixed', bottom: 0, right: 0, width: windowWidth - 240, padding: '10px', borderTop: '1px solid #e2e8f0' }}>
+                  <div className="button-area space-y-2" style={{ position: 'fixed', bottom: 0, right: 0, width: windowWidth - 220, padding: '10px', borderTop: '1px solid #e2e8f0' }}>
                     {/* <Button variant="outline" id="button_cleardb" onClick={handleClearDB} style={{ color: '#dd524c', width: '100%' }}>
                       <TrashIcon /> 清空数据库
                     </Button> */}
