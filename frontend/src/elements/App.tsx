@@ -515,10 +515,16 @@ function App(): JSX.Element {
   };
 
   const handleClearDB = async () => {
-    const response = await axios.postForm(baseURL + '/clearDatabase', { database_name: getConfig().database_name });
+    const database_to_clear = getConfig().database_name;
+    const response = await axios.postForm(baseURL + '/clearDatabase', { database_name: database_to_clear });
     if (response.status == 200) {
+      // fetchDB(); // 更新可能尚未同步
+      // 直接从Dbs中删除
+      dbs.splice(dbs.indexOf(database_to_clear), 1);
+
+      // 把当前数据库设为列表中的第一个数据库
+      setCurDb(dbs.length > 0 ? dbs[0] : getConfig().default_database_name);
       updateFileList();
-      fetchDB();
       alert('数据库已清空！');
       forceRefresh(); // 强制刷新界面
     }

@@ -19,12 +19,17 @@ class DBManager:
     _tables = {}
     _formulas = []
 
-    # @staticmethod
-    def load(database_name):
-        print("DBManager, loading ", database_name)
+    @staticmethod
+    def get_db_paths(database_name):
         db_path = os.path.join(db_folder, database_name + "_db.json")
         table_file_path = os.path.join(db_folder, database_name + "_db_tables.json")
         db_formula_path = os.path.join(db_folder, database_name + "_db_formulas.json")
+        return db_path, table_file_path, db_formula_path
+
+    @staticmethod
+    def load(database_name):
+        print("DBManager, loading ", database_name)
+        db_path, table_file_path, db_formula_path = DBManager.get_db_paths(database_name)
 
         try:
             with open(db_path, 'r', encoding='utf-8') as file:
@@ -35,15 +40,14 @@ class DBManager:
                 DBManager._formulas = json.load(file)
         except FileNotFoundError:
             # DBManager._data = []
-            DBManager.save(database_name)
+            # DBManager.save(database_name)
+            DBManager.clear(database_name) # 保证新建数据库时逻辑正确
         
         print(db_path, " loaded")
 
     @staticmethod
     def save(database_name):
-        db_path = os.path.join(db_folder, database_name + "_db.json")
-        table_file_path = os.path.join(db_folder, database_name + "_db_tables.json")
-        db_formula_path = os.path.join(db_folder, database_name + "_db_formulas.json")
+        db_path, table_file_path, db_formula_path = DBManager.get_db_paths(database_name)
 
         with open(db_path, 'w', encoding='utf-8') as file:
             json.dump(DBManager._data, file, ensure_ascii=False, indent=4)
@@ -52,6 +56,14 @@ class DBManager:
         with open(db_formula_path, 'w', encoding='utf-8') as file:
             json.dump(DBManager._formulas, file, ensure_ascii=False, indent=4)
     
+    @staticmethod
+    def drop(database_name):
+        # 删除3个json文件
+        db_paths = DBManager.get_db_paths(database_name)
+        for path in db_paths:
+            if os.path.exists(path):
+                os.remove(path)
+
     @staticmethod
     def clear(database_name):
         DBManager._data = []

@@ -590,6 +590,7 @@ def clear_database():
     clear_db(database_name)
     # clear_graphdb()
     DBManager.clear(database_name)
+    # DBManager.drop(database_name) # TODO: 区分清空和删除？
 
     response['payload'] = {
     }
