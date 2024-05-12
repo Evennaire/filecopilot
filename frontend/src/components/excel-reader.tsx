@@ -38,7 +38,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 
-import { ScrollArea } from "@/components/ui/scroll-area"
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
 import { Badge } from "@/components/ui/badge"
 import { Label } from '@/components/ui/label';
 
@@ -46,7 +46,6 @@ import AuditInfo from "@/components/audit-info2"
 import '@/css/style.css'
 import { Pencil1Icon } from '@radix-ui/react-icons';
 import { Bold } from 'lucide-react';
-import { log } from 'console';
 
 interface ExcelData {
   sheetName: string;
@@ -76,7 +75,18 @@ interface QuickData {
 
 const { TabPane } = Tabs;
 
-const ExcelReader = ({ initialFilename, pageHeight, pageWidth }: { initialFilename: string, pageHeight: number, pageWidth: number }) => {
+interface ExcelReaderProps {
+  initialFilename: string;
+  initialSheetName?: string;
+  initialRow?: number;
+  initialCol?: number;
+  pageHeight: number;
+  pageWidth: number;
+  previewMode?: boolean;
+}
+
+// const ExcelReader = ({ initialFilename, pageHeight, pageWidth }: { initialFilename: string, pageHeight: number, pageWidth: number }) => {
+const ExcelReader = ({ initialFilename, initialSheetName, initialRow, initialCol, pageHeight, pageWidth, previewMode=false }: ExcelReaderProps) => {
   const [excelData, setExcelData] = useState<ExcelData[]>([]);
   const [quickData, setQuickData] = useState<QuickData>({});
   const [filename, setFilename] = useState<string>(initialFilename);  // 使用外部传入的初始文件名
@@ -85,6 +95,21 @@ const ExcelReader = ({ initialFilename, pageHeight, pageWidth }: { initialFilena
   useEffect(() => {
     getAllData();
   }, [filename]);
+
+  useEffect(() => { // 支持初始定位到指定单元格
+    if (initialSheetName && excelData.length > 0) {
+      const sheetIndex = excelData.findIndex(sheet => sheet.sheetName === initialSheetName);
+      if (sheetIndex !== -1) {
+        setActiveSheetIndex(sheetIndex);
+        if (initialRow && initialCol) {
+          const row = initialRow - 1; // 转换为0-based index
+          const col = initialCol - 1; // 转换为0-based index
+          updateSelectionArea(row, col, row, col, '2px dashed red', 'rgba(255, 240, 50, 0.6)'); // 高亮为黄色半透明
+          scrollToCell(row, col);
+        }
+      }
+    }
+  }, [excelData, initialSheetName, initialRow, initialCol]);
 
   const getAllData = async () => {
     axios.get(`${baseURL}/getTableQuick`, {
@@ -489,9 +514,9 @@ const ExcelReader = ({ initialFilename, pageHeight, pageWidth }: { initialFilena
 
   const selectionId: string = 'selection';
 
-  const updateSelectionArea = (startRow: number, startCol: number, endRow: number, endCol: number, background='rgba(173, 216, 230, 0.5)') => {
+  const updateSelectionArea = (startRow: number, startCol: number, endRow: number, endCol: number, lineStyle?: string, background='rgba(173, 216, 230, 0.5)') => {
     // 暂时设置选区可以调整大小
-    setSelection({ id: selectionId, startRow, startCol, endRow, endCol, background: background, resizable: true});
+    setSelection({ id: selectionId, startRow, startCol, endRow, endCol, lineStyle: lineStyle, background: background, resizable: true});
     // setSelection({ startRow, startCol, endRow, endCol, background: 'lightblue', lineStyle: '1px solid blue'});
   };
 
@@ -622,39 +647,50 @@ const ExcelReader = ({ initialFilename, pageHeight, pageWidth }: { initialFilena
         const selector = `tr:nth-child(${row + 1}) > td:nth-child(${col + 2})`; // +1 因为行索引是从1开始的，+2 因为第一列是行号
         const element = tableScrollAreaRef.current.querySelector(selector);
         if (element) {
-          if ('scrollIntoViewIfNeeded' in element)
-            element.scrollIntoViewIfNeeded({ block: 'center' }); // 避免其他区域的滚动，但并非所有浏览器都支持
-          else
+          // if ('scrollIntoViewIfNeeded' in element)
+          //   element.scrollIntoViewIfNeeded({ block: 'center' }); // 避免其他区域的滚动，但并非所有浏览器都支持
+          // else
             element.scrollIntoView({ behavior: 'auto', block: 'center' }); // 将元素滚动到视图中心
         }
       }
     }, 10);
   };
 
-  const onGoToSource = (sourceInfo) => {
-    console.log('Go to source:', sourceInfo);
-    // 检查是否需要加载新文件
-    // TODO 这样实际上用户体验不好，因为无法回溯，AuditInfo也可能遮挡单元格。也许弹出新窗口更好
-    // TODO 目前没有更改上层Breadcrumb处显示的文件名
-    // TODO 更新文件和查找sheet异步进行，可能导致sheet未找到
-    if (filename !== sourceInfo.src_file_name) {
-      setFilename(sourceInfo.src_file_name);  // 更新filename，触发重新加载
-    }
+  // const onGoToSource = (sourceInfo) => {
+  //   console.log('Go to source:', sourceInfo);
+  //   // 检查是否需要加载新文件
+  //   // TODO 这样实际上用户体验不好，因为无法回溯，AuditInfo也可能遮挡单元格。也许弹出新窗口更好
+  //   // TODO 目前没有更改上层Breadcrumb处显示的文件名
+  //   // TODO 更新文件和查找sheet异步进行，可能导致sheet未找到
+  //   if (filename !== sourceInfo.src_file_name) {
+  //     setFilename(sourceInfo.src_file_name);  // 更新filename，触发重新加载
+  //   }
 
-    // 查找对应的sheet index
-    const sheetIndex = excelData.findIndex(sheet => sheet.sheetName === sourceInfo.src_page);
-    if (sheetIndex !== -1) {
-      setActiveSheetIndex(sheetIndex);
+  //   // 查找对应的sheet index
+  //   const sheetIndex = excelData.findIndex(sheet => sheet.sheetName === sourceInfo.src_page);
+  //   if (sheetIndex !== -1) {
+  //     setActiveSheetIndex(sheetIndex);
 
-      // 计算选区
-      const startRow = sourceInfo.src_row - 1; // 转换为0-based index
-      const startCol = sourceInfo.src_col - 1; // 转换为0-based index
-      updateSelectionArea(startRow, startCol, startRow, startCol, 'rgba(255, 240, 50, 0.6)'); // 高亮为黄色半透明
-      scrollToCell(startRow, startCol);
-    } else {
-      console.error('Sheet not found:', sourceInfo.src_page);
+  //     // 计算选区
+  //     const startRow = sourceInfo.src_row - 1; // 转换为0-based index
+  //     const startCol = sourceInfo.src_col - 1; // 转换为0-based index
+  //     updateSelectionArea(startRow, startCol, startRow, startCol, 'rgba(255, 240, 50, 0.6)'); // 高亮为黄色半透明
+  //     scrollToCell(startRow, startCol);
+  //   } else {
+  //     console.error('Sheet not found:', sourceInfo.src_page);
+  //   }
+  // };
+
+  const [tableMinWidth, setTableMinWidth] = useState(500);
+  // 当工作表切换或数据变化时，重新计算最小宽度
+  useEffect(() => {
+    const minCellWidth = 60 // 假设单元格有最小平均宽度
+    if (excelData.length > 0 && excelData[activeSheetIndex]) {
+        const maxCols = excelData[activeSheetIndex].rows.reduce((max, row) => Math.max(max, row.length), 0);
+        setTableMinWidth(maxCols * minCellWidth);
+        console.log('Table min width:', maxCols * minCellWidth);
     }
-  };
+  }, [excelData, activeSheetIndex]);
 
   const displayGroupedAreas = (groupedArea: GroupedTableArea, index: number) => {
     return (
@@ -700,9 +736,9 @@ const ExcelReader = ({ initialFilename, pageHeight, pageWidth }: { initialFilena
       }}>
           {excelData.map((sheet, index) => (
             <TabPane tab={sheet.sheetName} key={index}>
-              <ScrollArea ref={tableScrollAreaRef} style={{ float: 'left', height: pageHeight * 0.65, width: pageWidth - 30, padding: '3px 15px' }}>
+              <ScrollArea ref={tableScrollAreaRef} style={{ float: 'left', height: pageHeight * 0.65, width: pageWidth - 30, padding: '3px 15px'}}>
               <div>
-                <Table>
+                <Table style={{ minWidth: tableMinWidth }}>
                   <TableHeader>
                     <TableRow>
                       {/* 左上角留空 */}
@@ -735,7 +771,7 @@ const ExcelReader = ({ initialFilename, pageHeight, pageWidth }: { initialFilena
                             position: 'relative' as 'relative', // 为了定位拖动手柄
                           };
 
-                          const resizeHandles = getResizeHandles(rowIndex, colIndex, selection);
+                          const selectionHandles = getResizeHandles(rowIndex, colIndex, selection);
                           const areaHandles = tableAreas[sheet.sheetName]?.flatMap(area => 
                             getResizeHandles(rowIndex, colIndex, area)
                           ) || [];
@@ -766,13 +802,14 @@ const ExcelReader = ({ initialFilename, pageHeight, pageWidth }: { initialFilena
                                       src_row: rowIndex + 1,
                                       src_col: colIndex + 1,
                                     }}
-                                    onGoToSource={onGoToSource}
+                                    // onGoToSource={onGoToSource}
                                   />
                                 </PopoverContent>
                               </Popover>
                               : cell.values
                             }
-                            { resizeHandles.concat(areaHandles).map((handle, index) => (
+                            {/* 只在非预览模式下显示拖动手柄 */}
+                            { !previewMode && selectionHandles.concat(areaHandles).map((handle, index) => (
                               <div
                                 key={index}
                                 className="drag-handle"
@@ -788,19 +825,23 @@ const ExcelReader = ({ initialFilename, pageHeight, pageWidth }: { initialFilena
                   </TableBody>
                 </Table>
               </div>
+              {/* <ScrollBar orientation='horizontal' style={{ width: "100%"}}/> */}
+              <ScrollBar orientation='horizontal'/>
               </ScrollArea>
             </TabPane>
           ))}
         </Tabs>
       {/* </Card> */}
-      <div className="table-areas-list" style={{ padding: '10px' }}>
-        <h3><b>解析结果列表</b></h3>
-        <ScrollArea style={{ float: 'left', height: pageHeight * 0.25, width: pageWidth - 30, padding: '3px 15px' }}>
-          <ul>
-            {groupedTableAreas[excelData[activeSheetIndex]?.sheetName]?.map((groupedArea, index) => displayGroupedAreas(groupedArea, index))}
-          </ul>
-        </ScrollArea>
-      </div>
+      { !previewMode && 
+        <div className="table-areas-list" style={{ padding: '10px' }}>
+          <h3><b>解析结果列表</b></h3>
+          <ScrollArea style={{ float: 'left', height: pageHeight * 0.25, width: pageWidth - 30, padding: '3px 15px' }}>
+            <ul>
+              {groupedTableAreas[excelData[activeSheetIndex]?.sheetName]?.map((groupedArea, index) => displayGroupedAreas(groupedArea, index))}
+            </ul>
+          </ScrollArea>
+        </div>
+      }
     </div>
   );
 

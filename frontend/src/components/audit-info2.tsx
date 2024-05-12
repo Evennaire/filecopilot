@@ -32,12 +32,25 @@ import {
     CardTitle,
 } from "@/components/ui/card"
 
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogFooter,
+    DialogTitle,
+    DialogTrigger,
+} from "@/components/ui/dialog"
+  
+
 import testpic from "@/api/testpic.png"
 
 import config from './utils';
 import { ScrollArea } from "@radix-ui/react-scroll-area";
 
 import { LineChart } from "@mui/x-charts/LineChart";
+
+import ExcelReader from "./excel-reader";
 
 export interface SrcInfo {
     src_file_name: string;
@@ -49,10 +62,10 @@ export interface SrcInfo {
 
 interface AuditInfoProps {
     src: SrcInfo;
-    onGoToSource?: (source: SrcInfo) => void;  // 父组件传入回调函数
+    // onGoToSource?: (source: SrcInfo) => void;  // 父组件传入回调函数
 }
 
-function AuditInfo({ src, onGoToSource }: AuditInfoProps) {
+function AuditInfo({ src }: AuditInfoProps) {
     const { baseURL, database_name } = config;
     const [cellInfo, setCellInfo] = useState<any>(null);
     useEffect(() => {
@@ -115,7 +128,27 @@ function AuditInfo({ src, onGoToSource }: AuditInfoProps) {
                                     <span>&nbsp;<u>{ value }</u>&nbsp;</span>
                                 ))} */}
                             </small>
-                            <Badge onClick={() => onGoToSource && onGoToSource(factor.src)}>Go to source</Badge>
+                            {/* <Badge onClick={() => onGoToSource && onGoToSource(factor.src)}>Go to source</Badge> */}
+                            <Dialog>
+                            <DialogTrigger asChild>
+                                {/* <Badge variant="outline" style={{ backgroundColor: 'white' }}>查看详情</Badge> */}
+                                <Badge variant="outline" className="link-badge">查看来源</Badge>
+                            </DialogTrigger>
+                            <DialogContent style={{ maxWidth: '640px', maxHeight: '500px' }}>
+                                <DialogHeader>
+                                    <DialogTitle>关联数据来源</DialogTitle>
+                                </DialogHeader>
+                                <ExcelReader
+                                    initialFilename={factor.src.src_file_name}
+                                    initialSheetName={factor.src.src_page}
+                                    initialRow={factor.src.src_row}
+                                    initialCol={factor.src.src_col}
+                                    pageHeight={480}
+                                    pageWidth={600}
+                                    previewMode={true}
+                                />
+                            </DialogContent>
+                        </Dialog>
                         </Card>
                     )}
                 )}
@@ -123,7 +156,7 @@ function AuditInfo({ src, onGoToSource }: AuditInfoProps) {
         );
     };
 
-    return ( 
+    return (
         <Tabs defaultValue="paras" className="w-[350px] h-[400px] justify-between align-center">
             {/* 确保在cellInfo初始化后使用 */}
             {cellInfo?.content && (
