@@ -74,7 +74,6 @@ import {
 //radix-icon
 import { CaretUpIcon } from "@radix-ui/react-icons"
 import { TrashIcon } from "@radix-ui/react-icons"
-import { PaperPlaneIcon } from "@radix-ui/react-icons"
 import { PlusIcon } from "@radix-ui/react-icons"
 
 
@@ -108,28 +107,21 @@ import icon from "@/components/pics/icon-test.png";
 import axios from "axios"
 import { set } from "date-fns"
 import { useWebSocket } from "@/components/SocketContext"
-import { setDatabaseName, getConfig } from '@/components/utils';
+import { setDatabaseName, getConfig, SrcInfo } from '@/components/utils';
 import { Select, SelectChangeEvent } from "@mui/material"
 
 import ExcelReader from "@/components/excel-reader"
 // import ExcelViewer from "@/components/excel-viewer"
 // import ExcelRenderer from "@/components/excel-renderer"
 
-interface SrcItem {
-  src_file_name: string;
-  src_page: string;
-  src_row: number;
-  src_col: number;
-}
-
 interface Message {
   content: string;
   role: string;
-  src?: SrcItem[];
+  src?: SrcInfo[];
 }
 
 //function UserMessage({ message }: { message: Message }) {
-  function UserMessage({ message, handleSourceClick }: { message: Message; handleSourceClick: (filename: string) => void; }) {
+  function UserMessage({ message, handleSourceClick }: { message: Message; handleSourceClick: (srcItem: SrcInfo) => void }) {
   const style = {
     container: {
       display: 'flex',
@@ -211,7 +203,7 @@ interface Message {
                 message.src.findIndex(item => item.src_file_name === srcItem.src_file_name) === index && (
                   <div className="invoice-item items-center justify-between" style={style.container} key={index}>
                     <div style={style.invoiceNumber}>{srcItem.src_file_name}</div>
-                    <div onClick={() => handleSourceClick(srcItem.src_file_name)}>
+                    <div onClick={() => handleSourceClick(srcItem)}>
                     <OpenInNewWindowIcon className="h-4 w-4" />
                   </div>
                   </div>
@@ -240,6 +232,7 @@ function App(): JSX.Element {
 
   const [showReview, setShowReview] = React.useState(false);
   const [filename, setFilename] = React.useState(""); // 用于存储点击的文件名
+  const [srcInfo, setSrcInfo] = React.useState<SrcInfo | null>(null);
 
   // 点击表格中的 "accounting" 单元格时，显示新的界面
   const handleTableCellClick = (invoice: any) => {
@@ -611,13 +604,16 @@ function App(): JSX.Element {
   const handleNavigateToDB = () => {
     setShowDB(true);
     setShowReview(false);
+    setSrcInfo(null); // 退出界面时清空srcInfo
     console.log("show db!")
   }
 
-  const handleSourceClick = (filename: string) =>
+  const handleSourceClick = (srcItem: SrcInfo) =>
   {
+    const filename = srcItem.src_file_name;
     console.log('Clicked source file:', filename); // 示例中的处理逻辑
     setFilename(filename);
+    setSrcInfo(srcItem);
     setShowReview(true);
 
   }
@@ -625,6 +621,7 @@ function App(): JSX.Element {
   const handleNavigateToHome = () => {
     setShowDB(false);
     setShowReview(false);
+    setSrcInfo(null);
     console.log("show !")
 
   }
@@ -963,7 +960,7 @@ function App(): JSX.Element {
           {/* <Button variant="outline" onClick={() => handleTableCellClick(filename)}>back to main page</Button> */}
           {/* <ScrollArea style={{ float: 'left', height: windowHeight * 0.8, width: windowWidth - 300 }}> */}
           {/* <AuditPage filename={filename} /> */}
-          <ExcelReader initialFilename={filename} pageHeight={windowHeight * 0.9} pageWidth={windowWidth - 300} />
+          <ExcelReader initialFilename={filename} initialSrcInfo={srcInfo} pageHeight={windowHeight * 0.9} pageWidth={windowWidth - 300} />
           {/* <ExcelReader/> */}
           {/* </ScrollArea> */}
         </div>

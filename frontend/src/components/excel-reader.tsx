@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
-import config from './utils';
+import config, { SrcInfo } from './utils';
 import { Tabs } from 'antd';
 import { set } from 'date-fns';
 
@@ -77,16 +77,17 @@ const { TabPane } = Tabs;
 
 interface ExcelReaderProps {
   initialFilename: string;
-  initialSheetName?: string;
-  initialRow?: number;
-  initialCol?: number;
+  // initialSheetName?: string;
+  // initialRow?: number;
+  // initialCol?: number;
+  initialSrcInfo?: SrcInfo;
   pageHeight: number;
   pageWidth: number;
   previewMode?: boolean;
 }
 
 // const ExcelReader = ({ initialFilename, pageHeight, pageWidth }: { initialFilename: string, pageHeight: number, pageWidth: number }) => {
-const ExcelReader = ({ initialFilename, initialSheetName, initialRow, initialCol, pageHeight, pageWidth, previewMode=false }: ExcelReaderProps) => {
+const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, previewMode=false }: ExcelReaderProps) => {
   const [excelData, setExcelData] = useState<ExcelData[]>([]);
   const [quickData, setQuickData] = useState<QuickData>({});
   const [filename, setFilename] = useState<string>(initialFilename);  // 使用外部传入的初始文件名
@@ -97,19 +98,20 @@ const ExcelReader = ({ initialFilename, initialSheetName, initialRow, initialCol
   }, [filename]);
 
   useEffect(() => { // 支持初始定位到指定单元格
-    if (initialSheetName && excelData.length > 0) {
-      const sheetIndex = excelData.findIndex(sheet => sheet.sheetName === initialSheetName);
+    const { src_file_name, src_page, src_row, src_col } = initialSrcInfo || {};
+    if (src_page && excelData.length > 0) {
+      const sheetIndex = excelData.findIndex(sheet => sheet.sheetName === src_page);
       if (sheetIndex !== -1) {
         setActiveSheetIndex(sheetIndex);
-        if (initialRow && initialCol) {
-          const row = initialRow - 1; // 转换为0-based index
-          const col = initialCol - 1; // 转换为0-based index
+        if (src_row && src_col) {
+          const row = src_row - 1; // 转换为0-based index
+          const col = src_col - 1; // 转换为0-based index
           updateSelectionArea(row, col, row, col, '2px dashed red', 'rgba(255, 240, 50, 0.6)'); // 高亮为黄色半透明
           scrollToCell(row, col);
         }
       }
     }
-  }, [excelData, initialSheetName, initialRow, initialCol]);
+  }, [excelData]);
 
   const getAllData = async () => {
     axios.get(`${baseURL}/getTableQuick`, {
@@ -688,7 +690,6 @@ const ExcelReader = ({ initialFilename, initialSheetName, initialRow, initialCol
     if (excelData.length > 0 && excelData[activeSheetIndex]) {
         const maxCols = excelData[activeSheetIndex].rows.reduce((max, row) => Math.max(max, row.length), 0);
         setTableMinWidth(maxCols * minCellWidth);
-        console.log('Table min width:', maxCols * minCellWidth);
     }
   }, [excelData, activeSheetIndex]);
 

@@ -45,20 +45,14 @@ import {
 
 import testpic from "@/api/testpic.png"
 
-import config from './utils';
+import config, { SrcInfo } from './utils';
 import { ScrollArea } from "@radix-ui/react-scroll-area";
 
 import { LineChart } from "@mui/x-charts/LineChart";
 
 import ExcelReader from "./excel-reader";
 
-export interface SrcInfo {
-    src_file_name: string;
-    src_file_path?: string;
-    src_page: string;
-    src_row: number;
-    src_col: number;
-}
+
 
 interface AuditInfoProps {
     src: SrcInfo;
@@ -140,9 +134,7 @@ function AuditInfo({ src }: AuditInfoProps) {
                                 </DialogHeader>
                                 <ExcelReader
                                     initialFilename={factor.src.src_file_name}
-                                    initialSheetName={factor.src.src_page}
-                                    initialRow={factor.src.src_row}
-                                    initialCol={factor.src.src_col}
+                                    initialSrcInfo={factor.src}
                                     pageHeight={480}
                                     pageWidth={600}
                                     previewMode={true}

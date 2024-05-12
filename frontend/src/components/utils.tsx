@@ -15,4 +15,12 @@ export const getConfig = () => {
     return config;
 };
 
+export interface SrcInfo {
+    src_file_name: string;
+    src_file_path?: string;
+    src_page: string;
+    src_row: number;
+    src_col: number;
+}
+
 export default config;
