@@ -121,6 +121,7 @@
     "react-redux": "^8.1.1",
     "react-resizable": "^3.0.5",
     "react-resizable-panels": "^2.0.13",
+    "recharts": "^2.12.7",
     "require.js": "^1.0.0",
     "requirejs": "^2.3.6",
     "tailwind-merge": "^1.14.0",

@@ -43,16 +43,16 @@ import {
 } from "@/components/ui/dialog"
   
 
-import testpic from "@/api/testpic.png"
+// import testpic from "@/api/testpic.png"
 
 import config, { SrcInfo } from './utils';
 import { ScrollArea } from "@radix-ui/react-scroll-area";
 
-import { LineChart } from "@mui/x-charts/LineChart";
-
+// import { LineChart } from "@mui/x-charts/LineChart";
+import { LineChart, Line } from 'recharts';
+import { BarChart, Bar} from 'recharts';
+import { CartesianGrid, XAxis, YAxis, Tooltip, Legend, LabelList, Cell } from "recharts";
 import ExcelReader from "./excel-reader";
-
-
 
 interface AuditInfoProps {
     src: SrcInfo;
@@ -124,7 +124,7 @@ function AuditInfo({ src }: AuditInfoProps) {
                             </small>
                             {/* <Badge onClick={() => onGoToSource && onGoToSource(factor.src)}>Go to source</Badge> */}
                             <Dialog>
-                            <DialogTrigger asChild>
+                            <DialogTrigger>
                                 {/* <Badge variant="outline" style={{ backgroundColor: 'white' }}>查看详情</Badge> */}
                                 <Badge variant="outline" className="link-badge">查看来源</Badge>
                             </DialogTrigger>
@@ -246,22 +246,64 @@ function AuditInfo({ src }: AuditInfoProps) {
                     <TabsContent value="trends">
                         <Command>
                             <CommandList>
-                                
-                                {trends.map((trend: any, index: number) => (
-                                    <CommandGroup key={index} heading={ <b>Trend {index + 1}: {trend.trend.label}</b>}> 
-                                        {/* <ChartsOverviewDemo /> */}
-                                    
-                                        <div>
-                                            <CommandItem >
-                                                <small className="text-sm font-medium leading-none">{ trend.trend.keys.join(', ') }</small>
-                                            </CommandItem>
-                                            { factorCards(trend.related_data) }
+                                {trends.map((trend: any, index: number) => {
+                                    const trendData = Object.entries(trend.related_data).reduce((acc: any[], [key, data]: [string, any[]]) => {
+                                            if (data.length > 0 && data[0].para) {
+                                                acc.push({
+                                                    name: key,
+                                                    value: data[0].para.value ? data[0].para.value : '未知'
+                                                });
+                                            }
+                                            return acc;
+                                        }, []);
+                                    const colors = ['#8884d8', '#82ca9d', '#ffc658', '#ff7300', '#d0ed57']; // 定义一个颜色数组
+                                    return (
+                                        <CommandGroup key={index} heading={
+                                            <b>Trend {index + 1}: 不同 <span style={{ color:'#0074D9' }}>{trend.trend.label}</span> 的 <span style={{ color:'#0074D9' }}>{para.keys.行标题}-{para.keys.列标题}</span></b> 
+                                        }>              
+                                            <div>
+                                                { ["时间", "时刻", "日", "日期", "年", "年份", "年度", "年月", "月", "月份", "季度", "周", "星期"].includes(trend.trend.label) ?
+                                                    <LineChart 
+                                                        width={320}
+                                                        height={200}
+                                                        margin={{ top: 30, right: 20, bottom: 0, left: 20 }}
+                                                        data={trendData}
+                                                    >
+                                                        {/* <CartesianGrid strokeDasharray="3 3" /> */}
+                                                        <XAxis dataKey="name" padding={{ left: 40, right: 40 }} fontSize={15} />
+                                                        {/* <YAxis /> */}
+                                                        <Tooltip wrapperStyle={{ padding: '5px', fontSize: '15px' }} />
+                                                        {/* <Legend /> */}
+                                                        <Line type="monotone" dataKey="value" stroke="#8884d8" strokeWidth={3} activeDot={{ r: 6 }}>
+                                                            <LabelList dataKey="value" position="top" fontSize={13} fill="#666" />
+                                                        </Line>
+                                                    </LineChart> : 
+                                                    <BarChart
+                                                        width={320}
+                                                        height={200}
+                                                        margin={{ top: 30, right: 20, bottom: 0, left: 20 }}
+                                                        data={trendData}
+                                                    >
+                                                        <XAxis dataKey="name" padding={{ left: 40, right: 40 }} fontSize={15} />
+                                                        <Tooltip wrapperStyle={{ padding: '5px', fontSize: '15px' }} />
+                                                        <Bar dataKey="value" barSize={40}>
+                                                            { trendData.map((entry, index) => (
+                                                                <Cell key={`cell-${index}`} fill={colors[index % colors.length]} />
+                                                            ))}
+                                                            <LabelList dataKey="value" position="top" fontSize={13} fill="#666" />
+                                                        </Bar>
+                                                    </BarChart>
+                                                }
 
-                                        </div>
+                                                {factorCards(trend.related_data)}
+                                                {/* <CommandItem >
+                                                    <small className="text-sm font-medium leading-none">{ trend.trend.keys.join(', ') }</small>
+                                                </CommandItem> */}
+                                            </div>                                        
 
-                                    </CommandGroup>
-
-                                ))}
+                                        </CommandGroup>
+                                    );
+                                })}
                                 {/* <CommandGroup heading="Factors">
                                     <CommandItem className="justify-between">
                                         <p style={{ width: '60%' }}>1. Net profit = Profit for the year.</p>
