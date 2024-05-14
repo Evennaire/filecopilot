@@ -792,7 +792,7 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
                             { includePopover ?
                               <Popover>
                                 <PopoverTrigger>{cell.values}</PopoverTrigger>
-                                <PopoverContent style={{width:'380px', height:'400px'}}
+                                <PopoverContent style={{width:'400px', height:'480px'}}
                                   onMouseDown={(e) => e.stopPropagation()} // 阻止事件冒泡到单元格的Mouse事件
                                   onMouseOver={(e) => e.stopPropagation()}
                                   onMouseUp={(e) => e.stopPropagation()}

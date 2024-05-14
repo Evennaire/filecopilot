@@ -38,20 +38,76 @@ class Node:
             return self_factor
         return self.factor_traverse(node.left) + self_factor + self.factor_traverse(node.right)
     
+    # def to_dict(self):
+    #     node_dict = {
+    #         'type': self.type,
+    #         'value': self.value
+    #     }
+    #     if self.left:
+    #         node_dict['left'] = self.left.to_dict()
+    #     if self.right:
+    #         node_dict['right'] = self.right.to_dict()
+    #     return node_dict
+    
+    def to_dict(self, merge_ops=['+', '*']):
+        # 定义操作符优先级
+        priority = {
+            '+': 1, '-': 1,
+            '*': 2, '/': 2
+        }
+
+        def recursive_collect(node, op):
+            if node is None:
+                return []
+
+            if node.type != 'OP' or node.value != op:
+                return [node]
+
+            collected = []
+            if node.left:
+                collected.extend(recursive_collect(node.left, op))
+            if node.right:
+                collected.extend(recursive_collect(node.right, op))
+            return collected
+
+        def build_dict(node):
+            if node.type != 'OP':
+                return {'type': node.type, 'value': node.value}
+
+            if node.value in merge_ops: # 一般只合并加法和乘法
+                children = recursive_collect(node, node.value)
+                children_dicts = [build_dict(child) for child in children if child is not None]
+                return {'type': node.type, 'value': node.value, 'children': children_dicts}
+            else:  # 对于不合并的操作符，保持明确的二元结构
+                left_dict = build_dict(node.left) if node.left else None
+                right_dict = build_dict(node.right) if node.right else None
+                return {'type': node.type, 'value': node.value, 'left': left_dict, 'right': right_dict}
+
+        return build_dict(self)
+    
     def evaluate(self, **vars):
         if self.type == 'NUMBER':
             return self.value
         elif self.type == 'VAR':
-            return vars[self.value]
+            if self.value in vars:
+                return vars[self.value]
+            else:
+                return None
         elif self.type == 'OP':
+            left_val = self.left.evaluate(**vars)
+            right_val = self.right.evaluate(**vars)
+            # 如果有空值，返回最小化影响的默认值
+            default_values = {'+': 0, '-': 0, '*': 1, '/': 1}
+            left_val, right_val = [default_values[self.value] if val is None else val for val in [left_val, right_val]]
+
             if self.value == '+':
-                return self.left.evaluate(**vars) + self.right.evaluate(**vars)
+                return left_val + right_val
             elif self.value == '-':
-                return self.left.evaluate(**vars) - self.right.evaluate(**vars)
+                return left_val - right_val
             elif self.value == '*':
-                return self.left.evaluate(**vars) * self.right.evaluate(**vars)
+                return left_val * right_val
             elif self.value == '/':
-                return self.left.evaluate(**vars) / self.right.evaluate(**vars)
+                return left_val / right_val
         raise ValueError("Unsupported operation")
 
 
@@ -137,7 +193,7 @@ class Formula:
 
         if self.ast != None:
             self.factor_keys = self.ast.factor_traverse(self.ast)
-            print("公式转换成功", self)
+            # print("公式转换成功", self)
     
     def __str__(self) -> str:
         return f'"{self.result_key}" = {str(self.ast)}' 
@@ -153,6 +209,11 @@ class Formula:
     
     def get_str(self):
         return self.__str__()
+    
+    def get_ast_json(self):
+        if self.ast:
+            return self.ast.to_dict()
+        return None
     
     def is_equivalent(self, other):
         """Compares two formulas to determine if they are equivalent."""
