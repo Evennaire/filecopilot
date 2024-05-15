@@ -16,9 +16,12 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+
+
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { PaperPlaneIcon, Pencil1Icon, Link2Icon, TokensIcon, ShadowInnerIcon, HomeIcon,OpenInNewWindowIcon } from "@radix-ui/react-icons"
+import { PaperPlaneIcon, Pencil1Icon, Link2Icon, TokensIcon, ShadowInnerIcon, HomeIcon,OpenInNewWindowIcon,CaretSortIcon } from "@radix-ui/react-icons"
 
 import { Separator } from "@/components/ui/separator"
 import {
@@ -97,6 +100,7 @@ import ParsingTaskBox from "@/components/file-parsing";
 import Daishangchuan from "@/components/daishangchuan"
 //
 import icon from "@/components/pics/icon-test.png";
+import CollapsibleProcessTitle from "@/components/coprocesstitle"
 
 
 
@@ -118,6 +122,11 @@ interface Message {
   content: string;
   role: string;
   src?: SrcInfo[];
+
+  progress?: number;
+  stage?: any;
+  variant?: string;
+  result?: any;
 }
 
 //function UserMessage({ message }: { message: Message }) {
@@ -143,23 +152,27 @@ interface Message {
     auditBadge: {
       cursor: 'pointer',
       backgroundColor: '#ffffff',
-      fontWeight: '500', // equivalent to 'font-medium'
+      fontWeight: '500', 
     },
   };
 
   const cardStyle = {
-    marginTop: '10px',
-    border: '1.8px solid #CBD5E1',
-    borderRadius: '20px',
-    borderBottomRightRadius: message.role === 'user' ? '0px' : '20px',
-    borderBottomLeftRadius: message.role === 'assistant' ? '0px' : '20px',
-    backgroundColor: message.role === 'user' ? '#CBD5E1' : '#FFFFFF',
-    boxShadow: '0 0 0 0',
-    padding: '10px 20px',
+    marginTop: "10px",
+    /* border: "1.8px solid #CBD5E1", */
+    border: "0px solid #CBD5E1",
+    /* borderRadius: "20px", */
+    /* borderBottomRightRadius: message.role === "user" ? "0px" : "20px", */
+    
+    /* borderBottomLeftRadius: message.role === "assistant" ? "0px" : "20px", */
+    backgroundColor: message.role === "user" ? "#FFFFFF" : "rgba(0,0,0,0)",
+    /* backgroundColor: '#ffffff', */
+    boxShadow: "0 0 0 0",
+    padding: "10px 20px",
 
-    flexDirection: 'row',
-    alignItems: 'center',
-    maxWidth: '75%',
+    flexDirection: "row",
+    alignItems: "center",
+   /*  maxWidth: "75%", */
+    width: "100%",
 
   };
 
@@ -187,6 +200,7 @@ interface Message {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: message.role === 'user' ? 'flex-end' : 'flex-start' }}>
       <Card style={cardStyle}>
+      <p>{message.role === 'user' ? 'user' : 'FileMind'}</p>
         <p className="text-sm">{message.content}</p>
         {/* 只显示“查看来源”链接 */}
         {message.src && message.src.length > 0 && (
@@ -197,9 +211,7 @@ interface Message {
         {showSrc && message.src && message.src.length > 0 && (
           <div className="mt-1">
             <ul>
-              {/* 遍历src列表，但只显示第一个相同filename的项 */}
               {message.src.map((srcItem, index) => (
-                // 检查是否是第一个相同filename的项
                 message.src.findIndex(item => item.src_file_name === srcItem.src_file_name) === index && (
                   <div className="invoice-item items-center justify-between" style={style.container} key={index}>
                     <div style={style.invoiceNumber}>{srcItem.src_file_name}</div>
@@ -331,6 +343,15 @@ function App(): JSX.Element {
     { content: 'What do you want me to do?', role: 'assistant' },
   ]);
 
+  // 显示过程
+  const [progressData, setProgressData] = useState([{ stage: "stage0" }]);
+
+  const renderProgressTitle = (stage, variant, result) => {
+    return (
+      <ProcessTitle stage={stage} variant={variant} show={"true"} result={result} />
+    );
+  };
+
   const [sendingMessage, setSendingMessage] = useState(false);
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -406,6 +427,19 @@ function App(): JSX.Element {
         setProcessTitleShow("block");
         setProcessTitleResult(progressData.result);
         setPstage(progressData.message);
+
+        // 历史过程可视化
+        const progressMessage = {
+          content: progressData.message.ans || "Processing...",
+          role: "assistant",
+          progress: progressData.progress,
+          stage: progressData.message,
+          variant: "Variant2",
+          result: progressData.result,
+        };
+
+        setMessages((messages) => [...messages, progressMessage]);
+
       }
       else {
         console.log("else!")
@@ -648,22 +682,6 @@ function App(): JSX.Element {
 
 
         <Card className="m-2" style={{ float: 'left', width: '210px', height: windowHeight, border: '0px', borderLeft: '0px', borderRadius: '0', boxShadow: '0 0 0 0' }} >
-
-          {/* <Command style={{}}>
-            <CommandList>
-              <CommandGroup heading={language === 'en' ? 'General' : '通用'}>
-                <CommandItem style={{}}>
-                  <p onClick={handleNavigateToHome} style={{ width: '100%', cursor: 'pointer' }}>{language === 'en' ? 'Home' : '主页'}</p></CommandItem>
-                <CommandItem>
-                  <p onClick={handleNavigateToDB} style={{ width: '100%', cursor: 'pointer' }}>{language === 'en' ? 'Database' : '数据库'}</p></CommandItem>
-              </CommandGroup>
-
-            
-
-
-
-            </CommandList>
-          </Command> */}
           <div className='container p-6'>
             <NavigationMenu orientation='vertical' className='p-2 h-5 py-6' style={{ width: '100%' }}>
               <NavigationMenuList className='flex-col gap-2 p-0 m-0 space-x-0' >
@@ -682,13 +700,51 @@ function App(): JSX.Element {
 
           </div>
 
-
-          <div style={{ position: 'fixed', bottom: 0, left: 0, width: '210px' }}>
-
-
-          </div>
-
         </Card>
+        <div>
+          <div
+            className="container justify-between items-center flex-box"
+            style={{ position: "fixed", bottom: 0, left: 0, borderRadius: "4px" }}
+          >
+            <div
+              className="container py-2 px-2 m-4 gap-2 items-center flex"
+              style={{
+                position: "fixed",
+                bottom: 0,
+                left: 0,
+                border: "1px solid #e3e8ef",
+                borderRadius: "8px",
+                width: "194px",
+              }}
+            >
+
+              {/* 用户切换（数据库切换） */}
+              <Avatar>
+                <AvatarImage src="" />
+                <AvatarFallback>CN</AvatarFallback>
+              </Avatar>
+              <select
+                className="justify-between items-center flex-box"
+                onChange={handleDdChange}
+                value={dbIndex}
+                style={{
+                  float: "left",
+                  fontSize: "14px",
+                  height: "30px",
+                  padding: "0 0px",
+                  cursor: "pointer",
+                  width: "80%",
+                }}
+              >
+                {dbs.map((database) => (
+                  <option key={database} value={database}>
+                    {database}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </div>
 
       </div>
       <Separator orientation="vertical" style={{ height: windowHeight }} />
@@ -712,7 +768,9 @@ function App(): JSX.Element {
 
                     <h4 className="scroll-m-20 text-base font-normal tracking-tight px-4 py-4">{language === 'en' ? 'My Copilot' : '我的文件助手'}</h4>
 
-                    <div className="flex round-md justify-between items-center " style={{ backgroundColor: "#e3e8ef", borderRadius: '10px', paddingLeft: '10px', paddingRight: '10px', marginRight: '10px' }}>
+                    {/* 原数据库选择UI */}
+
+                    {/* <div className="flex round-md justify-between items-center " style={{ backgroundColor: "#e3e8ef", borderRadius: '10px', paddingLeft: '10px', paddingRight: '10px', marginRight: '10px' }}>
 
                       <TokensIcon onClick={handleNavigateToDB} className="h-4 w-4" style={{ margin: 0, padding: 0, cursor: 'pointer' }} />
                       <p style={{ fontSize: '14px', paddingLeft: '10px' }}>{language === "en" ? "current database:" : "当前数据库:"}</p>
@@ -721,24 +779,37 @@ function App(): JSX.Element {
                           <option key={database} value={database}>{database}</option>
                         ))}
                       </select>
-                    </div>
+                    </div> */}
 
                   </div>
                   <Separator />
 
-                  <ScrollArea key={refreshFlag} className="rounded-md px-4 items-center justify-center" style={{ height: windowHeight * 0.76, width: windowWidth - 220 }}>
-                    <div className='chat-area'>
-
-                      {messages.map((message, index) => (
-                        <UserMessage key={index} message={message} handleSourceClick={handleSourceClick}/>
+                  <ScrollArea
+                    key={refreshFlag}
+                    className="rounded-md px-4 items-center justify-center"
+                    style={{ height: windowHeight * 0.76, width: windowWidth - 220 }}
+                  >
+                    <div className="chat-area">
+                     {messages.map((message, index) => (
+                        message.progress < 100 ? (
+                          
+                          <CollapsibleProcessTitle
+                          stage={message.stage}
+                            variant={message.variant}
+                            show={"block"}
+                            result={message.result}
+                          />
+                        ) : (
+                          <UserMessage
+                            key={index}
+                            message={message}
+                            handleSourceClick={handleSourceClick}
+                          />
+                        )
                       ))}
                       <ProcessTitle stage={pstage} variant={processTitleVariant} show={processTitleShow} result={processTitleResult} />
-
-
-
-                      <div style={{ marginTop: '38px' }}>
-                      </div>
-
+                     
+                      <div style={{ marginTop: "38px" }}></div>
                     </div>
                   </ScrollArea>
 

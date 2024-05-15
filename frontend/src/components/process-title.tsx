@@ -36,20 +36,25 @@ function ProcessTitle({ stage,variant,show,result}) {
 
   return (
     <Card className='process-visualization gap-3' style={{ display:show,marginTop: '10px',
-    border: '1.8px solid #CBD5E1',
-    borderRadius: '20px',
-    borderBottomRightRadius:'20px',
-    borderBottomLeftRadius: '0px' ,
-    backgroundColor:  '#FFFFFF',
-    boxShadow: '0 0 0 0',
-    padding: '10px 20px',
+    marginTop: "10px",
+    /* border: "1.8px solid #CBD5E1", */
+    border: "0px solid #CBD5E1",
+    /* borderRadius: "20px", */
+    /* borderBottomRightRadius: message.role === "user" ? "0px" : "20px", */
     
-    flexDirection: 'row',
-    alignItems: 'center',
-    maxWidth: '75%',
+    /* borderBottomLeftRadius: message.role === "assistant" ? "0px" : "20px", */
+    backgroundColor: "rgba(0,0,0,0)",
+    /* backgroundColor: '#ffffff', */
+    boxShadow: "0 0 0 0",
+    padding: "10px 20px",
+
+    flexDirection: "row",
+    alignItems: "center",
+   /*  maxWidth: "75%", */
+    width: "100%",
  }}>
       <div className='process-title flex gap-2' style={{ alignItems: "center" }}>
-        <img src={imageSrc} style={{ width: '30px', height: '30px' }} />
+        <img src={imageSrc} className="w-6 h-6" /* style={{ width: '30px', height: '30px' }} */ />
         <div style={{}}>
           <CardTitle className="font-light text-sm text-muted-foreground" style={{ fontSize: '14px' }}>
             {stage}...
@@ -75,3 +80,4 @@ function ProcessTitle({ stage,variant,show,result}) {
 }
 
 export default ProcessTitle;
+
