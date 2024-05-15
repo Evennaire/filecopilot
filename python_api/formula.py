@@ -49,7 +49,9 @@ class Node:
     #         node_dict['right'] = self.right.to_dict()
     #     return node_dict
     
-    def to_dict(self, merge_ops=['+', '*']):
+    # 可以合并相同操作符的子节点
+    # 如果有args，则加入evaluate的值
+    def to_dict(self, args={}, merge_ops=['+', '*', '-', '/']):
         # 定义操作符优先级
         priority = {
             '+': 1, '-': 1,
@@ -63,42 +65,41 @@ class Node:
             if node.type != 'OP' or node.value != op:
                 return [node]
 
-            collected = []
-            if node.left:
-                collected.extend(recursive_collect(node.left, op))
-            if node.right:
-                collected.extend(recursive_collect(node.right, op))
-            return collected
+            return recursive_collect(node.left, op) + recursive_collect(node.right, op)
 
         def build_dict(node):
+            res = {'type': node.type, 'value': node.value}
             if node.type != 'OP':
-                return {'type': node.type, 'value': node.value}
+                if args:
+                    res['data'] = args.get(node.value, None) if node.type == 'VAR' else node.value
 
-            if node.value in merge_ops: # 一般只合并加法和乘法
-                children = recursive_collect(node, node.value)
-                children_dicts = [build_dict(child) for child in children if child is not None]
-                return {'type': node.type, 'value': node.value, 'children': children_dicts}
-            else:  # 对于不合并的操作符，保持明确的二元结构
-                left_dict = build_dict(node.left) if node.left else None
-                right_dict = build_dict(node.right) if node.right else None
-                return {'type': node.type, 'value': node.value, 'left': left_dict, 'right': right_dict}
+            else:
+                if args:
+                    res['data'] = node.evaluate(**args)
+                if node.value in merge_ops: # 一般只合并加法和乘法
+                    children = recursive_collect(node, node.value)
+                    children_dicts = [build_dict(child) for child in children if child is not None]
+                    res['children'] = children_dicts
+                else:  # 对于不合并的操作符，保持明确的二元结构
+                    res['left'] = build_dict(node.left) if node.left else None
+                    res['right'] = build_dict(node.right) if node.right else None
+
+            return res
 
         return build_dict(self)
     
     def evaluate(self, **vars):
+        def get_default_value(op):
+            return {'+': 0, '-': 0, '*': 1, '/': 1}.get(op, 0)
+        
         if self.type == 'NUMBER':
             return self.value
         elif self.type == 'VAR':
-            if self.value in vars:
-                return vars[self.value]
-            else:
-                return None
+            return vars.get(self.value, get_default_value(self.value))
         elif self.type == 'OP':
             left_val = self.left.evaluate(**vars)
             right_val = self.right.evaluate(**vars)
-            # 如果有空值，返回最小化影响的默认值
-            default_values = {'+': 0, '-': 0, '*': 1, '/': 1}
-            left_val, right_val = [default_values[self.value] if val is None else val for val in [left_val, right_val]]
+            left_val, right_val = [get_default_value(self.value) if val is None else val for val in [left_val, right_val]]
 
             if self.value == '+':
                 return left_val + right_val
@@ -107,7 +108,7 @@ class Node:
             elif self.value == '*':
                 return left_val * right_val
             elif self.value == '/':
-                return left_val / right_val
+                return left_val / right_val if right_val != 0 else None
         raise ValueError("Unsupported operation")
 
 
@@ -213,6 +214,11 @@ class Formula:
     def get_ast_json(self):
         if self.ast:
             return self.ast.to_dict()
+        return None
+    
+    def get_ast_json_with_data(self, **args):
+        if self.ast:
+            return self.ast.to_dict(args)
         return None
     
     def is_equivalent(self, other):

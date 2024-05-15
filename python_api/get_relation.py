@@ -14,6 +14,9 @@ def para_similarity(para1, para2):
     s2 = set(para2["keys"].values())
     return len(s1 & s2) / len(s1 | s2)
 
+def are_floats_equal(a: float, b: float, epsilon: float = 1e-10) -> bool:
+    return abs(a - b) < epsilon * max(abs(a), abs(b))
+    
 def get_factors_from_formulas(tuple, formulas, db):
     value = tuple["value"]
     keys = list(tuple["keys"].values())
@@ -61,7 +64,8 @@ def get_factors_from_formulas(tuple, formulas, db):
         evaluation_res = {
             "left": result_value,
             "right": formula_value,
-            "equal": formula_value == value
+            "correct": are_floats_equal(result_value, formula_value),
+            "ast": formula.get_ast_json_with_data(**args),
         }
         evaluation_results.append(evaluation_res)
         involved_items_per_formula.append(involved_items_per_factor)
@@ -179,7 +183,7 @@ def get_relations(value_tuple, all_formulas, database_name):
     formulas = []
     for value_formula_with_factor in value_formulas_with_factors:
         formula, factors, evaluation = value_formula_with_factor
-        formula_data = {"str": formula.get_str(), "result": formula.get_result_key(), "ast": formula.get_ast_json()}
+        formula_data = {"str": formula.get_str(), "result": formula.get_result_key()}
         formulas.append({"formula": formula_data, "factors": factors, "evaluation": evaluation})
 
     # formulas = [x[0].get_str() for x in value_formulas_with_factors]
@@ -216,11 +220,14 @@ if __name__ == "__main__":
 
     print("Evaluate")
     formula = Formula('"总资产" =("合营企业资产"+"联营企业资产") / 2 + "本司资产"')
-    print(formula.evaluate(合营企业资产=100, 联营企业资产=None, 本司资产=300, 总资产=220, 其他=999))
+    args = {"合营企业资产": 100, "联营企业资产": None, "本司资产": 300}
+    print(formula.evaluate(**args))
+    print(json.dumps(formula.get_ast_json_with_data(**args), ensure_ascii=False, indent=4))
     print(formula.get_str())
 
     formula = Formula("\"所有者权益(或股东权益)合计\"=\"实收资本(或股本)\"+\"其他权益工具\"-\"资本公积\"-\"减：库存股\"+\"其他综合收益\"+\"盈余公积\"+\"未分配利润\"")
     print("AST json: ", json.dumps(formula.get_ast_json(), ensure_ascii=False, indent=4))
+    print("AST json: ", json.dumps(formula.get_ast_json_with_data(实收资本=100, 其他权益工具=None, 资本公积=50, 减库存股=10, 其他综合收益=20, 盈余公积=30, 未分配利润=40), ensure_ascii=False, indent=4))
 
     # formula_strings = ['"D" = ("A" + "/.)B") + "C"', formula.get_str()]
     # formulas = [Formula(formula_string) for formula_string in formula_strings]

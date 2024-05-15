@@ -1,7 +1,32 @@
 import React, { Component, CSSProperties } from 'react';
 import { isDescendant } from '@/lib/react-sortable-tree/utils/tree-data-utils.js';
 import classnames from '@/lib/react-sortable-tree/utils/classnames.js';
-import '@/lib/react-sortable-tree/node-renderer-default.css';
+import '@/lib/react-sortable-tree/node-renderer-custom.css';
+
+import { Badge } from "@/components/ui/badge";
+import FactorCard from '@/components/factor-card';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogFooter,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
+
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+
+// import ExcelReader from "@/components/excel-reader";
+import SourceDialog from '@/components/source-dialog';
+import { truncateValue } from "@/components/utils";
 
 interface CustomNodeRendererProps {
   scaffoldBlockPxWidth: number;
@@ -131,6 +156,9 @@ class CustomNodeRenderer extends Component<CustomNodeRendererProps> {
             >
               {handle}
               <div className={classnames('rst__rowContents', !canDrag && 'rst__rowContentsDragDisabled', rowDirectionClass)}>
+                {/* { node.preOp && <span className='circle-badge'>{ node.preOp }</span> } */}
+                { node.preOp && <Badge variant="outline" className='circle-badge'>{ node.preOp }</Badge> }
+
                 <div className={classnames('rst__rowLabel', rowDirectionClass)}>
                   <span className={classnames('rst__rowTitle', node.subtitle && 'rst__rowTitleWithSubtitle')}>
                     {typeof nodeTitle === 'function' ? nodeTitle({ node, path, treeIndex }) : nodeTitle}
@@ -148,7 +176,14 @@ class CustomNodeRenderer extends Component<CustomNodeRendererProps> {
                     </div>
                   ))}
                 </div>
+
+                {/* { node.factor && <Badge variant="outline" style={{ backgroundColor: 'white' }}>{ truncateValue(node.factor.para.value, 5, 3) }</Badge> } */}
+      
+                <div>
+                  { node.factor && <SourceDialog src={node.factor.src} /> }
+                </div>
               </div>
+              {/* <FactorCard title={node.title} factor={node.factor}/> */}
             </div>
           )}
         </div>

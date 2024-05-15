@@ -23,29 +23,9 @@ import {
     CommandShortcut,
 } from "@/components/ui/command"
 
-import {
-    Card,
-    CardContent,
-    CardFooter,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from "@/components/ui/card"
-
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogFooter,
-    DialogTitle,
-    DialogTrigger,
-} from "@/components/ui/dialog"
-  
-
 // import testpic from "@/api/testpic.png"
 
-import config, { SrcInfo } from './utils';
+import config, { SrcInfo, truncateValue } from './utils';
 import { ScrollArea } from "@radix-ui/react-scroll-area";
 
 // import { LineChart } from "@mui/x-charts/LineChart";
@@ -56,8 +36,9 @@ import SortableTree from 'react-sortable-tree';
 import 'react-sortable-tree/style.css'; // This only needs to be imported once in your app
 import FileExplorerTheme from 'react-sortable-tree-theme-minimal';
 
-import ExcelReader from "./excel-reader";
-import CustomNodeRenderer from './custom-node-renderer';
+import ExcelReader from "@/components/excel-reader";
+import FactorCard from "@/components/factor-card";
+import CustomNodeRenderer from '@/components/custom-node-renderer';
 
 interface AuditInfoProps {
     src: SrcInfo;
@@ -106,65 +87,6 @@ function AuditInfo({ src }: AuditInfoProps) {
     const { content } = cellInfo;
     const { formulas, trends, para } = content;
 
-    // 如果是字符串，太长时截断
-    function truncateValue(value: string | number | null, frontLength: number, backLength: number): any {
-        if (!value) return "未知";
-        if (typeof value === 'number') return value;
-        if (value.length > frontLength + backLength) {
-          return `${value.slice(0, frontLength)}...${value.slice(-backLength)}`;
-        }
-        return value;
-      }
-
-    const factorCards = (factors: any) => {
-        return (
-            <div>
-                { Object.entries(factors).map(([key, data]: [string, any]) => {
-                    if (!data) return null;
-                    // 如果 data 为数组，则取第一个元素；如果data为对象，则直接使用
-                    const factor = Array.isArray(data) ? data[0] : data;
-                    
-                    return (
-                        <Card key={key} style={{ margin: '5px', padding: '10px' }}>
-                            <span>{key}:</span>
-                            <small className="block text-gray-500">
-                                Value: <b>{ truncateValue(factor.para.value, 5, 3) }</b>
-                            </small>
-
-                            <small className="block text-gray-500">
-                                Labels: &nbsp;
-                                { Object.values(factor.para.keys).join(' · ')}
-                                {/* { Object.entries(factor.para.keys).map(([label, value]: [string, string], index: number) => (
-                                    // <Badge variant="outline" style={{ backgroundColor: '#dddddd', margin: '3px' }} className="text-xs" key={index}>{ value }</Badge>
-                                    <span>&nbsp;<u>{ value }</u>&nbsp;</span>
-                                ))} */}
-                            </small>
-                            {/* <Badge onClick={() => onGoToSource && onGoToSource(factor.src)}>Go to source</Badge> */}
-                            <Dialog>
-                            <DialogTrigger>
-                                {/* <Badge variant="outline" style={{ backgroundColor: 'white' }}>查看详情</Badge> */}
-                                <Badge variant="outline" className="link-badge">查看来源</Badge>
-                            </DialogTrigger>
-                            <DialogContent style={{ maxWidth: '640px', maxHeight: '500px' }}>
-                                <DialogHeader>
-                                    <DialogTitle>关联数据来源</DialogTitle>
-                                </DialogHeader>
-                                <ExcelReader
-                                    initialFilename={factor.src.src_file_name}
-                                    initialSrcInfo={factor.src}
-                                    pageHeight={480}
-                                    pageWidth={600}
-                                    previewMode={true}
-                                />
-                            </DialogContent>
-                        </Dialog>
-                        </Card>
-                    )}
-                )}
-            </div>
-        );
-    };
-
     const MyTreeComponent = () => {
         const [treeData, setTreeData] = useState([
             { title: 'Formula', children: [
@@ -184,27 +106,6 @@ function AuditInfo({ src }: AuditInfoProps) {
             </div>
         );
     };
-
-    // function convertAstToTreeData(astNode) {
-    //     if (!astNode) return [];
-    
-    //     const { type, value, left, right } = astNode;
-    //     const title = `${type === 'VAR' ? `"${value}"` : value}`;
-    //     const children = [];
-    
-    //     if (left) {
-    //         children.push(convertAstToTreeData(left));
-    //     }
-    //     if (right) {
-    //         children.push(convertAstToTreeData(right));
-    //     }
-    
-    //     return {
-    //         title,
-    //         children,
-    //         expanded: true // 确保所有节点默认展开
-    //     };
-    // }
 
     // function convertAstToTreeData(astNode) {
     //     if (!astNode) return [];
@@ -236,66 +137,105 @@ function AuditInfo({ src }: AuditInfoProps) {
     //         children
     //     };
     // }
-    function convertAstToTreeData(astNode) {
-        if (!astNode) return [];
-    
-        let title = "";
-        if (astNode.type === 'VAR') {
-            // 直接使用变量名
-            title = astNode.value;
-        } else if (astNode.type === 'OP') {
-            // 对于操作符，我们尝试构造一个表达式作为节点标题
-            title = astNode.value;
-        } else {
-            // 其他类型（如数字），直接使用值
-            title = astNode.value.toString();
-        }
-    
-        const children = [];
-        if (astNode.children) {
-            // 处理合并运算的子节点
-            astNode.children.forEach(child => {
-                children.push(convertAstToTreeData(child));
-            });
-        } else {
-            // 处理非合并运算的子节点
-            if (astNode.left) {
-                children.push(convertAstToTreeData(astNode.left));
+    function convertFormulaToTreeData(formula) {
+        let nodeCnt = 0;
+        function convertAstToTreeData(astNode, preOp=null, isRoot=false) {
+            if (!astNode) return [];
+            nodeCnt++;
+            const opMap = {"+": "求和", "-": "作差", "*": "求积", "/": "求商", "^": "求幂"};
+        
+            let title = "";
+            let factor = null;
+            if (astNode.type === 'VAR') {
+                // 直接使用变量名
+                title = astNode.value;
+                factor = formula.factors[title];
+            } else if (astNode.type === 'OP') {
+                // TODO 对于操作符，尝试构造一个表达式作为节点标题
+                title = `${opMap[astNode.value]}中间值`;
+            } else {
+                // 其他类型（如数字），直接使用值
+                title = astNode.value.toString();
             }
-            if (astNode.right) {
-                children.push(convertAstToTreeData(astNode.right));
+            
+            // 只有 OP 类型的节点才有子节点
+            const children = [];
+            if (astNode.children) {
+                astNode.children.forEach((child, index) => {
+                    // 除了第一个子节点外，其他子节点都有前缀操作符
+                    const op = index === 0 ? '=' : astNode.value;
+                    children.push(convertAstToTreeData(child, op));
+                });
+            } else {
+                // 处理非合并运算的子节点
+                if (astNode.left) {
+                    children.push(convertAstToTreeData(astNode.left, "="));
+                }
+                if (astNode.right) {
+                    children.push(convertAstToTreeData(astNode.right, astNode.value));
+                }
             }
+            let subtitle = factor ? Object.values(factor.para.keys).join(' · ') : null;
+            if (isRoot) {
+                title = formula.formula.result; // 根节点显示等号左侧key
+                subtitle = formula.evaluation.correct ? '公式验证通过' : `公式不成立，实际值为${formula.evaluation.left}`;
+            }
+            const key_name = truncateValue(title, 4, 3);
+            // const value = factor ? truncateValue(factor.para.value, 5, 3) : ''
+            const value = truncateValue(astNode.data);
+        
+            return {
+                title: `${key_name}: ${value}`,
+                subtitle,
+                children,
+                type: astNode.type, // 保留 type 属性以便在样式化时使用
+                expanded: isRoot, // 根节点默认展开
+                factor,
+                preOp,
+                isRoot,
+            };
         }
-    
-        return {
-            title,
-            children,
-            type: astNode.type, // 保留 type 属性以便在样式化时使用
-            expanded: true // 确保所有节点默认展开
-        };
+
+        return { "tree": convertAstToTreeData(formula.evaluation.ast, null, true), "nodeNum": nodeCnt };
     }
 
     const FormulaTree = ({ formula }) => {
-        const [treeData, setTreeData] = useState([convertAstToTreeData(formula.ast)]);
+        // 获得 treeData 和 node_cnt
+        const { tree, nodeNum } = convertFormulaToTreeData(formula);
+        const [treeData, setTreeData] = useState([tree]);
 
         const getNodeProps = ({ node, path }) => ({
             style: {
-                boxShadow: node.type === 'VAR' ? '0 0 5px blue' : 'none',
-                color: node.type === 'OP' ? 'red' : 'black',
-                background: node.children && node.children.length > 0 ? 'lightgray' : 'none',
-                width: node.type === 'OP' ? '100px' : 'auto',  // 设置操作符节点的宽度为100px
+                // boxShadow: node.type === 'VAR' ? '0 0 5px blue' : 'none',
+                color: node.type === 'OP'
+                    ? node.isRoot
+                        ? formula.evaluation.correct
+                            ? 'green'
+                            : 'red'
+                        : '#0074D9' // blue
+                    : 'black',
+                // background: node.children && node.children.length > 0 ? 'lightgray' : 'none',
+                // width: node.type === 'OP' ? '100px' : 'auto',
             },
-            
         });
+
+        const rowHeight = 84; // default height is 62
+        function getContainerHeight() {
+            const offset = 25;
+            const nodeMargin = 0; // 节点间距
+            // const nodeNum = Object.keys(formula.factors).length + 1; // 节点数量
+            const height = rowHeight * nodeNum + nodeMargin * (nodeNum - 1) + offset;
+            return height;
+        }
     
         return (
-            <div style={{ height: '300px', minHeight: '150px', maxHeight: '600px', overflow: 'auto' }}>
+            <div style={{ height: `${getContainerHeight()}px`, minHeight: '150px', overflow: 'auto' }}>
                 <SortableTree
                     treeData={treeData}
                     onChange={setTreeData}
-                    // canDrag={false} // 如果不需要拖拽功能，设置为false
-                    rowHeight={54} // default is 62
-                    scaffoldBlockPxWidth={36} // default is 44
+                    canDrag={false} // 不需要拖拽功能
+                    rowHeight={rowHeight} // default height is 62
+                    scaffoldBlockPxWidth={24} // default is 44
                     // style={{ height: 'auto' }}
                     // theme={FileExplorerTheme}
                     generateNodeProps={getNodeProps}
@@ -306,7 +246,7 @@ function AuditInfo({ src }: AuditInfoProps) {
     };
 
     return (
-        <Tabs defaultValue="paras" className="w-[365px] h-[400px] justify-between align-center">
+        <Tabs defaultValue="paras" className="w-[375px] h-[400px] justify-between align-center">
             {/* 确保在cellInfo初始化后使用 */}
             {cellInfo?.content && (
                 <React.Fragment>
@@ -318,7 +258,7 @@ function AuditInfo({ src }: AuditInfoProps) {
                     </TabsList>
                     <TabsContent value="paras">
                         <Command>
-                            <CommandList className="max-h-[400px]">
+                            <CommandList className="max-h-[410px]">
                                 <CommandGroup key={0} heading={ <b>单元格值</b> } className="text-base">
                                     <CommandItem >
                                         
@@ -349,31 +289,21 @@ function AuditInfo({ src }: AuditInfoProps) {
                     </TabsContent>
                     <TabsContent value="formulas">
                         <Command>
-                            <CommandList className="max-h-[400px]">
+                            <CommandList className="max-h-[410px]">
 
                                 {/* <MyTreeComponent /> */}
                                 {formulas.map((formula: any, index: number) => (
                                     <CommandGroup key={index} heading={ <b>Formula {index + 1} </b>}> 
                                     
                                         <div>
-                                            <CommandItem >
+                                            {/* <CommandItem >
                                                 <small className="text-sm font-medium leading-none">{ formula.formula.str }</small>
-                                            </CommandItem>
-                                            {/* <div style={{ height: 300 }}>
-                                                <SortableTree
-                                                treeData={formula.formula.ast}
-                                                // onChange={treeData => setTreeData(treeData)}
-                                                />
-                                            </div> */}
-                                            <FormulaTree formula={formula.formula} />
-                                            {/* {Object.entries(formula.factors).map(([key, factor]: [string, any]) => (
-                                                factor && <Card key={key} style={{ margin: '5px', padding: '10px' }}>
-                                                    <span>{key}:</span>
-                                                    <small className="block text-gray-500">Details: {JSON.stringify(factor.para.keys)}</small>
-                                                    <Badge variant="outline" style={{ backgroundColor: 'white' }}>Go to source</Badge>
-                                                </Card>
-                                            ))} */}
-                                            { factorCards(formula.factors) }
+                                            </CommandItem> */}
+
+                                            <FormulaTree formula={formula} />
+
+                                            {/* { factorCards(formula.factors) } */}
+                                            {/* { Object.entries(formula.factors).map(([key, data]: [string, any]) => <FactorCard title={key} factor={data} />)} */}
                                         </div>
 
                                     </CommandGroup>
@@ -388,7 +318,7 @@ function AuditInfo({ src }: AuditInfoProps) {
                     </TabsContent>
                     <TabsContent value="trends">
                         <Command>
-                            <CommandList className="max-h-[400px]">
+                            <CommandList className="max-h-[410px]">
                                 {trends.map((trend: any, index: number) => {
                                     const trendData = Object.entries(trend.related_data).reduce((acc: any[], [key, data]: [string, any[]]) => {
                                             if (data.length > 0 && data[0].para) {
@@ -403,7 +333,10 @@ function AuditInfo({ src }: AuditInfoProps) {
                                     return (
                                         <CommandGroup key={index} heading={
                                             <b>Trend {index + 1}: 不同 <span style={{ color:'#0074D9' }}>{trend.trend.label}</span> 的 <span style={{ color:'#0074D9' }}>{para.keys.行标题}-{para.keys.列标题}</span></b> 
-                                        }>              
+                                        }>
+                                            {/* <CommandItem >
+                                                <small className="text-sm font-medium leading-none">{ trend.trend.keys.join(', ') }</small>
+                                            </CommandItem> */}
                                             <div>
                                                 { ["时间", "时刻", "日", "日期", "年", "年份", "年度", "年月", "月", "月份", "季度", "周", "星期"].includes(trend.trend.label) ?
                                                     <LineChart 
@@ -438,11 +371,12 @@ function AuditInfo({ src }: AuditInfoProps) {
                                                     </BarChart>
                                                 }
 
-                                                {factorCards(trend.related_data)}
-                                                {/* <CommandItem >
-                                                    <small className="text-sm font-medium leading-none">{ trend.trend.keys.join(', ') }</small>
-                                                </CommandItem> */}
-                                            </div>                                        
+                                            </div>
+                                            {/* {factorCards(trend.related_data)} */}
+                                            { Object.entries(trend.related_data).map(([key, data]: [string, any]) => {
+                                                if (!data) return null;
+                                                return (<FactorCard key={key} title={key} factor={data[0]} />);
+                                            })}
 
                                         </CommandGroup>
                                     );
@@ -466,7 +400,7 @@ function AuditInfo({ src }: AuditInfoProps) {
                             <CheckIcon className="h-4 w-4" />
                         </Button> */}
                         <Command>
-                            <CommandList className="max-h-[400px]">
+                            <CommandList className="max-h-[410px]">
                                 <CommandGroup heading={ <b>Source Info</b> }>
                                     <CommandItem className="justify-left">
                                         文件名： <b>{src.src_file_name}</b>

@@ -23,4 +23,16 @@ export interface SrcInfo {
     src_col: number;
 }
 
+// 如果是字符串，太长时截断
+export function truncateValue(value: string | number | null, frontLength=5, backLength=3): any {
+    if (value === null) return "未知";
+    // 数字只保留最多2位小数
+    if (typeof value === 'number')
+        return Number.isInteger(value) ? value : value.toFixed(2);
+    if (value.length > frontLength + backLength) {
+        return `${value.slice(0, frontLength)}...${value.slice(-backLength)}`;
+    }
+    return value;
+}
+
 export default config;

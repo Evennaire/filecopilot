@@ -42,3 +42,17 @@
     /* gray */
     background-color: #f8f9fa;
 }
+
+.circle-badge {
+    /* border-radius: 50%; */
+    border-width: 0px;
+    width: 24px;
+    height: 24px;
+    margin-right: 6px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: white;
+    /* color: white; */
+    font-size: 16px;
+}
