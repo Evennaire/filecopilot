@@ -25,7 +25,7 @@ export interface SrcInfo {
 
 // 如果是字符串，太长时截断
 export function truncateValue(value: string | number | null, frontLength=5, backLength=3): any {
-    if (value === null) return "未知";
+    if (value === null || value === undefined) return '未知';
     // 数字只保留最多2位小数
     if (typeof value === 'number')
         return Number.isInteger(value) ? value : value.toFixed(2);

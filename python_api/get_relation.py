@@ -15,6 +15,8 @@ def para_similarity(para1, para2):
     return len(s1 & s2) / len(s1 | s2)
 
 def are_floats_equal(a: float, b: float, epsilon: float = 1e-10) -> bool:
+    if a is None or b is None:
+        return False
     return abs(a - b) < epsilon * max(abs(a), abs(b))
     
 def get_factors_from_formulas(tuple, formulas, db):
@@ -59,7 +61,7 @@ def get_factors_from_formulas(tuple, formulas, db):
 
         result_item = find_item_by_key(formula.get_result_key(), db)
         result_value = result_item["para"]["value"] if result_item else None # value可能为空
-        args = {factor: item["para"]["value"] for factor, item in involved_items_per_factor.items() if item and item["para"]["value"]}
+        args = {factor: item["para"]["value"] for factor, item in involved_items_per_factor.items() if item } #  and item["para"]["value"] is not None} # 空值也加入
         formula_value = formula.evaluate(**args)
         evaluation_res = {
             "left": result_value,
@@ -206,7 +208,7 @@ if __name__ == "__main__":
     database_name = "test"
     db = DBManager.get_data(database_name)
 
-    value_id = 136 # 952 # 492 # 1076 # 1398 # 60 # 426 流动资产合计
+    value_id = 176 # 136 # 952 # 492 # 1076 # 1398 # 60 # 426 流动资产合计
     value_tuple = db[value_id]['content']['para']
 
     # formula_strings = ["资产总计 =非流动资产合计+流动资产合计"]
@@ -228,6 +230,7 @@ if __name__ == "__main__":
     formula = Formula("\"所有者权益(或股东权益)合计\"=\"实收资本(或股本)\"+\"其他权益工具\"-\"资本公积\"-\"减：库存股\"+\"其他综合收益\"+\"盈余公积\"+\"未分配利润\"")
     print("AST json: ", json.dumps(formula.get_ast_json(), ensure_ascii=False, indent=4))
     print("AST json: ", json.dumps(formula.get_ast_json_with_data(实收资本=100, 其他权益工具=None, 资本公积=50, 减库存股=10, 其他综合收益=20, 盈余公积=30, 未分配利润=40), ensure_ascii=False, indent=4))
+
 
     # formula_strings = ['"D" = ("A" + "/.)B") + "C"', formula.get_str()]
     # formulas = [Formula(formula_string) for formula_string in formula_strings]

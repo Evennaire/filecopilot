@@ -38,20 +38,11 @@ class Node:
             return self_factor
         return self.factor_traverse(node.left) + self_factor + self.factor_traverse(node.right)
     
-    # def to_dict(self):
-    #     node_dict = {
-    #         'type': self.type,
-    #         'value': self.value
-    #     }
-    #     if self.left:
-    #         node_dict['left'] = self.left.to_dict()
-    #     if self.right:
-    #         node_dict['right'] = self.right.to_dict()
-    #     return node_dict
-    
     # 可以合并相同操作符的子节点
     # 如果有args，则加入evaluate的值
-    def to_dict(self, args={}, merge_ops=['+', '*', '-', '/']):
+    def to_dict(self, args=None, merge_ops=['+', '*', '-', '/']):
+        print(self.type, self.value)
+        print("args:", args)
         # 定义操作符优先级
         priority = {
             '+': 1, '-': 1,
@@ -70,11 +61,11 @@ class Node:
         def build_dict(node):
             res = {'type': node.type, 'value': node.value}
             if node.type != 'OP':
-                if args:
+                if args is not None:
                     res['data'] = args.get(node.value, None) if node.type == 'VAR' else node.value
 
             else:
-                if args:
+                if args is not None:
                     res['data'] = node.evaluate(**args)
                 if node.value in merge_ops: # 一般只合并加法和乘法
                     children = recursive_collect(node, node.value)
