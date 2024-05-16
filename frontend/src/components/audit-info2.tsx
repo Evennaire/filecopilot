@@ -138,10 +138,9 @@ function AuditInfo({ src }: AuditInfoProps) {
     //     };
     // }
     function convertFormulaToTreeData(formula) {
-        let nodeCnt = 0;
+        let visuableCnt = 1; // 根节点一定可见
         function convertAstToTreeData(astNode, preOp=null, isRoot=false) {
             if (!astNode) return [];
-            nodeCnt++;
             const opMap = {"+": "求和", "-": "作差", "*": "求积", "/": "求商", "^": "求幂"};
         
             let title = "";
@@ -175,7 +174,11 @@ function AuditInfo({ src }: AuditInfoProps) {
                     children.push(convertAstToTreeData(astNode.right, astNode.value));
                 }
             }
-            let subtitle = factor ? Object.values(factor.para.keys).join(' · ') : null;
+
+            const expanded = isRoot; // 目前根节点默认展开
+            if (expanded) visuableCnt += children.length;
+
+            let subtitle = factor ? Object.values(factor.para.keys).join(' · ') : ' '; // 空格占位
             if (isRoot) {
                 title = formula.formula.result; // 根节点显示等号左侧key
                 subtitle = formula.evaluation.correct ? '公式验证通过' : `公式不成立，实际值为${formula.evaluation.left}`;
@@ -189,20 +192,21 @@ function AuditInfo({ src }: AuditInfoProps) {
                 subtitle,
                 children,
                 type: astNode.type, // 保留 type 属性以便在样式化时使用
-                expanded: isRoot, // 根节点默认展开
+                expanded,
                 factor,
                 preOp,
                 isRoot,
             };
         }
 
-        return { "tree": convertAstToTreeData(formula.evaluation.ast, null, true), "nodeNum": nodeCnt };
+        return { "tree": convertAstToTreeData(formula.evaluation.ast, null, true), "initVisuableNum": visuableCnt };
     }
 
     const FormulaTree = ({ formula }) => {
         // 获得 treeData 和 node_cnt
-        const { tree, nodeNum } = convertFormulaToTreeData(formula);
+        const { tree, initVisuableNum } = convertFormulaToTreeData(formula);
         const [treeData, setTreeData] = useState([tree]);
+        const [visuableNum, setVisuableNum] = useState(initVisuableNum);
 
         const getNodeProps = ({ node, path }) => ({
             style: {
@@ -223,9 +227,15 @@ function AuditInfo({ src }: AuditInfoProps) {
         function getContainerHeight() {
             const offset = 25;
             const nodeMargin = 0; // 节点间距
-            // const nodeNum = Object.keys(formula.factors).length + 1; // 节点数量
-            const height = rowHeight * nodeNum + nodeMargin * (nodeNum - 1) + offset;
+            const height = rowHeight * visuableNum + nodeMargin * (visuableNum - 1) + offset;
             return height;
+        }
+
+        function onVisibilityToggle({ treeData, node, expanded }) {
+            // 计算可见节点数的变化
+            const nodeCnt = (node.children || []).length;
+            const change = expanded ? nodeCnt : -nodeCnt;
+            setVisuableNum(visuableNum + change);
         }
     
         return (
@@ -236,6 +246,7 @@ function AuditInfo({ src }: AuditInfoProps) {
                     canDrag={false} // 不需要拖拽功能
                     rowHeight={rowHeight} // default height is 62
                     scaffoldBlockPxWidth={24} // default is 44
+                    onVisibilityToggle={onVisibilityToggle}
                     // style={{ height: 'auto' }}
                     // theme={FileExplorerTheme}
                     generateNodeProps={getNodeProps}
