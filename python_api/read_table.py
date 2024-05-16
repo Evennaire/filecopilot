@@ -860,42 +860,6 @@ def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick,
     print(formulas_with_src)
     return results, formulas_with_src, sheet_info
 
-# 见 db_manager.py
-# def get_unique_str(item):
-#     if "src" in item:
-#         return "_".join([str(i) for i in item["src"].values()])
-#     elif "para" in item:
-#         return "_".join([str(i) for i in item["para"]])
-#     return ""
-
-# 见 db_manager.py
-# # 用文件模拟数据库
-# def update_db(res: list):
-#     db_path = "db.json"
-#     db = []
-#     if os.path.exists(db_path):
-#         with open(db_path, 'r', encoding='utf-8') as f:
-#             db = json.load(f)
-
-#     # 重复的不要创建新id
-#     cur_id = len(db)
-#     data_dict = {get_unique_str(item["content"]): item for item in db}
-
-#     for item in res:
-#         unique_str = get_unique_str(item)
-#         if unique_str not in data_dict:
-#             data_dict[unique_str] = ({'id': cur_id, 'content': item})
-#             cur_id += 1
-#             # data_dict[unique_str] = item
-#         else:
-#             # 更新
-#             data_dict[unique_str]["content"] = item
-
-#     db = list(data_dict.values())
-#     # db.extend([{'id': db_index_base + i, 'content': item} for i, item in enumerate(res)])
-#     with open(db_path, 'w', encoding='utf-8') as f:
-#         json.dump(db, f, ensure_ascii=False, indent=4)
-
 
 if __name__ == "__main__":
 

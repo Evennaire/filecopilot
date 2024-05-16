@@ -114,13 +114,6 @@ class DBManager:
         DBManager.save(database_name)
         return need_embedding_update
 
-    # TODO:这个函数是否可以删掉
-    @staticmethod
-    def update_and_save(res: list, database_name):
-        DBManager.load(database_name)
-        DBManager.update(res, database_name)
-        DBManager.save(database_name)
-
     @staticmethod
     def get_all_data_by_filename(file_name, database_name):
         DBManager.load(database_name)
@@ -134,8 +127,8 @@ class DBManager:
 
                 # 添加关系
                 from get_relation import get_relations
-                value_tuple = data['content']["para"]
-                formulas, trends = get_relations(value_tuple, [Formula(existing['formula_str']) for existing in DBManager._formulas], database_name)
+                target_content = data['content']
+                formulas, trends = get_relations(target_content, [Formula(existing['formula_str'], existing['src']) for existing in DBManager._formulas], database_name)
                 data['content']["formulas"] = formulas
                 data['content']["trends"] = trends
 
@@ -199,8 +192,8 @@ class DBManager:
 
                 # 添加关系
                 from get_relation import get_relations
-                value_tuple = data['content']["para"]
-                formulas, trends = get_relations(value_tuple, [Formula(existing['formula_str']) for existing in DBManager._formulas], database_name)
+                target_content = data['content']
+                formulas, trends = get_relations(target_content, [Formula(existing['formula_str'], existing['src']) for existing in DBManager._formulas], database_name)
                 data['content']["formulas"] = formulas
                 data['content']["trends"] = trends
 
@@ -222,8 +215,8 @@ class DBManager:
 
                 # 添加关系
                 from get_relation import get_relations
-                value_tuple = data['content']["para"]
-                formulas, trends = get_relations(value_tuple, [Formula(existing['formula_str']) for existing in DBManager._formulas], database_name)
+                target_content = data['content']
+                formulas, trends = get_relations(target_content, [Formula(existing['formula_str'], existing['src']) for existing in DBManager._formulas], database_name)
                 data['content']["formulas"] = formulas
                 data['content']["trends"] = trends
 
@@ -270,7 +263,7 @@ class DBManager:
             formula = formula_with_src[0]
             src = formula_with_src[1]
             is_duplicate = False
-            for existing_formula in [Formula(existing['formula_str']) for existing in DBManager._formulas]:
+            for existing_formula in [Formula(existing['formula_str'], existing['src']) for existing in DBManager._formulas]:
                 if formula.is_equivalent(existing_formula):
                     is_duplicate = True
                     break

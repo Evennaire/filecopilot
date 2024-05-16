@@ -175,7 +175,7 @@ function AuditInfo({ src }: AuditInfoProps) {
                 }
             }
 
-            const expanded = isRoot; // 目前根节点默认展开
+            const expanded = isRoot && !formula.evaluation.correct; // 出错的根节点默认展开，其他都折叠
             if (expanded) visuableCnt += children.length;
 
             let subtitle = factor ? Object.values(factor.para.keys).join(' · ') : ' '; // 空格占位
@@ -294,9 +294,6 @@ function AuditInfo({ src }: AuditInfoProps) {
                                 </CommandGroup>
                             </CommandList>
                         </Command>
-                        {/* <Button variant="secondary" size="icon">
-                            <CheckIcon className="h-4 w-4" />
-                        </Button> */}
                     </TabsContent>
                     <TabsContent value="formulas">
                         <Command>
@@ -323,9 +320,6 @@ function AuditInfo({ src }: AuditInfoProps) {
                             </CommandList>
                             
                         </Command>
-                        {/* <Button variant="secondary" size="icon">
-                            <CheckIcon className="h-4 w-4" />
-                        </Button> */}
                     </TabsContent>
                     <TabsContent value="trends">
                         <Command>
@@ -400,16 +394,9 @@ function AuditInfo({ src }: AuditInfoProps) {
                                 </CommandGroup> */}
                             </CommandList>
                         </Command>
-                        {/* <Button variant="secondary" size="icon">
-                            <CheckIcon className="h-4 w-4" />
-                        </Button> */}
                     </TabsContent>
 
                     <TabsContent value="source">
-
-                        {/* <Button variant="secondary" size="icon">
-                            <CheckIcon className="h-4 w-4" />
-                        </Button> */}
                         <Command>
                             <CommandList className="max-h-[410px]">
                                 <CommandGroup heading={ <b>Source Info</b> }>

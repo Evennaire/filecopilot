@@ -159,9 +159,9 @@ def parse(tokens):
 
 class Formula:
     # 支持的公式：等号左边为一个实体项，右边为涉及多个实体项的计算公式，只能出现等号、加减乘除和左右括号，空格没关系
-    def __init__(self, _expression) -> None:
+    def __init__(self, _expression, _src=None) -> None:
         self.expression = _expression
-        self.src = "unknown"
+        self.src = _src
         self.tokens = []
         self.ast = None
         self.result_key = ""
@@ -201,6 +201,9 @@ class Formula:
     
     def get_str(self):
         return self.__str__()
+    
+    def get_src(self):
+        return self.src
     
     def get_ast_json(self):
         if self.ast:

@@ -19,21 +19,24 @@ def are_floats_equal(a: float, b: float, epsilon: float = 1e-10) -> bool:
         return False
     return abs(a - b) < epsilon * max(abs(a), abs(b))
     
-def get_factors_from_formulas(tuple, formulas, db):
-    value = tuple["value"]
-    keys = list(tuple["keys"].values())
+def get_factors_from_formulas(target_content, formulas, db):
+    target_tuple = target_content['para']
+    target_keys = list(target_tuple["keys"].values())
+    src = target_content["src"]
 
     involved_formulas = []
 
-    for key in keys:
+    for key in target_keys:
         for formula in formulas:
-            if key == formula.get_result_key():
+            # 目前公式都只涉及单一sheet
+            if key == formula.get_result_key() and all(src[key] == formula.get_src()[key] for key in ("src_file_name", "src_page")):
+            # if key == formula.get_result_key():
                 involved_formulas.append(formula)
     
     def find_item_by_key(key, db):
         involved_items = []
         for item in db:
-            if key in item['content']['para']['keys'].values() and para_similarity(tuple, item['content']['para']) > 0.4:
+            if key in item['content']['para']['keys'].values() and para_similarity(target_tuple, item['content']['para']) > 0.4:
                 # involved_items.append(item['id'])
                 item_data = {
                     "id": item['id'],
@@ -42,14 +45,12 @@ def get_factors_from_formulas(tuple, formulas, db):
                 }
                 involved_items.append(item_data)
         # 每个key，只保留和当前tuple相似度最大的唯一tuple
-        best_item = max(involved_items, key=lambda item: para_similarity(tuple, item["para"])) if len(involved_items) > 0 else None
+        best_item = max(involved_items, key=lambda item: para_similarity(target_tuple, item["para"])) if len(involved_items) > 0 else None
         return best_item
 
     involved_items_per_formula = []
     evaluation_results = []
     for formula in involved_formulas:
-
-        
         factors = formula.get_factor_keys()
         print(factors)
         involved_items_per_factor = {}
@@ -176,12 +177,12 @@ def get_trends_and_factors(tuple, db):
     return zip(involved_trends, involved_items_per_trend)
 
 # 返回公式、趋势
-def get_relations(value_tuple, all_formulas, database_name):
+def get_relations(target_content, all_formulas, database_name):
     # db_path = "db.json"
     # with open(db_path, 'r', encoding='utf-8') as f:
     #     db = json.load(f)
     db = DBManager.get_data(database_name)
-    value_formulas_with_factors = get_factors_from_formulas(value_tuple, all_formulas, db)
+    value_formulas_with_factors = get_factors_from_formulas(target_content, all_formulas, db)
     formulas = []
     for value_formula_with_factor in value_formulas_with_factors:
         formula, factors, evaluation = value_formula_with_factor
@@ -192,8 +193,8 @@ def get_relations(value_tuple, all_formulas, database_name):
     # print("f", formulas)
     trends_data = []
     # trends = [["2023-05-31", "2023-06-30"], ["LS", "YKY", "QRST-05"]]
-    # value_trends_with_factors = get_factors_from_trends(value_tuple, trends, db)
-    value_trends_with_factors = get_trends_and_factors(value_tuple, db) # 自动检测，不写死
+    # value_trends_with_factors = get_factors_from_trends(target_content['para'], trends, db)
+    value_trends_with_factors = get_trends_and_factors(target_content['para'], db) # 自动检测，不写死
     for value_trend_with_factors in value_trends_with_factors:
         trend, factors = value_trend_with_factors
         # print(trend)
@@ -209,13 +210,13 @@ if __name__ == "__main__":
     db = DBManager.get_data(database_name)
 
     value_id = 176 # 136 # 952 # 492 # 1076 # 1398 # 60 # 426 流动资产合计
-    value_tuple = db[value_id]['content']['para']
+    target_content = db[value_id]['content']
 
     # formula_strings = ["资产总计 =非流动资产合计+流动资产合计"]
     all_formulas = [Formula(existing['formula_str']) for existing in DBManager._formulas]
 
-    print('正在查看', json.dumps(value_tuple, ensure_ascii=False, indent=4))
-    formulas, trends = get_relations(value_tuple, all_formulas, database_name)
+    print('正在查看', json.dumps(target_content, ensure_ascii=False, indent=4))
+    formulas, trends = get_relations(target_content, all_formulas, database_name)
 
     print("formulas: ", json.dumps(formulas, ensure_ascii=False, indent=4))
     print("trends: ", json.dumps(trends, ensure_ascii=False, indent=4))
@@ -234,45 +235,16 @@ if __name__ == "__main__":
 
     # formula_strings = ['"D" = ("A" + "/.)B") + "C"', formula.get_str()]
     # formulas = [Formula(formula_string) for formula_string in formula_strings]
-
-    # db_path = "db.json"
-    # with open(db_path, 'r', encoding='utf-8') as f:
-    #     db = json.load(f)
     
-    # value_id = 60 # 426 资产总计
-    # value_tuple = db[value_id]['content']['para']
-    # print('正在查看', value_tuple)
+    # 公式关联
 
-    # # 数据源文件
-    # src = db[value_id]['content']['src']
-    # print(src)
-    
-    # # 公式关联
-    # value_formulas_with_factors = get_formula_of_result(value_tuple, formulas, db)
-    # for value_formula_with_factor in value_formulas_with_factors:
-    #     formula, factors = value_formula_with_factor
-    #     print(formula)
-    #     for factor_id in factors:
-    #         print(db[factor_id]['content']['para'])
-
-    # # 趋势关联
-    # trends = [["2023-05-31", "2023-06-30"]]
-    # value_trends_with_factors = get_trend(value_tuple, trends, db)
-    # for value_trend_with_factors in value_trends_with_factors:
-    #     trend, factors = value_trend_with_factors
-    #     print(trend)
-    #     for factor_id in factors:
-    #         print(db[factor_id]['content']['para'])
+    # 趋势关联
 
     # 来源一致性
 
     # 可靠标记
 
     # 机器自动验证
-
-    # db_path = "db.json"
-    # with open(db_path, 'r', encoding='utf-8') as f:
-    #     db = json.load(f)
 
     formula = Formula('"其他收益"="投资收益（损失以“－”号填列）"+"汇兑收益"+"净敞口套期收益"+"公允价值变动收益"+"信用减值损失"+"资产减值损失"+"资产处置收益（损失以"-”号填列）"')
     print(formula.get_str())
