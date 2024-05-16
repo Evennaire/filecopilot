@@ -213,9 +213,18 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
                 let cellValue = cell.value;
                 if (cell.value instanceof Date) cellValue = cell.value.toLocaleDateString();
                 if (typeof cell.value === 'number') cellValue = new Intl.NumberFormat().format(cell.value);
-                if (cell.value && typeof cell.value === 'object' && cell.value.richText) {
-                  // 如果单元格是富文本类型，合并所有文本片段为一个字符串
-                  cellValue = cell.value.richText.map(part => part.text).join('');
+                if (cell.value && typeof cell.value === 'object') {
+                  if (cell.value.formula) 
+                    // 如果单元格是公式类型，使用公式的计算结果
+                    cellValue = cell.value.result;
+                  else if (cell.value.richText) 
+                    // 如果单元格是富文本类型，合并所有文本片段为一个字符串
+                    cellValue = cell.value.richText.map(part => part.text).join('');
+                  else if (cell.value.text)
+                    cellValue = cell.value.text;
+                  else
+                    // 确保cellValue是一个可渲染的字符串或数字，避免出错
+                    cellValue = JSON.stringify(cell.value);
                 }
 
                 rowData[colNumber - 1] = { values: cellValue, style: cellStyle };

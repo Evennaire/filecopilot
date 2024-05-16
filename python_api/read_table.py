@@ -818,7 +818,7 @@ def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick,
     for entities_in_one_subtable in all_entity_with_format:
         print("!!!!!!!!!! entities_in_one_subtable: ", entities_in_one_subtable)
         prompt = """
-这是一个表格中的实体名称列表。请根据实体名称前的缩进，结合通用常识，给出可发现的、重要的实体间计算关系，以形式化的公式表示，计算结果在等号左边，如"D"="A"+"B"+"C"。每个实体名称用英文引号包起来，且名称内部不出现英文引号。
+这是一个表格中的实体名称列表。请根据实体名称前的缩进，结合通用常识，给出可发现的、重要的实体间计算关系，以形式化的公式表示，计算结果在等号左边，如"D"="A"+"B"+"C"。每个实体名称用英文引号包起来，注意去掉实体名称内部原本的英文引号。
 按照每行一个公式输出，以换行符间隔，不要输出序号或其它额外内容。
 如果无法发现明显的公式，直接返回空白即可。输出尽量简短。
 """
@@ -827,7 +827,7 @@ def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick,
         print(formula_strings)
         all_formula_strings.extend(formula_strings)
     all_formula_strings = list(filter(lambda x: x != '', all_formula_strings))
-
+    # all_formula_strings = ['"其他收益"="投资收益（损失以“－”号填列）"+"汇兑收益"+"净敞口套期收益"+"公允价值变动收益"+"信用减值损失"+"资产减值损失"+"资产处置收益（损失以"-”号填列）"']
     # 公式grounding
     all_keys = []
     for formula_string in all_formula_strings:
@@ -841,8 +841,8 @@ def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick,
         for key in keys:
             val = groundings.get(key)
             if val is not None:  
-                formula_string = re.sub(f'"{key}"', f'"{val}"', formula_string)
-
+                # formula_string = re.sub(f'"{key}"', f'"{val}"', formula_string) # 不必用正则
+                formula_string = formula_string.replace(f'"{key}"', f'"{val}"')
         formula = Formula(formula_string)
         if formula.ast != None:
             formulas_with_src.append([

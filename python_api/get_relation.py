@@ -273,3 +273,10 @@ if __name__ == "__main__":
     # db_path = "db.json"
     # with open(db_path, 'r', encoding='utf-8') as f:
     #     db = json.load(f)
+
+    formula = Formula('"其他收益"="投资收益（损失以“－”号填列）"+"汇兑收益"+"净敞口套期收益"+"公允价值变动收益"+"信用减值损失"+"资产减值损失"+"资产处置收益（损失以"-”号填列）"')
+    print(formula.get_str())
+    formula = Formula('"其他收益"="资产处置收益（损失以"-')
+    print(formula.get_str())
+    formula = Formula('"其他收益"="资产处置收益（损失以“-"号填列）"')
+    print(formula.get_str())
