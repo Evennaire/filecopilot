@@ -213,24 +213,24 @@ if __name__ == "__main__":
     target_content = db[value_id]['content']
 
     # formula_strings = ["资产总计 =非流动资产合计+流动资产合计"]
-    all_formulas = [Formula(existing['formula_str']) for existing in DBManager._formulas]
+    all_formulas = [Formula(existing['formula_str'], existing['src']) for existing in DBManager.get_formulas(database_name)]
 
-    print('正在查看', json.dumps(target_content, ensure_ascii=False, indent=4))
-    formulas, trends = get_relations(target_content, all_formulas, database_name)
+    # print('正在查看', json.dumps(target_content, ensure_ascii=False, indent=4))
+    # formulas, trends = get_relations(target_content, all_formulas, database_name)
 
-    print("formulas: ", json.dumps(formulas, ensure_ascii=False, indent=4))
-    print("trends: ", json.dumps(trends, ensure_ascii=False, indent=4))
+    # print("formulas: ", json.dumps(formulas, ensure_ascii=False, indent=4))
+    # print("trends: ", json.dumps(trends, ensure_ascii=False, indent=4))
 
-    print("Evaluate")
-    formula = Formula('"总资产" =("合营企业资产"+"联营企业资产") / 2 + "本司资产"')
-    args = {"合营企业资产": 100, "联营企业资产": None, "本司资产": 300}
-    print(formula.evaluate(**args))
-    print(json.dumps(formula.get_ast_json_with_data(**args), ensure_ascii=False, indent=4))
-    print(formula.get_str())
+    # print("Evaluate")
+    # formula = Formula('"总资产" =("合营企业资产"+"联营企业资产") / 2 + "本司资产"')
+    # args = {"合营企业资产": 100, "联营企业资产": None, "本司资产": 300}
+    # print(formula.evaluate(**args))
+    # print(json.dumps(formula.get_ast_json_with_data(**args), ensure_ascii=False, indent=4))
+    # print(formula.get_str())
 
-    formula = Formula("\"所有者权益(或股东权益)合计\"=\"实收资本(或股本)\"+\"其他权益工具\"-\"资本公积\"-\"减：库存股\"+\"其他综合收益\"+\"盈余公积\"+\"未分配利润\"")
-    print("AST json: ", json.dumps(formula.get_ast_json(), ensure_ascii=False, indent=4))
-    print("AST json: ", json.dumps(formula.get_ast_json_with_data(实收资本=100, 其他权益工具=None, 资本公积=50, 减库存股=10, 其他综合收益=20, 盈余公积=30, 未分配利润=40), ensure_ascii=False, indent=4))
+    # formula = Formula("\"所有者权益(或股东权益)合计\"=\"实收资本(或股本)\"+\"其他权益工具\"-\"资本公积\"-\"减：库存股\"+\"其他综合收益\"+\"盈余公积\"+\"未分配利润\"")
+    # print("AST json: ", json.dumps(formula.get_ast_json(), ensure_ascii=False, indent=4))
+    # print("AST json: ", json.dumps(formula.get_ast_json_with_data(实收资本=100, 其他权益工具=None, 资本公积=50, 减库存股=10, 其他综合收益=20, 盈余公积=30, 未分配利润=40), ensure_ascii=False, indent=4))
 
 
     # formula_strings = ['"D" = ("A" + "/.)B") + "C"', formula.get_str()]
@@ -250,5 +250,46 @@ if __name__ == "__main__":
     print(formula.get_str())
     formula = Formula('"其他收益"="资产处置收益（损失以"-')
     print(formula.get_str())
-    formula = Formula('"其他收益"="资产处置收益（损失以“-"号填列）"')
+    formula = Formula("\"二、营业利润（亏损以“－”号填列）\" = (((((((\"营业收入\" - \"减：营业成本\") - \"税金及附加\") - \"销售费用\") - \"管理费用\") - \"研究费用\") - \"财务费用\") + \"投资收益（损失以“－”号填列）\")")   
     print(formula.get_str())
+
+
+
+    database_name = "ywt"
+    db = DBManager.get_data(database_name)
+
+    value_id = 2487 # 136 # 952 # 492 # 1076 # 1398 # 60 # 426 流动资产合计
+    target_content = db[value_id]['content']
+
+    target_tuple = target_content['para']
+    def find_item_by_key(key, db):
+        involved_items = []
+        for item in db:
+            if key in item['content']['para']['keys'].values() and para_similarity(target_tuple, item['content']['para']) > 0.4:
+                # involved_items.append(item['id'])
+                item_data = {
+                    "id": item['id'],
+                    "para": item['content']['para'],
+                    "src": item['content']['src']
+                }
+                involved_items.append(item_data)
+        # 每个key，只保留和当前tuple相似度最大的唯一tuple
+        best_item = max(involved_items, key=lambda item: para_similarity(target_tuple, item["para"])) if len(involved_items) > 0 else None
+        return best_item
+    
+    factors = formula.get_factor_keys()
+    print(factors)
+    involved_items_per_factor = {}
+    # 获取到所有包含factor的数据
+    for factor in factors:
+        involved_items_per_factor[factor] = find_item_by_key(factor, db)
+
+    print(json.dumps(involved_items_per_factor, ensure_ascii=False, indent=4))
+
+    # formula对factors在公式中的值进行evaluate
+
+    result_item = find_item_by_key(formula.get_result_key(), db)
+    result_value = result_item["para"]["value"] if result_item else None # value可能为空
+    args = {factor: item["para"]["value"] for factor, item in involved_items_per_factor.items() if item } #  
+    formula_value = formula.evaluate(**args)
+    print(json.dumps(formula.get_ast_json_with_data(**args), ensure_ascii=False, indent=4))

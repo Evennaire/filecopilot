@@ -13,73 +13,82 @@ if not os.path.exists(db_folder):
 if not os.path.exists(file_folder):
     os.mkdir(file_folder)
 
+ALL = "all"
+DATA = "data"
+TABLES = "tables"
+FORMULAS = "formulas"
+KEYS = "keys"
+
 # 用文件模拟数据库
 class DBManager:
-    _data = []
-    _tables = {}
-    _formulas = []
+    _data_default = {
+        DATA: [],
+        TABLES: {},
+        FORMULAS: [],
+        KEYS: {}
+    }
+    _data = _data_default
 
     @staticmethod
-    def get_db_paths(database_name):
-        db_path = os.path.join(db_folder, database_name + "_db.json")
-        table_file_path = os.path.join(db_folder, database_name + "_db_tables.json")
-        db_formula_path = os.path.join(db_folder, database_name + "_db_formulas.json")
-        return db_path, table_file_path, db_formula_path
+    def get_db_path(database_name, db_type):
+        db_suffixes = {
+            DATA: "_db.json",
+            TABLES: "_db_tables.json",
+            FORMULAS: "_db_formulas.json",
+            KEYS: "_db_keys.json"
+        }
+        return os.path.join(db_folder, database_name + db_suffixes[db_type])
 
     @staticmethod
-    def load(database_name):
-        print("DBManager, loading ", database_name)
-        db_path, table_file_path, db_formula_path = DBManager.get_db_paths(database_name)
-
-        try:
-            with open(db_path, 'r', encoding='utf-8') as file:
-                DBManager._data = json.load(file)
-            with open(table_file_path, 'r', encoding='utf-8') as file:
-                DBManager._tables = json.load(file)
-            with open(db_formula_path, 'r', encoding='utf-8') as file:
-                DBManager._formulas = json.load(file)
-        except FileNotFoundError:
-            # DBManager._data = []
-            # DBManager.save(database_name)
-            DBManager.clear(database_name) # 保证新建数据库时逻辑正确
-        
-        print(db_path, " loaded")
+    def load(database_name, db_type=ALL):
+        if db_type == ALL:
+            for type in [DATA, TABLES, FORMULAS, KEYS]:
+                DBManager.load(database_name, type)
+            print("DBManager, loaded", database_name)
+        else:
+            print("DBManager, loading", database_name, db_type)
+            db_path = DBManager.get_db_path(database_name, db_type)
+            try:
+                with open(db_path, 'r', encoding='utf-8') as file:
+                    DBManager._data[db_type] = json.load(file)
+            except FileNotFoundError:
+                DBManager.clear(database_name, db_type) # 保证新建数据库时逻辑正确
 
     @staticmethod
-    def save(database_name):
-        db_path, table_file_path, db_formula_path = DBManager.get_db_paths(database_name)
-
-        with open(db_path, 'w', encoding='utf-8') as file:
-            json.dump(DBManager._data, file, ensure_ascii=False, indent=4)
-        with open(table_file_path, 'w', encoding='utf-8') as file:
-            json.dump(DBManager._tables, file, ensure_ascii=False, indent=4)
-        with open(db_formula_path, 'w', encoding='utf-8') as file:
-            json.dump(DBManager._formulas, file, ensure_ascii=False, indent=4)
+    def save(database_name, db_type=ALL):
+        if db_type == ALL:
+            for type in [DATA, TABLES, FORMULAS, KEYS]:
+                DBManager.save(database_name, type)
+        else:
+            db_path = DBManager.get_db_path(database_name, db_type)
+            with open(db_path, 'w', encoding='utf-8') as file:
+                json.dump(DBManager._data[db_type], file, ensure_ascii=False, indent=4)
     
     @staticmethod
     def drop(database_name):
-        # 删除3个json文件
-        db_paths = DBManager.get_db_paths(database_name)
-        for path in db_paths:
+        for db_type in [DATA, TABLES, FORMULAS, KEYS]:
+            path = DBManager.get_db_path(database_name, db_type)
             if os.path.exists(path):
                 os.remove(path)
 
     @staticmethod
-    def clear(database_name):
-        DBManager._data = []
-        DBManager._tables = {}
-        DBManager._formulas = []
-        DBManager.save(database_name)
+    def clear(database_name, db_type=ALL):
+        if db_type == ALL:
+            DBManager._data = DBManager._data_default
+            DBManager.save(database_name)
+        else:
+            DBManager._data[db_type] = DBManager._data_default[db_type]
+            DBManager.save(database_name, db_type)
 
     @staticmethod
     def get_data(database_name):
-        DBManager.load(database_name)
-        return DBManager._data
+        DBManager.load(database_name, DATA)
+        return DBManager._data[DATA]
 
     @staticmethod
     def get_all_file_list(database_name):
-        DBManager.load(database_name)
-        return list(DBManager._tables.keys())
+        DBManager.load(database_name, TABLES)
+        return list(DBManager._data[TABLES].keys())
     
     @staticmethod
     def get_unique_str(item):
@@ -91,10 +100,10 @@ class DBManager:
 
     @staticmethod
     def update(res: list, database_name):
-        DBManager.load(database_name)
+        DBManager.load(database_name, DATA)
         # 重复的不要创建新id
-        cur_id = len(DBManager._data)
-        data_dict = {DBManager.get_unique_str(item["content"]): item for item in DBManager._data}
+        cur_id = len(DBManager._data[DATA])
+        data_dict = {DBManager.get_unique_str(item["content"]): item for item in DBManager._data[DATA]}
         need_embedding_update = []
 
         for item in res:
@@ -109,37 +118,35 @@ class DBManager:
                 data_dict[unique_str]["content"] = item
                 need_embedding_update.append(data_dict[unique_str])
 
-        DBManager._data = list(data_dict.values())
+        DBManager._data[DATA] = list(data_dict.values())
         # db.extend([{'id': db_index_base + i, 'content': item} for i, item in enumerate(res)])
-        DBManager.save(database_name)
+        DBManager.save(database_name, DATA)
         return need_embedding_update
 
     @staticmethod
     def get_all_data_by_filename(file_name, database_name):
-        DBManager.load(database_name)
+        DBManager.load(database_name, DATA)
 
         if len(file_name.split(".")) == 1: # 如果没有后缀
             file_name += ".xlsx" # 默认后缀为xlsx
 
         res = {}
-        for data in DBManager._data:
+        for data in DBManager._data[DATA]:
             if data["content"]["src"]["src_file_name"] == file_name:
 
                 # 添加关系
                 from get_relation import get_relations
                 target_content = data['content']
-                formulas, trends = get_relations(target_content, [Formula(existing['formula_str'], existing['src']) for existing in DBManager._formulas], database_name)
+                formulas, trends = get_relations(target_content, [Formula(existing['formula_str'], existing['src']) for existing in DBManager._data[FORMULAS]], database_name)
                 data['content']["formulas"] = formulas
                 data['content']["trends"] = trends
 
                 res.setdefault(data["content"]["subtable_title"], []).append(data)
-        # res = [data for data in DBManager._data if data["content"]["src"]["src_file_name"] == file_name]
+        # res = [data for data in DBManager._data[DATA] if data["content"]["src"]["src_file_name"] == file_name]
         res = [{"subtable_title": key, "data": value} for key, value in res.items()]
         return res
     
     def get_table_data_by_filename(file_name, database_name):
-        DBManager.load(database_name)
-
         all_data = DBManager.get_all_data_by_filename(file_name)
         # 按照src_row和src_col排序
         res = []
@@ -187,13 +194,13 @@ class DBManager:
     def get_data_by_id(id, database_name):
         DBManager.load(database_name)
 
-        for data in DBManager._data:
+        for data in DBManager._data[DATA]:
             if data["id"] == int(id):
 
                 # 添加关系
                 from get_relation import get_relations
                 target_content = data['content']
-                formulas, trends = get_relations(target_content, [Formula(existing['formula_str'], existing['src']) for existing in DBManager._formulas], database_name)
+                formulas, trends = get_relations(target_content, [Formula(existing['formula_str'], existing['src']) for existing in DBManager._data[FORMULAS]], database_name)
                 data['content']["formulas"] = formulas
                 data['content']["trends"] = trends
 
@@ -207,7 +214,7 @@ class DBManager:
         if "src_file_name" in src and len(src["src_file_name"].split(".")) == 1: # 如果没有后缀
             src["src_file_name"] += ".xlsx" # 默认后缀为xlsx
         print(src)
-        for data in DBManager._data:
+        for data in DBManager._data[DATA]:
             involved_keys = ["src_file_name", "src_page", "src_row", "src_col"]
             data_src = data["content"]["src"]
             # 要先检查src是否有这些key
@@ -216,7 +223,7 @@ class DBManager:
                 # 添加关系
                 from get_relation import get_relations
                 target_content = data['content']
-                formulas, trends = get_relations(target_content, [Formula(existing['formula_str'], existing['src']) for existing in DBManager._formulas], database_name)
+                formulas, trends = get_relations(target_content, [Formula(existing['formula_str'], existing['src']) for existing in DBManager._data[FORMULAS]], database_name)
                 data['content']["formulas"] = formulas
                 data['content']["trends"] = trends
 
@@ -227,49 +234,39 @@ class DBManager:
 # 以下维护表格整体数据
     @staticmethod
     def add_sheet_info(sheet_info, sheet_name, file_name, database_name):
-        DBManager.load(database_name)
-        DBManager._tables.setdefault(file_name, {})[sheet_name] = sheet_info
-        DBManager.save(database_name)
+        DBManager.load(database_name, TABLES)
+        DBManager._data[TABLES].setdefault(file_name, {})[sheet_name] = sheet_info
+        DBManager.save(database_name, TABLES)
 
     @staticmethod
     def add_table_info(table_info, file_name, database_name):
-        DBManager.load(database_name)
-        DBManager._tables[file_name] = table_info
-        DBManager.save(database_name)
+        DBManager.load(database_name, TABLES)
+        DBManager._data[TABLES][file_name] = table_info
+        DBManager.save(database_name, TABLES)
 
     @staticmethod
     def get_quick_data_by_filename(file_name, database_name):
-        DBManager.load(database_name)
-        # # 在 file_folder 下找到 "{file_name.split(".")[0]}_quick_{sheet_name}.json"形式的文件
-        # # 返回文件内容
-        # res = {}
-        # for path in os.listdir(DBManager.file_folder):
-        #     if path.startswith(file_name.split(".")[0] + "_quick_"):
-        #         with open(DBManager.file_folder + path, 'r', encoding='utf-8') as file:
-        #             sheet_name = path.split("_quick_")[1].split(".")[0]
-        #             res[sheet_name] = json.load(file)
-        # return res
-
-        return DBManager._tables.get(file_name, {})
+        DBManager.load(database_name, TABLES)
+        return DBManager._data[TABLES].get(file_name, {})
 
 # 公式库
     @staticmethod
     def update_formulas(new_formulas_with_src, database_name):
-        DBManager.load(database_name)
+        DBManager.load(database_name, FORMULAS)
         
-        base_idx = len(DBManager._formulas)
+        base_idx = len(DBManager._data[FORMULAS])
 
         for i, formula_with_src in enumerate(new_formulas_with_src):
             formula = formula_with_src[0]
             src = formula_with_src[1]
             is_duplicate = False
-            for existing_formula in [Formula(existing['formula_str'], existing['src']) for existing in DBManager._formulas]:
+            for existing_formula in [Formula(existing['formula_str'], existing['src']) for existing in DBManager._data[FORMULAS]]:
                 if formula.is_equivalent(existing_formula):
                     is_duplicate = True
                     break
 
             if not is_duplicate:
-                DBManager._formulas.append({
+                DBManager._data[FORMULAS].append({
                     'id': base_idx,
                     'formula_str': formula.get_str(),
                     'expression': formula.expression,
@@ -277,14 +274,11 @@ class DBManager:
                 })
                 base_idx += 1
 
-        DBManager.save(database_name)
+        DBManager.save(database_name, FORMULAS)
 
     def get_formulas(database_name):
-        DBManager.load(database_name)
-        return DBManager._formulas
-
-
-# DBManager.load() # 不要忘记加载数据
+        DBManager.load(database_name, FORMULAS)
+        return DBManager._data[FORMULAS]
 
 
 if __name__ == "__main__":

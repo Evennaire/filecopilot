@@ -1,5 +1,17 @@
 import re
 
+def to_number(value):
+    if isinstance(value, (int, float)):
+        return value
+    if isinstance(value, str):
+        try:
+            return int(value)
+        except ValueError:
+            try:
+                return float(value)
+            except ValueError:
+                return None
+    return None
 class Token:
     def __init__(self, type_, value):
         self.type = type_
@@ -62,7 +74,7 @@ class Node:
             res = {'type': node.type, 'value': node.value}
             if node.type != 'OP':
                 if args is not None:
-                    res['data'] = args.get(node.value, None) if node.type == 'VAR' else node.value
+                    res['data'] = to_number(args.get(node.value, None)) if node.type == 'VAR' else node.value
 
             else:
                 if args is not None:
@@ -86,7 +98,8 @@ class Node:
         if self.type == 'NUMBER':
             return self.value
         elif self.type == 'VAR':
-            return vars.get(self.value, get_default_value(self.value))
+            val = vars.get(self.value, get_default_value(self.value))
+            return to_number(val)
         elif self.type == 'OP':
             left_val = self.left.evaluate(**vars)
             right_val = self.right.evaluate(**vars)
