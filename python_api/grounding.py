@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 from utils import *
+from db_manager import DBManager
 import numpy as np
 openai.api_key = global_api_key
 
@@ -191,65 +192,57 @@ test_keys["LS"] = ['行次', '负债合计', '固定资产报废损失', '持有
 
 test_keys["YKY"] = ['商誉', '筹资活动现金流入小计', '预付款项', '投资性房地产', '六、综合收益总额', '三、利润总额（亏损总额以“-”号填列）', '负债合计', '一、经营活动产生的现金流量：', '流动负债合计', '1.权益法下在被投资单位以后将重分类进损益的其他综合收益中享有的份额', '经营活动产生的现金流量净额', '2021-02', '四、净利润（净亏损以“-”号填列）', '应交税费', '投资活动现金流入小计', '吸收投资收到的现金', '加：期初现金及现金等价物余额', '应收股利', '预收款项', '应付职工薪酬', '分配股利、利润或偿付利息支付的现金', '减：营业外支出', '短期借款', '支付其他与经营活动有关的现金', '投资支付的现金', '三、筹资活动产生的现金流量：', '应付债券', '会企01表', '处置子公司及其他营业单位收到的现金净额', '递延所得税资产', '2.可供出售金融资产公允价值变动损益', '4.现金流量套期损益的有效部分', '收到的税费返还', '资本公积', '会企03表', '应收票据', '其中：优先股', '长期股权投资', '未分配利润', '处置固定资产、无形资产和其他长期资产收回的现金净额', '支付其他与投资活动有关的现金', '非流动资产：', '非流动负债：', '一年内到期的非流动资产', '预计负债', '取得借款收到的现金', '生产性生物资产', '非流动资产合计', '取得子公司及其他营业单位支付的现金净额', '盈余公积', '二、投资活动产生的现金流量：', '长期借款', '其他非流动负债', '以公允价值计量且其变动计入当期损益的金融负债', '负债和所有者权益(或股东权益)总计', '其中：非流动资产处置损失', '五、现金及现金等价物净增加额', '取得投资收益收到的现金', '其他权益工具', '偿还债务支付的现金', '财务费用', '本月金额', '固定资产清理', '行次', '在建工程', '支付给职工以及为职工支付的现金', '油气资产', '税金及附加', '应付票据', '七、每股收益：', '递延所得税负债', '3.持有至到期投资重分类为可供出售金融资产损益', '长期应收款', '四、汇率变动对现金及现金等价物的影响', 'YKY', '收到其他与筹资活动有关的现金', '其他流动负债', '元', '（二）稀释每股收益', '年初余额', '资产减值损失', '货币资金', '（二）以后将重分类进损益的其他综合收益', '应收账款', '加：营业外收入', '长期应付款', '开发支出', '非流动负债合计', '所有者权益(或股东权益)合计', '其他非流动资产', '管理费用', '实收资本(或股本)', '投资活动现金流出小计', '5.外币财务报表折算差额', '（二）终止经营净利润（净亏损以“-”号填列）', '其中：非流动资产处置利得', '持有待售负债', '六、期末现金及现金等价物余额', '销售费用', '1.重新计量设定受益计划净负债或净资产的变动', '其他应付款', '筹资活动现金流出小计', '应付股利', '减：营业成本', '销售商品、提供劳务收到的现金', '投资收益（损失以“-”号填列）', '支付其他与筹资活动有关的现金', '收到其他与经营活动有关的现金', '会企02表', '递延收益', '（一）基本每股收益', '可供出售金融资产', '支付的各项税费', '减：库存股', '固定资产', '资产处置收益（损失以“-”号填列）', '长期待摊费用', '购建固定资产、无形资产和其他长期资产支付的现金', '购买商品、接受劳务支付的现金', '其中:对联营企业和合营企业的投资收益', '衍生金融负债', '持有待售资产', '2.权益法下在被投资单位不能重分类进损益的其他综合收益中享有的份额', '一年内到期的非流动负债', '经营活动现金流出小计', '衍生金融资产', '其他收益', '筹资活动产生的现金流量净额', '流动负债：', '减：所得税费用', '其他应收款', '（一）以后不能重分类进损益的其他综合收益', '持有至到期投资', '期末余额', '所有者权益(或股东权益)：', '加：公允价值变动收益（损失以“-”号填列）', '经营活动现金流入小计', '应收利息', '（一）持续经营净利润（净亏损以“-”号填列）', '存货', '永续债', '流动资产：', '其他综合收益', '一、营业收入', '五、其他综合收益的税后净额', '其他流动资产', '工程物资', '本年累计金额', '应付账款', '收回投资收到的现金', '以公允价值计量且其变动计入当期损益的金融资产', '无形资产', '专项应付款', '应付利息', '二、营业利润（亏损以“-”号填列）', '收到其他与投资活动有关的现金', '投资活动产生的现金流量净额', '资产总计', '流动资产合计']
 
-
-class KeyManager:
-    file_path = "./files/key.json"
-    _data = {}
+# see keys part of DBManager
+# class KeyManager:
+#     file_path = "./files/key.json"
+#     _data = {}
     
-    # @staticmethod
-    def load():
-        try:
-            with open(KeyManager.file_path, 'r', encoding='utf-8') as file:
-                KeyManager._data = json.load(file)
-        except FileNotFoundError:
-            KeyManager._data = {"standard": {}, "cur_index": 0}
-            KeyManager.save()
+#     @staticmethod
+#     def load():
+#         try:
+#             with open(KeyManager.file_path, 'r', encoding='utf-8') as file:
+#                 KeyManager._data = json.load(file)
+#         except FileNotFoundError:
+#             KeyManager._data = {"standard": {}, "cur_index": 0}
+#             KeyManager.save()
 
-    @staticmethod
-    def save():
-        with open(KeyManager.file_path, 'w', encoding='utf-8') as file:
-            json.dump(KeyManager._data, file, ensure_ascii=False, indent=4)
-
-    @staticmethod
-    def get_data():
-        return KeyManager._data
+#     @staticmethod
+#     def save():
+#         with open(KeyManager.file_path, 'w', encoding='utf-8') as file:
+#             json.dump(KeyManager._data, file, ensure_ascii=False, indent=4)
     
-    @staticmethod
-    def get_standard():
-        return KeyManager._data["standard"]
+#     @staticmethod
+#     def get_standard():
+#         KeyManager.load()
+#         return KeyManager._data["standard"]
     
-    @staticmethod
-    def get_standard_list():
-        return list(KeyManager._data["standard"].values())
+#     @staticmethod
+#     def get_standard_list():
+#         KeyManager.load()
+#         return list(KeyManager._data["standard"].values())
 
-    @staticmethod
-    def add_keys(keys: list):
-        for i, key in enumerate(keys):
-            # 检查是否已存在
-            if key in KeyManager._data["standard"].values():
-                continue
-            KeyManager._data["standard"][str(KeyManager._data["cur_index"] + i)] = key
-        KeyManager._data["cur_index"] += len(keys)
-        KeyManager.save()
+#     @staticmethod
+#     def add_keys(keys: list):
+#         KeyManager.load()
+#         for i, key in enumerate(keys):
+#             # 检查是否已存在
+#             if key in KeyManager._data["standard"].values():
+#                 continue
+#             KeyManager._data["standard"][str(KeyManager._data["cur_index"] + i)] = key
+#         KeyManager._data["cur_index"] += len(keys)
+#         KeyManager.save()
 
-    @staticmethod
-    def remove_repeated_keys():
-        '''去除数据库中重复的key'''
-        keys = list(KeyManager._data["standard"].values())
-        keys = list(set(keys))
-        KeyManager._data["standard"] = {str(i): key for i, key in enumerate(keys)}
-        KeyManager._data["cur_index"] = len(keys)
-        KeyManager.save()
+#     @staticmethod
+#     def remove_repeated_keys():
+#         KeyManager.load()
+#         '''去除数据库中重复的key'''
+#         keys = list(KeyManager._data["standard"].values())
+#         keys = list(set(keys))
+#         KeyManager._data["standard"] = {str(i): key for i, key in enumerate(keys)}
+#         KeyManager._data["cur_index"] = len(keys)
+#         KeyManager.save()
 
-    # @staticmethod
-    # def update_keys(keys: dict):
-    #     KeyManager._data["standard"].update(keys)
-    #     KeyManager.save()
 
-    @staticmethod
-    def has_key(key: str) -> bool:
-        return key in KeyManager._data["standard"]
-KeyManager.load() # 不要忘记加载数据
 
 def generate_embeddings(input_list):
     response = openai.Embedding.create(
@@ -263,15 +256,15 @@ def generate_embeddings(input_list):
     else:
         raise ValueError("No data returned")
 
-def initialize_embeddings(keys):
+def initialize_embeddings(keys, database_name):
     embeddings = {}
-    embedding_path = "./files/embeddings.json"
+    embedding_path = "./files/embeddings.json" # 可以不同database共用
     if os.path.exists(embedding_path):
         with open(embedding_path, 'r', encoding='utf-8') as f:
             embeddings = json.load(f)
 
     # 汇总不在embeddings中的key，重新获取embedding
-    new_keys = [key for key in keys + KeyManager.get_standard_list() if key not in embeddings and key != ""]
+    new_keys = [key for key in keys + DBManager.get_standard_keys_list(database_name) if key not in embeddings and key != ""]
     if new_keys:
         new_embeddings = generate_embeddings(new_keys)
         embeddings.update(new_embeddings)
@@ -396,18 +389,18 @@ def grounding_by_gpt(unclear, standard_left):
 
 # ========== GPT Grounding End ==========
 
-def filter_by_similarity(embeddings, keys):
+def filter_by_similarity(embeddings, keys, database_name):
     same_count = 0
     # 对每个new key，在standard中找到最相似的key
     groundings = {}
     unclear = []
-    standard_left = KeyManager.get_standard_list().copy()
+    standard_left = DBManager.get_standard_keys_list(database_name).copy()
 
     for key0 in keys:
         embed0 = embeddings[key0]
 
         similarities = []
-        for standard_key in KeyManager.get_standard_list():
+        for standard_key in DBManager.get_standard_keys_list(database_name):
             standard_embed = embeddings[standard_key]
             similarity = np.dot(embed0, standard_embed)
             similarities.append((standard_key, similarity))
@@ -437,19 +430,19 @@ def filter_by_similarity(embeddings, keys):
 
 
 # 对外接口
-def grounding(keys: list):
+def grounding(keys: list, database_name):
     '''
     对输入的keys进行grounding，返回key -> standard_key的映射
     '''
     start_time = time.time()
     # 初始化embedding
-    embeddings = initialize_embeddings(keys)
+    embeddings = initialize_embeddings(keys, database_name)
     start_time = log_step_time(start_time, "initialize embeddings", "fill")
 
     all_groundings = {key: key for key in keys} # 初始化，默认 key -> key
-    if len(KeyManager.get_standard_list()) > 0:
+    if len(DBManager.get_standard_keys_list(database_name)) > 0:
         # 过滤相似度极高的
-        groundings1, unclear, standard_left = filter_by_similarity(embeddings, keys)
+        groundings1, unclear, standard_left = filter_by_similarity(embeddings, keys, database_name)
         
         all_groundings.update(groundings1)
         start_time = log_step_time(start_time, "filter by similarity", "fill")
@@ -472,7 +465,7 @@ def grounding(keys: list):
     standardized_unmatched = standardize_keys(unmatched) # 返回列表
     for i in range(len(unmatched)):
         all_groundings[unmatched[i]] = standardized_unmatched[i]
-    KeyManager.add_keys(standardized_unmatched)
+    DBManager.add_keys(database_name, standardized_unmatched)
     to_log_file("fill", "FINAL groundings:\n" + str(all_groundings))
     start_time = log_step_time(start_time, "standardize unmatched", "fill")
 
@@ -484,12 +477,12 @@ if __name__ == "__main__":
     # keys_new = ["1.权益法下在被投资单位以后将重分类进损益的其他综合收益中享有的份额", "2.权益法下在被投资单位不能重分类进损益的其他综合收益中享有的份额", "2021-02", "会企03表", "其中：非流动资产处置损失", "本月金额", "其中：非流动资产处置利得", "YKY"]
     # standardize_keys(keys_new)
 
-    # 假设起始standard为空
-    groundings = grounding(test_keys["LS"])
-    print("LS groundings:\n", groundings)
+    database_name = "test"
+    # groundings = grounding(test_keys["LS"], database_name)
+    # print("LS groundings:\n", groundings)
 
-    groundings = grounding(test_keys["YKY"])
-    print("YKY groundings:\n", groundings)
+    # groundings = grounding(test_keys["YKY"], database_name)
+    # print("YKY groundings:\n", groundings)
     
-    # KeyManager.remove_repeated_keys()
+    DBManager.remove_repeated_keys(database_name)
     

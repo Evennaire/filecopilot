@@ -19,13 +19,13 @@ TABLES = "tables"
 FORMULAS = "formulas"
 KEYS = "keys"
 
-# 用文件模拟数据库
+# TODO 最好改为可实例化的类，每个数据库都有一个全局DBManager对象，以在并发情况下更可靠
 class DBManager:
     _data_default = {
         DATA: [],
         TABLES: {},
         FORMULAS: [],
-        KEYS: {}
+        KEYS: {"standard": {}, "cur_index": 0}
     }
     _data = _data_default
 
@@ -231,7 +231,7 @@ class DBManager:
         return None
     
 
-# 以下维护表格整体数据
+    # ================== TABLES ==================
     @staticmethod
     def add_sheet_info(sheet_info, sheet_name, file_name, database_name):
         DBManager.load(database_name, TABLES)
@@ -249,7 +249,7 @@ class DBManager:
         DBManager.load(database_name, TABLES)
         return DBManager._data[TABLES].get(file_name, {})
 
-# 公式库
+    # ================== FORMULAS ==================
     @staticmethod
     def update_formulas(new_formulas_with_src, database_name):
         DBManager.load(database_name, FORMULAS)
@@ -279,7 +279,38 @@ class DBManager:
     def get_formulas(database_name):
         DBManager.load(database_name, FORMULAS)
         return DBManager._data[FORMULAS]
+    
+    # ================== KEYS ==================
+    @staticmethod
+    def get_standard_keys_dict(database_name):
+        DBManager.load(database_name, KEYS)
+        return DBManager._data[KEYS]["standard"]
+    
+    @staticmethod
+    def get_standard_keys_list(database_name):
+        DBManager.load(database_name, KEYS)
+        return list(DBManager._data[KEYS]["standard"].values())
+    
+    @staticmethod
+    def add_keys(database_name, keys: list):
+        DBManager.load(database_name, KEYS)
+        for i, key in enumerate(keys):
+            # 检查是否已存在
+            if key in DBManager._data[KEYS]["standard"].values():
+                continue
+            DBManager._data[KEYS]["standard"][str(DBManager._data[KEYS]["cur_index"] + i)] = key
+        DBManager._data[KEYS]["cur_index"] += len(keys)
+        DBManager.save(database_name, KEYS)
 
+    @staticmethod
+    def remove_repeated_keys(database_name):
+        DBManager.load(database_name, KEYS)
+        '''去除数据库中重复的key'''
+        keys = list(DBManager._data[KEYS]["standard"].values())
+        keys = list(set(keys))
+        DBManager._data[KEYS]["standard"] = {str(i): key for i, key in enumerate(keys)}
+        DBManager._data[KEYS]["cur_index"] = len(keys)
+        DBManager.save(database_name, KEYS)
 
 if __name__ == "__main__":
     import json

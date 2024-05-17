@@ -8,7 +8,7 @@ import time
 
 # input: file path
 # output: all sheets json
-def process_excel(input_path, local_path):
+def process_excel(input_path, local_path, database_name):
     wb = openpyxl.load_workbook(input_path, data_only=True)  # 防止读取公式而不是数值
     t0 = time.time()
 
@@ -91,7 +91,7 @@ def process_excel(input_path, local_path):
         df_origin = dfs_origin[sheet_name]
         table_json_quick = table_json_quicks[sheet_name]
         
-        table_json_all, formulas_with_src, sheet_info = get_table_from_quick(input_path, sheet_name, df, df_origin, table_json_quick, table_entity, table_entity_label, local_path, all_nodes_data)
+        table_json_all, formulas_with_src, sheet_info = get_table_from_quick(input_path, sheet_name, df, df_origin, table_json_quick, table_entity, table_entity_label, local_path, all_nodes_data, database_name)
 
         all_sheets_data += table_json_all
         all_formulas_with_src += formulas_with_src
@@ -520,7 +520,7 @@ def should_merge(old_entity, new_entity):
 
 
 # 返回正式json，无gpt
-def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick, table_entity, table_entity_label, local_path, all_nodes_data):
+def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick, table_entity, table_entity_label, local_path, all_nodes_data, database_name):
     print("get_table_from_quick: " + str(file_path) + " " + sheet_name)
     # 分表只是表格划分，不单独作为实体
 
@@ -804,7 +804,7 @@ def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick,
     # grounding
     all_keys = list(set(all_keys))
     print(all_keys)
-    groundings = grounding(all_keys)
+    groundings = grounding(all_keys, database_name)
     for item in results:
         # for i in range(len(item["para"])-1):
         #     item["para"][i] = groundings[item["para"][i]]
@@ -834,7 +834,7 @@ def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick,
         keys = re.findall(r'"([^"]+)"', formula_string)
         all_keys.extend(keys)
     print(all_keys)
-    groundings = grounding(list(set(all_keys))) if len(all_keys) > 0 else {}
+    groundings = grounding(list(set(all_keys)), database_name) if len(all_keys) > 0 else {}
 
     for formula_string in all_formula_strings:
         keys = re.findall(r'"([^"]+)"', formula_string)
@@ -901,12 +901,7 @@ if __name__ == "__main__":
         all_sheets_data, all_formulas_with_src, all_sheets_info = process_excel(file_path, "unknown")
 
 
-
-        # 提取出res列表中每项的"para"
-        # paras = [{str(i): res[i]["para"]} for i in range(len(res))]
-        # with open(json_path.replace(".json", "_paras.json"), 'w', encoding='utf-8') as f:
-        #     json.dump(paras, f, ensure_ascii=False, indent=None, separators=(', ', ': \n'))
-
+        # database_name = "test"
         # === grounding === 为了得到正确的relation，把grounding提前到 process_excel 内
         # keys = set()
         # for item in res:
@@ -915,7 +910,7 @@ if __name__ == "__main__":
         # print(keys)
         # to_log_file("fill", keys)
 
-        # groundings = grounding(keys)
+        # groundings = grounding(keys, database_name)
         # # 使用grounding结果，替换res中的key
         # for item in res:
         #     for i in range(len(item["para"])-1):

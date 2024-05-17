@@ -113,7 +113,7 @@ def handle_upload(data, response_method):
         # with open(filepath, 'wb') as file:
         #     file.write(file_content)
         # print(f"File saved: {filepath}")
-            for progress_message in process_file(filename, filepath, local_path):
+            for progress_message in process_file(filename, filepath, local_path, database_name):
                 if progress_message['progress'] == 100:
                     res = progress_message['message']
                     break
@@ -188,7 +188,7 @@ def get_src_files(data):
 
 
 
-def process_file(filename, file_path, local_path):
+def process_file(filename, file_path, local_path, database_name):
     if filename.endswith(".xlsx") or filename.endswith(".xls"):
         json_path = os.path.splitext(file_path)[0] + ".json"
 
@@ -200,7 +200,7 @@ def process_file(filename, file_path, local_path):
 
         # 处理成json
         # process_res = process_all_sheets(file_path)
-        all_sheets_data, all_formulas_with_src, all_sheets_info = process_excel(file_path, local_path)
+        all_sheets_data, all_formulas_with_src, all_sheets_info = process_excel(file_path, local_path, database_name)
         
         # 删除暂存文件
         # if os.path.exists(file_path):
@@ -261,7 +261,7 @@ def process_file(filename, file_path, local_path):
         yield {'progress': 50, 'message': "PDF读取完成，正在理解表格..."}
         
         # if not os.path.exists(json_path):
-        json_content, all_formulas_with_src, all_sheets_info = process_excel(excel_path, local_path)
+        json_content, all_formulas_with_src, all_sheets_info = process_excel(excel_path, local_path, database_name)
         # 将 test.txt 中的内容写入 json 中 para 为 null 的地方
         # test.txt 是按行的文字格式
         # with open("test.txt", "r", encoding="utf-8") as f:
@@ -398,7 +398,7 @@ def report_http():
 
     # 1.2 excel转json
     if not os.path.exists(json_path):
-        json_content = process_excel(excel_path, "unknown")
+        json_content = process_excel(excel_path, "unknown", database_name)
         with open(json_path, 'w', encoding='utf-8') as f:
             json.dump(json_content, f, ensure_ascii=False, indent=4)
     else:
