@@ -45,11 +45,10 @@ import { Label } from '@/components/ui/label';
 import AuditInfo from "@/components/audit-info2"
 import '@/css/style.css'
 import { Pencil1Icon } from '@radix-ui/react-icons';
-import { Bold } from 'lucide-react';
 
 interface ExcelData {
   sheetName: string;
-  rows: { values: any, style: React.CSSProperties, colSpan?: number, rowSpan?: number }[][];
+  rows: { value: any, style: React.CSSProperties, colSpan?: number, rowSpan?: number }[][];
   merges: Array<{ startRow: number, startCol: number, endRow: number, endCol: number }>;
 }
 
@@ -155,10 +154,10 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
 
         workbook.eachSheet((worksheet) => {
           if (!worksheet.state || worksheet.state === 'visible') {
-            // console.log(worksheet);
+            console.log(worksheet);
             const sheetRows: ExcelData['rows'] = [];
             worksheet.eachRow({ includeEmpty: true }, (row, rowNumber: number) => {
-              const rowData: { values: any, style: React.CSSProperties | null }[] = Array(row.cellCount).fill(null);
+              const rowData: { value: any, style: React.CSSProperties | null }[] = Array(row.cellCount).fill(null);
               row.eachCell({ includeEmpty: true }, (cell, colNumber: number) => {
                 let cellStyle: React.CSSProperties = {};
               
@@ -189,6 +188,7 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
                 // 处理边框
                 // console.log(cell.style);
                 if (cell.style?.border) {
+                  // console.log(rowNumber, colNumber, cell.style.border)
                   const borders = ['top', 'bottom', 'left', 'right'];
                   const cssPropertyNames = ['borderTop', 'borderBottom', 'borderLeft', 'borderRight'];
                   borders.forEach(border => {
@@ -206,15 +206,20 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
                       cellStyle[cssPropertyNames[borders.indexOf(border)] as 'borderTop' | 'borderBottom' | 'borderLeft' | 'borderRight'] = `1px ${borderStyle} ${borderColor}`;
                     }
                   });
+                } else {
+                  // 默认灰色border
+                  cellStyle.border = '1px solid #E5E7EB'; // gray-200
                 }
 
                 cellStyle.whiteSpace = 'pre-wrap'; // 保留空格和换行
                 
                 let cellValue = cell.value;
-                if (cell.value instanceof Date) cellValue = cell.value.toLocaleDateString();
-                if (typeof cell.value === 'number') cellValue = new Intl.NumberFormat().format(cell.value);
+                if (typeof cell.value === 'number')
+                  cellValue = new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(cell.value);
                 if (cell.value && typeof cell.value === 'object') {
-                  if (cell.value.formula) 
+                  if (cell.value instanceof Date)
+                    cellValue = cell.value.toLocaleDateString();
+                  else if (cell.value.formula) 
                     // 如果单元格是公式类型，使用公式的计算结果
                     cellValue = cell.value.result;
                   else if (cell.value.richText) 
@@ -227,7 +232,7 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
                     cellValue = JSON.stringify(cell.value);
                 }
 
-                rowData[colNumber - 1] = { values: cellValue, style: cellStyle };
+                rowData[colNumber - 1] = { value: cellValue, style: cellStyle };
               });
               sheetRows[rowNumber - 1] = rowData;
             });
@@ -693,12 +698,13 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
   // };
 
   const [tableMinWidth, setTableMinWidth] = useState(500);
+  const [colNum, setColNum] = useState(0);
   // 当工作表切换或数据变化时，重新计算最小宽度
   useEffect(() => {
     const minCellWidth = 60 // 假设单元格有最小平均宽度
     if (excelData.length > 0 && excelData[activeSheetIndex]) {
-        const maxCols = excelData[activeSheetIndex].rows.reduce((max, row) => Math.max(max, row.length), 0);
-        setTableMinWidth(maxCols * minCellWidth);
+      setColNum(excelData[activeSheetIndex].rows.reduce((max, row) => Math.max(max, row.length), 0));
+      setTableMinWidth(colNum * minCellWidth);
     }
   }, [excelData, activeSheetIndex]);
 
@@ -753,7 +759,8 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
                     <TableRow>
                       {/* 左上角留空 */}
                       <TableCell className="text-muted-foreground" style={{ textAlign: 'center', width: '30px' }}>◢</TableCell> 
-                      {sheet.rows[0]?.map((_, colIndex) => (
+                      {/* {sheet.rows[0]?.map((_, colIndex) => ( */}
+                      {Array.from({ length: colNum }).map((_, colIndex) => (
                         <TableCell key={colIndex} className="text-muted-foreground" style={{ textAlign: 'center' }}>
                           {indexToChar(colIndex)}
                         </TableCell>
@@ -765,73 +772,81 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
                     tabIndex={0} // 使组件可以接受焦点
                     onBlur={() => setSelection(null)} // 当焦点离开时重置选区
                   >
-                    {sheet.rows.map((row, rowIndex) => (
-                      <TableRow key={rowIndex}>
-                        {/* 行编号 */}
-                        <TableCell className="text-muted-foreground" style={{ textAlign: 'center' }}>{rowIndex + 1}</TableCell> 
-                        {row.map((cell, colIndex) => {
-                          // let cellBorderStyle = {};
-                          let includePopover = true;
-                          
-                          if (quickData[sheet.sheetName]?.subtables) 
-                            includePopover = isDataCell(rowIndex, colIndex, quickData[sheet.sheetName].subtables);
-                          
-                          const cellStyle = {
-                            ...calculateAreaStyle(rowIndex, colIndex, tableAreas[sheet.sheetName] || [], cell?.style || {}),
-                            position: 'relative' as 'relative', // 为了定位拖动手柄
-                          };
+                    {sheet.rows.map((row, rowIndex) => {
+                      if (row.length < colNum) {
+                        // 补充空白单元格，以保证每行的单元格数量一致
+                        const defaultStyle = { background: 'white', border: '1px solid #E5E7EB' };
+                        const blankCells = Array.from({ length: colNum - row.length }).map(() => ({ value: null, style: defaultStyle }));
+                        row = row.concat(blankCells);
+                      }
+                      return (
+                        <TableRow key={rowIndex}>
+                          {/* 行编号 */}
+                          <TableCell className="text-muted-foreground" style={{ textAlign: 'center' }}>{rowIndex + 1}</TableCell> 
+                          {row.map((cell, colIndex) => {
+                            // let cellBorderStyle = {};
+                            let includePopover = true;
+                            
+                            if (quickData[sheet.sheetName]?.subtables) 
+                              includePopover = isDataCell(rowIndex, colIndex, quickData[sheet.sheetName].subtables);
+                            
+                            const cellStyle = {
+                              ...calculateAreaStyle(rowIndex, colIndex, tableAreas[sheet.sheetName] || [], cell?.style || {}),
+                              position: 'relative' as 'relative', // 为了定位拖动手柄
+                            };
 
-                          const selectionHandles = getResizeHandles(rowIndex, colIndex, selection);
-                          const areaHandles = tableAreas[sheet.sheetName]?.flatMap(area => 
-                            getResizeHandles(rowIndex, colIndex, area)
-                          ) || [];
-  
-                          return (
-                            cell && <td
-                              // className={`${dragging ? 'no-select' : ''}`}
-                              className='no-select' // 禁止选中文本
-                              key={colIndex}
-                              style={cellStyle}
-                              colSpan={cell.colSpan}
-                              rowSpan={cell.rowSpan}
-                              onMouseDown={() => handleMouseDown(rowIndex, colIndex)}
-                              onMouseOver={() => handleMouseOver(rowIndex, colIndex)}
-                              onMouseUp={handleMouseUp}
-                            >
-                            { includePopover ?
-                              <Popover>
-                                <PopoverTrigger>{cell.values}</PopoverTrigger>
-                                <PopoverContent style={{width:'410px', height:'480px'}}
-                                  onMouseDown={(e) => e.stopPropagation()} // 阻止事件冒泡到单元格的Mouse事件
-                                  onMouseOver={(e) => e.stopPropagation()}
-                                  onMouseUp={(e) => e.stopPropagation()}
-                                >
-                                  <AuditInfo src={{
-                                      src_file_name: filename,
-                                      src_page: sheet.sheetName,
-                                      src_row: rowIndex + 1,
-                                      src_col: colIndex + 1,
-                                    }}
-                                    // onGoToSource={onGoToSource}
-                                  />
-                                </PopoverContent>
-                              </Popover>
-                              : cell.values
-                            }
-                            {/* 只在非预览模式下显示拖动手柄 */}
-                            { !previewMode && selectionHandles.concat(areaHandles).map((handle, index) => (
-                              <div
-                                key={index}
-                                className="drag-handle"
-                                onMouseDown={(e) => handleDragHandleMouseDown(e, handle.handleId, handle.areaId)}
-                                style={handle.style}
-                              />
-                            ))}
-                            </td>
-                          );
-                        })}
-                      </TableRow>
-                    ))}
+                            const selectionHandles = getResizeHandles(rowIndex, colIndex, selection);
+                            const areaHandles = tableAreas[sheet.sheetName]?.flatMap(area => 
+                              getResizeHandles(rowIndex, colIndex, area)
+                            ) || [];
+    
+                            return (
+                              cell && <td
+                                // className={`${dragging ? 'no-select' : ''}`}
+                                className='no-select' // 禁止选中文本
+                                key={colIndex}
+                                style={cellStyle}
+                                colSpan={cell.colSpan}
+                                rowSpan={cell.rowSpan}
+                                onMouseDown={() => handleMouseDown(rowIndex, colIndex)}
+                                onMouseOver={() => handleMouseOver(rowIndex, colIndex)}
+                                onMouseUp={handleMouseUp}
+                              >
+                              { includePopover ?
+                                <Popover>
+                                  <PopoverTrigger>{cell.value}</PopoverTrigger>
+                                  <PopoverContent style={{width:'410px', height:'480px'}}
+                                    onMouseDown={(e) => e.stopPropagation()} // 阻止事件冒泡到单元格的Mouse事件
+                                    onMouseOver={(e) => e.stopPropagation()}
+                                    onMouseUp={(e) => e.stopPropagation()}
+                                  >
+                                    <AuditInfo src={{
+                                        src_file_name: filename,
+                                        src_page: sheet.sheetName,
+                                        src_row: rowIndex + 1,
+                                        src_col: colIndex + 1,
+                                      }}
+                                      // onGoToSource={onGoToSource}
+                                    />
+                                  </PopoverContent>
+                                </Popover>
+                                : cell.value
+                              }
+                              {/* 只在非预览模式下显示拖动手柄 */}
+                              { !previewMode && selectionHandles.concat(areaHandles).map((handle, index) => (
+                                <div
+                                  key={index}
+                                  className="drag-handle"
+                                  onMouseDown={(e) => handleDragHandleMouseDown(e, handle.handleId, handle.areaId)}
+                                  style={handle.style}
+                                />
+                              ))}
+                              </td>
+                            );
+                          })}
+                        </TableRow>
+                      );
+                    })}
                   </TableBody>
                 </Table>
               </div>

@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 import json
 import os
+import copy
 from utils import *
 from formula import Formula
 
@@ -27,7 +28,7 @@ class DBManager:
         FORMULAS: [],
         KEYS: {"standard": {}, "cur_index": 0}
     }
-    _data = _data_default
+    _data = copy.deepcopy(_data_default)
 
     @staticmethod
     def get_db_path(database_name, db_type):
@@ -74,10 +75,12 @@ class DBManager:
     @staticmethod
     def clear(database_name, db_type=ALL):
         if db_type == ALL:
-            DBManager._data = DBManager._data_default
+            DBManager._data = copy.deepcopy(DBManager._data_default)
             DBManager.save(database_name)
         else:
-            DBManager._data[db_type] = DBManager._data_default[db_type]
+            print("DBManager, clearing", database_name, db_type)
+            DBManager._data[db_type] = copy.deepcopy(DBManager._data_default[db_type])
+            print(DBManager._data_default[db_type])
             DBManager.save(database_name, db_type)
 
     @staticmethod

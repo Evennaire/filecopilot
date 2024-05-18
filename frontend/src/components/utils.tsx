@@ -27,8 +27,11 @@ export interface SrcInfo {
 export function truncateValue(value: string | number | null, frontLength=5, backLength=3): any {
     if (value === null || value === undefined) return '未知';
     // 数字只保留最多2位小数
-    if (typeof value === 'number')
-        return Number.isInteger(value) ? value : value.toFixed(2);
+    if (typeof value === 'number') {
+        // return Number.isInteger(value) ? value : value.toFixed(2);
+        return new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(value);
+    }
+
     if (value.length > frontLength + backLength) {
         return `${value.slice(0, frontLength)}...${value.slice(-backLength)}`;
     }
