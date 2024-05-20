@@ -34,7 +34,7 @@ def process_excel(input_path, local_path, database_name):
         
         t1 = time.time()
         df = read_sheet(ws)
-        df_origin = read_sheet_origin(ws)
+        df_origin = read_sheet(ws, keep_format=True)
 
         # 重设行列index，使其从1开始
         df.index = df.index+1
@@ -142,55 +142,65 @@ def convert_to_number_if_possible(s):
             # 如果浮点数转换也失败，返回原始字符串
             return s
 
-def read_sheet(ws):
+def read_sheet(ws, keep_format=False):
     sheet_data = []
-    for row in ws.iter_rows():
+    last_non_empty_row_index = -1  # 记录最后一个非空行的索引
+    for index, row in enumerate(ws.iter_rows()):
         row_data = []
+        is_empty_row = True
         for cell in row:
             cell_value = cell.value
             if isinstance(cell_value, (int, float)):  # Check if cell value is a number
                 cell_value = excel_date_to_formatted_string(cell_value)
                 if cell_value == 'num':
                     cell_value = cell.value
-            
-            if isinstance(cell_value, (str)):
-                cell_value = convert_to_number_if_possible(cell_value)
-            # 删去空白字符
-            if isinstance(cell_value, (str)):
-                cell_value = cell_value.lstrip().rstrip()
-                cell_value = re.sub("[\t]", "", cell_value)
-                cell_value = re.sub("\s+", " ", cell_value)
+            if not keep_format:
+                if isinstance(cell_value, (str)):
+                    cell_value = convert_to_number_if_possible(cell_value)
+                # 删去空白字符
+                if isinstance(cell_value, (str)):
+                    cell_value = cell_value.lstrip().rstrip()
+                    cell_value = re.sub("[\t]", "", cell_value)
+                    cell_value = re.sub("\s+", " ", cell_value)
 
+            if cell_value not in [None, '', ' ']:  # 检测到非空单元格
+                is_empty_row = False
             row_data.append(cell_value)
+
+        if not is_empty_row:
+            last_non_empty_row_index = index
         sheet_data.append(row_data)
+
+    # 截取到最后一个非空行
+    sheet_data = sheet_data[:last_non_empty_row_index + 1]
 
     df = pd.DataFrame(sheet_data)
     # 清洗数据并创建 DataFrame
     # df = clean_and_create_dataframe(sheet_data)
     return df
 
-def read_sheet_origin(ws):
-    sheet_data = []
-    for row in ws.iter_rows():
-        row_data = []
-        for cell in row:
-            cell_value = cell.value
-            if isinstance(cell_value, (int, float)):  # Check if cell value is a number
-                cell_value = excel_date_to_formatted_string(cell_value)
-                if cell_value == 'num':
-                    cell_value = cell.value
+# def read_sheet_origin(ws):
+#     sheet_data = []
+#     for row in ws.iter_rows():
+#         row_data = []
+#         for cell in row:
+#             cell_value = cell.value
+#             if isinstance(cell_value, (int, float)):  # Check if cell value is a number
+#                 cell_value = excel_date_to_formatted_string(cell_value)
+#                 if cell_value == 'num':
+#                     cell_value = cell.value
             
-            # 删去空白字符
-            if isinstance(cell_value, (str)):
-                cell_value = cell_value
+#             # 删去空白字符
+#             if isinstance(cell_value, (str)):
+#                 cell_value = cell_value
 
-            row_data.append(cell_value)
-        sheet_data.append(row_data)
+#             row_data.append(cell_value)
+#         sheet_data.append(row_data)
 
-    df = pd.DataFrame(sheet_data)
-    # 清洗数据并创建 DataFrame
-    # df = clean_and_create_dataframe(sheet_data)
-    return df
+#     df = pd.DataFrame(sheet_data)
+#     # 清洗数据并创建 DataFrame
+#     # df = clean_and_create_dataframe(sheet_data)
+#     return df
 
 def get_table_quick_bulk(df_strings, extra_instruction_for_table_parsing=""):
     if len(df_strings) == 0:

@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import config, { SrcInfo } from './utils';
-import { Tabs } from 'antd';
-import { set } from 'date-fns';
+// import { Tabs } from 'antd';
+// const { TabPane } = Tabs;
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 import { 
   Accordion, 
@@ -71,8 +72,6 @@ interface QuickSubtable {
 interface QuickData {
   [key: string]: QuickTableInfo;
 }
-
-const { TabPane } = Tabs;
 
 interface ExcelReaderProps {
   initialFilename: string;
@@ -243,7 +242,7 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
             loadedData.push({ sheetName: worksheet.name, rows: sheetRows, merges: parsedMerges });
           }
         });
-
+        
         setExcelData(loadedData);
       };
 
@@ -745,16 +744,32 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
   return (
     <div className="excel-reader-container justify-between items-center" onMouseUp={handleMouseUp} style={{ padding: '0px 10px', height: pageHeight, width: pageWidth }}>
       {/* <Card className="table-display justify-between items-center" style={{ border: '0px', padding: '15px' }}> */}
-      <Tabs defaultActiveKey="0" activeKey={activeSheetIndex.toString()}
-        onChange={(activeKey) => {
+      { excelData.length > 0 ? <div>
+      <Tabs defaultValue="0" value={activeSheetIndex.toString()}
+        onValueChange={(activeKey) => {
           setActiveSheetIndex(parseInt(activeKey));
           setSelection(null);
       }}>
+      {/* <Tabs defaultActiveKey="0" activeKey={activeSheetIndex.toString()}
+        onChange={(activeKey) => {
+          setActiveSheetIndex(parseInt(activeKey));
+          setSelection(null);
+      }}> */}
+        <ScrollArea style={{ float: 'left', height: 'auto', width: pageWidth, padding: '3px'}}>
+        <TabsList className="TabsList">
           {excelData.map((sheet, index) => (
-            <TabPane tab={sheet.sheetName} key={index}>
-              <ScrollArea ref={tableScrollAreaRef} style={{ float: 'left', height: pageHeight * 0.65, width: pageWidth - 30, padding: '3px 15px'}}>
+            <TabsTrigger key={index} value={index.toString()} className="TabsTrigger">{sheet.sheetName}</TabsTrigger>
+          ))}
+        </TabsList>
+        <ScrollBar orientation="horizontal" />
+        </ScrollArea>
+          {excelData.map((sheet, index) => (
+            // <TabPane tab={sheet.sheetName} key={index}>
+            <TabsContent key={index} value={index.toString()} style={{ minWidth: tableMinWidth }}>
+              <ScrollArea ref={tableScrollAreaRef} style={{ float: 'left', height: pageHeight * 0.65, width: pageWidth, padding: '3px 15px'}}>
               <div>
-                <Table style={{ minWidth: tableMinWidth }}>
+                {/* <Table style={{ minWidth: tableMinWidth }}> */}
+                <Table>
                   <TableHeader>
                     <TableRow>
                       {/* 左上角留空 */}
@@ -853,19 +868,22 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
               {/* <ScrollBar orientation='horizontal' style={{ width: "100%"}}/> */}
               <ScrollBar orientation='horizontal'/>
               </ScrollArea>
-            </TabPane>
+            {/* </TabPane> */}
+            </TabsContent>
           ))}
         </Tabs>
       {/* </Card> */}
       { !previewMode && 
         <div className="table-areas-list" style={{ padding: '10px' }}>
           <h3><b>解析结果列表</b></h3>
-          <ScrollArea style={{ float: 'left', height: pageHeight * 0.25, width: pageWidth - 30, padding: '3px 15px' }}>
+          <ScrollArea style={{ float: 'left', height: pageHeight * 0.25, width: pageWidth, padding: '3px 15px' }}>
             <ul>
               {groupedTableAreas[excelData[activeSheetIndex]?.sheetName]?.map((groupedArea, index) => displayGroupedAreas(groupedArea, index))}
             </ul>
           </ScrollArea>
         </div>
+      }
+      </div> : <div style={{margin: '50px'}}><b>文件加载中...</b></div>
       }
     </div>
   );
