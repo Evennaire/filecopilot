@@ -155,7 +155,12 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
           if (!worksheet.state || worksheet.state === 'visible') {
             console.log(worksheet);
             const sheetRows: ExcelData['rows'] = [];
+            let lastNonEmptyRow = 0;
+            worksheet.eachRow({ includeEmpty: true }, function(row, rowNumber) {
+              if (row.values.length > 1) lastNonEmptyRow = rowNumber;
+            });
             worksheet.eachRow({ includeEmpty: true }, (row, rowNumber: number) => {
+              if (rowNumber > lastNonEmptyRow) return; // 跳过末尾空行
               const rowData: { value: any, style: React.CSSProperties | null }[] = Array(row.cellCount).fill(null);
               row.eachCell({ includeEmpty: true }, (cell, colNumber: number) => {
                 let cellStyle: React.CSSProperties = {};
@@ -178,6 +183,8 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
                     cellStyle.color = `#${cell.style.font.color.argb.substring(2)}`;
                   }
                 }
+
+                // RichText是一个对象列表，暂不处理
               
                 // 处理水平对齐
                 if (cell.style?.alignment?.horizontal) {
@@ -211,27 +218,8 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
                 }
 
                 cellStyle.whiteSpace = 'pre-wrap'; // 保留空格和换行
-                
-                let cellValue = cell.value;
-                if (typeof cell.value === 'number')
-                  cellValue = new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(cell.value);
-                if (cell.value && typeof cell.value === 'object') {
-                  if (cell.value instanceof Date)
-                    cellValue = cell.value.toLocaleDateString();
-                  else if (cell.value.formula) 
-                    // 如果单元格是公式类型，使用公式的计算结果
-                    cellValue = cell.value.result;
-                  else if (cell.value.richText) 
-                    // 如果单元格是富文本类型，合并所有文本片段为一个字符串
-                    cellValue = cell.value.richText.map(part => part.text).join('');
-                  else if (cell.value.text)
-                    cellValue = cell.value.text;
-                  else
-                    // 确保cellValue是一个可渲染的字符串或数字，避免出错
-                    cellValue = JSON.stringify(cell.value);
-                }
 
-                rowData[colNumber - 1] = { value: cellValue, style: cellStyle };
+                rowData[colNumber - 1] = { value: getCellDisplayText(cell.value), style: cellStyle };
               });
               sheetRows[rowNumber - 1] = rowData;
             });
@@ -242,7 +230,7 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
             loadedData.push({ sheetName: worksheet.name, rows: sheetRows, merges: parsedMerges });
           }
         });
-        
+
         setExcelData(loadedData);
       };
 
@@ -252,6 +240,28 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
       console.error('Error fetching the Excel file:', error);
     }
   };
+
+  function getCellDisplayText(cellValue: any): any {
+    if (typeof cellValue === 'number')
+      return new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(cellValue);
+    // if (cellValue instanceof Date)
+    //   return cellValue.toLocaleDateString();
+    if (cellValue && typeof cellValue === 'object') {
+      if (cellValue instanceof Date)
+        return cellValue.toLocaleDateString();
+      // 如果单元格是公式类型，使用公式的计算结果（递归处理）
+      if (cellValue.result !== undefined)
+        return getCellDisplayText(cellValue.result);
+      // 如果单元格是富文本类型，合并所有文本片段为一个字符串
+      if (cellValue.richText)
+        return cellValue.richText.map(part => part.text).join('');
+      if (cellValue.text)
+        return cellValue.text;
+      // 确保cellValue是一个可渲染的字符串或数字，避免出错
+      return JSON.stringify(cellValue);
+    }
+    return cellValue;
+  }
 
   const parseMerges = (mergeCells: string[]) => {
     return mergeCells.map(merge => {
@@ -745,38 +755,39 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
     <div className="excel-reader-container justify-between items-center" onMouseUp={handleMouseUp} style={{ padding: '0px 10px', height: pageHeight, width: pageWidth }}>
       {/* <Card className="table-display justify-between items-center" style={{ border: '0px', padding: '15px' }}> */}
       { excelData.length > 0 ? <div>
-      <Tabs defaultValue="0" value={activeSheetIndex.toString()}
-        onValueChange={(activeKey) => {
-          setActiveSheetIndex(parseInt(activeKey));
-          setSelection(null);
-      }}>
-      {/* <Tabs defaultActiveKey="0" activeKey={activeSheetIndex.toString()}
-        onChange={(activeKey) => {
-          setActiveSheetIndex(parseInt(activeKey));
-          setSelection(null);
-      }}> */}
-        <ScrollArea style={{ float: 'left', height: 'auto', width: pageWidth, padding: '3px'}}>
-        <TabsList className="TabsList">
-          {excelData.map((sheet, index) => (
-            <TabsTrigger key={index} value={index.toString()} className="TabsTrigger">{sheet.sheetName}</TabsTrigger>
-          ))}
-        </TabsList>
-        <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+        <Tabs defaultValue="0" value={activeSheetIndex.toString()}
+          onValueChange={(activeKey) => {
+            setActiveSheetIndex(parseInt(activeKey));
+            setSelection(null);
+        }}>
+        {/* <Tabs defaultActiveKey="0" activeKey={activeSheetIndex.toString()}
+          onChange={(activeKey) => {
+            setActiveSheetIndex(parseInt(activeKey));
+            setSelection(null);
+        }}> */}
+          <div className="overflow-x-auto">
+            <TabsList className="TabsList">
+              {excelData.map((sheet, index) => (
+                <TabsTrigger key={index} value={index.toString()} className="TabsTrigger">{sheet.sheetName}</TabsTrigger>
+              ))}
+            </TabsList>
+          </div>
           {excelData.map((sheet, index) => (
             // <TabPane tab={sheet.sheetName} key={index}>
-            <TabsContent key={index} value={index.toString()} style={{ minWidth: tableMinWidth }}>
-              <ScrollArea ref={tableScrollAreaRef} style={{ float: 'left', height: pageHeight * 0.65, width: pageWidth, padding: '3px 15px'}}>
-              <div>
-                {/* <Table style={{ minWidth: tableMinWidth }}> */}
-                <Table>
+            // <TabsContent key={index} value={index.toString()} style={{ minWidth: tableMinWidth }}>
+            <TabsContent key={index} value={index.toString()}>
+              {/* 不用 ScrollArea */}
+              <div className="overflow-x-auto" ref={tableScrollAreaRef} style={{ float: 'left', height: pageHeight * 0.6, width: pageWidth, padding: '3px 15px'}}>
+                <Table >
                   <TableHeader>
                     <TableRow>
                       {/* 左上角留空 */}
-                      <TableCell className="text-muted-foreground" style={{ textAlign: 'center', width: '30px' }}>◢</TableCell> 
+                      <TableCell className="text-muted-foreground" style={{ textAlign: 'center', width: '30px', backgroundColor: '#f9f9f9' }}>◢</TableCell> 
                       {/* {sheet.rows[0]?.map((_, colIndex) => ( */}
                       {Array.from({ length: colNum }).map((_, colIndex) => (
-                        <TableCell key={colIndex} className="text-muted-foreground" style={{ textAlign: 'center' }}>
+                        <TableCell key={colIndex} className="text-muted-foreground"
+                          style={{ textAlign: 'center', backgroundColor: '#f9f9f9', borderBottom: '1px solid #bbb' }}
+                        >
                           {indexToChar(colIndex)}
                         </TableCell>
                       ))}
@@ -797,7 +808,9 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
                       return (
                         <TableRow key={rowIndex}>
                           {/* 行编号 */}
-                          <TableCell className="text-muted-foreground" style={{ textAlign: 'center' }}>{rowIndex + 1}</TableCell> 
+                          <TableCell className="text-muted-foreground" style={{ textAlign: 'center', backgroundColor: '#f9f9f9', borderRight: '1px solid #bbb'}}>
+                            {rowIndex + 1}
+                          </TableCell> 
                           {row.map((cell, colIndex) => {
                             // let cellBorderStyle = {};
                             let includePopover = true;
@@ -865,9 +878,6 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
                   </TableBody>
                 </Table>
               </div>
-              {/* <ScrollBar orientation='horizontal' style={{ width: "100%"}}/> */}
-              <ScrollBar orientation='horizontal'/>
-              </ScrollArea>
             {/* </TabPane> */}
             </TabsContent>
           ))}
