@@ -164,6 +164,14 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
               const rowData: { value: any, style: React.CSSProperties | null }[] = Array(row.cellCount).fill(null);
               row.eachCell({ includeEmpty: true }, (cell, colNumber: number) => {
                 let cellStyle: React.CSSProperties = {};
+
+                // 处理行高、列宽
+                cellStyle.height = `${row.height * 1.8 || 28}px`;  // 若无，则设置默认值
+                // cellStyle.minHeight = `${row.height * 2 || 30}px`;
+                const columnWidth = worksheet.getColumn(colNumber).width || 10;  // 默认宽度为10，如果没有指定
+                cellStyle.width = `${columnWidth}ch`;  // 使用`ch`单位来模拟字符宽度
+                cellStyle.minWidth = `${columnWidth * 0.6}ch`;
+                cellStyle.maxWidth = `${columnWidth * 2}ch`;
               
                 // 处理填充色
                 if (cell.style?.fill?.type === 'pattern' && cell.style.fill.pattern === 'solid' && cell.style.fill.fgColor?.argb) {
@@ -186,9 +194,12 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
 
                 // RichText是一个对象列表，暂不处理
               
-                // 处理水平对齐
+                // 处理水平、垂直对齐
                 if (cell.style?.alignment?.horizontal) {
                   cellStyle.textAlign = cell.style.alignment.horizontal as 'left' | 'center' | 'right';
+                }
+                if (cell.style?.alignment?.vertical) {
+                  cellStyle.verticalAlign = cell.style.alignment.vertical as 'top' | 'middle' | 'bottom';
                 }
               
                 // 处理边框
@@ -217,7 +228,12 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
                   cellStyle.border = '1px solid #E5E7EB'; // gray-200
                 }
 
-                cellStyle.whiteSpace = 'pre-wrap'; // 保留空格和换行
+                // 是否自动换行
+                cellStyle.whiteSpace = 'pre'; // 默认不换行
+                // cellStyle.overflow = 'visable';  // 显示溢出内容
+                if (cell.style?.alignment?.wrapText) {
+                  cellStyle.whiteSpace = 'pre-wrap'; // 保留空格和换行
+                }
 
                 rowData[colNumber - 1] = { value: getCellDisplayText(cell.value), style: cellStyle };
               });
@@ -765,7 +781,7 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
             setActiveSheetIndex(parseInt(activeKey));
             setSelection(null);
         }}> */}
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto light-scrollbar">
             <TabsList className="TabsList">
               {excelData.map((sheet, index) => (
                 <TabsTrigger key={index} value={index.toString()} className="TabsTrigger">{sheet.sheetName}</TabsTrigger>
@@ -777,7 +793,7 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
             // <TabsContent key={index} value={index.toString()} style={{ minWidth: tableMinWidth }}>
             <TabsContent key={index} value={index.toString()}>
               {/* 不用 ScrollArea */}
-              <div className="overflow-x-auto" ref={tableScrollAreaRef} style={{ float: 'left', height: pageHeight * 0.6, width: pageWidth, padding: '3px 15px'}}>
+              <div className="overflow-x-auto light-scrollbar" ref={tableScrollAreaRef} style={{ float: 'left', height: pageHeight * 0.6, width: pageWidth, padding: '3px 15px'}}>
                 <Table >
                   <TableHeader>
                     <TableRow>
@@ -827,11 +843,12 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
                             const areaHandles = tableAreas[sheet.sheetName]?.flatMap(area => 
                               getResizeHandles(rowIndex, colIndex, area)
                             ) || [];
+                            // const valueDiv = <div className='overflow-x-auto h-full w-full light-scrollbar'>{cell.value}</div>;
     
                             return (
                               cell && <td
                                 // className={`${dragging ? 'no-select' : ''}`}
-                                className='no-select' // 禁止选中文本
+                                className='no-select light-scrollbar overflow-x-auto' // 禁止选中文本
                                 key={colIndex}
                                 style={cellStyle}
                                 colSpan={cell.colSpan}
@@ -842,7 +859,7 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
                               >
                               { includePopover ?
                                 <Popover>
-                                  <PopoverTrigger>{cell.value}</PopoverTrigger>
+                                  <PopoverTrigger>{ cell.value }</PopoverTrigger>
                                   <PopoverContent style={{width:'410px', height:'480px'}}
                                     onMouseDown={(e) => e.stopPropagation()} // 阻止事件冒泡到单元格的Mouse事件
                                     onMouseOver={(e) => e.stopPropagation()}
