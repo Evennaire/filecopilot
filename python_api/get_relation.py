@@ -2,7 +2,7 @@ import re
 import os
 import json
 from db_manager import DBManager
-from formula import Formula
+from formula import Formula, to_number
 
 # 计算两个tuple的相似度
 # def tuple_similarity(tuple1, tuple2):
@@ -14,7 +14,8 @@ def para_similarity(para1, para2):
     s2 = set(para2["keys"].values())
     return len(s1 & s2) / len(s1 | s2)
 
-def are_floats_equal(a: float, b: float, epsilon: float = 1e-10) -> bool:
+def are_floats_equal(a, b, epsilon: float = 1e-10) -> bool:
+    a, b = to_number(a), to_number(b)
     if a is None or b is None:
         return False
     return abs(a - b) < epsilon * max(abs(a), abs(b))

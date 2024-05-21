@@ -23,12 +23,17 @@ import {
     CommandShortcut,
 } from "@/components/ui/command"
 
+import {
+    HoverCard,
+    HoverCardContent,
+    HoverCardTrigger,
+} from "@/components/ui/hover-card"
+
 // import testpic from "@/api/testpic.png"
 
 import config, { SrcInfo, truncateValue } from './utils';
 import { ScrollArea } from "@radix-ui/react-scroll-area";
 
-// import { LineChart } from "@mui/x-charts/LineChart";
 import { LineChart, Line } from 'recharts';
 import { BarChart, Bar} from 'recharts';
 import { CartesianGrid, XAxis, YAxis, Tooltip, Legend, LabelList, Cell } from "recharts";
@@ -186,9 +191,17 @@ function AuditInfo({ src }: AuditInfoProps) {
             const key_name = truncateValue(title, 4, 3);
             // const value = factor ? truncateValue(factor.para.value, 5, 3) : ''
             const value = truncateValue(astNode.data);
+
+        //     const hover = <HoverCard>
+        //     <HoverCardTrigger>{key_name}</HoverCardTrigger>
+        //     <HoverCardContent className="w-[100]" style={{whiteSpace: 'pre-wrap'}}>
+        //         {title}
+        //     </HoverCardContent>
+        //   </HoverCard>
         
             return {
-                title: `${key_name}: ${value}`,
+                // title: `${key_name}: ${value}`,
+                title: <span><label title={title} className="highlight-on-hover">{key_name}</label>：{value}</span>,
                 subtitle,
                 children,
                 type: astNode.type, // 保留 type 属性以便在样式化时使用
