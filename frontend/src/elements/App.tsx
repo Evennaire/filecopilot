@@ -21,7 +21,6 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { PaperPlaneIcon, Pencil1Icon, Link2Icon, TokensIcon, ShadowInnerIcon, HomeIcon,OpenInNewWindowIcon,CaretSortIcon } from "@radix-ui/react-icons"
 
 import { Separator } from "@/components/ui/separator"
 import {
@@ -70,14 +69,13 @@ import {
   NavigationMenuTrigger,
   NavigationMenuViewport,
 } from "@/components/ui/navigation-menu"
-
+import { Progress } from "@/components/ui/progress"
 
 
 
 //radix-icon
-import { CaretUpIcon } from "@radix-ui/react-icons"
+import { ChevronUpIcon, ChevronDownIcon, Pencil1Icon,PaperPlaneIcon,PlusIcon,  Link2Icon, TokensIcon, ShadowInnerIcon, HomeIcon, OpenInNewWindowIcon, CaretSortIcon } from "@radix-ui/react-icons"
 import { TrashIcon } from "@radix-ui/react-icons"
-import { PlusIcon } from "@radix-ui/react-icons"
 
 
 
@@ -100,6 +98,7 @@ import ParsingTaskBox from "@/components/file-parsing";
 import Daishangchuan from "@/components/daishangchuan"
 //
 import icon from "@/components/pics/icon-test.png";
+import ful from "@/components/pics/finish.png";
 import CollapsibleProcessTitle from "@/components/coprocesstitle"
 
 
@@ -130,20 +129,20 @@ interface Message {
 }
 
 //function UserMessage({ message }: { message: Message }) {
-  function UserMessage({ message, handleSourceClick }: { message: Message; handleSourceClick: (srcItem: SrcInfo) => void }) {
+function UserMessage({ message, handleSourceClick }: { message: Message; handleSourceClick: (srcItem: SrcInfo) => void }) {
   const style = {
     container: {
       display: 'flex',
-      borderRadius: '0.375rem', 
+      borderRadius: '0.375rem',
       border: '1px solid #CBD5E1',
       padding: '6px',
       backgroundColor: '#F1F5F9',
-      
-      fontSize: '0.875rem', 
+
+      fontSize: '0.875rem',
       boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
     },
     invoiceNumber: {
-      fontWeight: '500', 
+      fontWeight: '500',
       width: '350px',
 
       overflow: 'hidden',
@@ -152,7 +151,7 @@ interface Message {
     auditBadge: {
       cursor: 'pointer',
       backgroundColor: '#ffffff',
-      fontWeight: '500', 
+      fontWeight: '500',
     },
   };
 
@@ -162,7 +161,7 @@ interface Message {
     border: "0px solid #CBD5E1",
     /* borderRadius: "20px", */
     /* borderBottomRightRadius: message.role === "user" ? "0px" : "20px", */
-    
+
     /* borderBottomLeftRadius: message.role === "assistant" ? "0px" : "20px", */
     backgroundColor: message.role === "user" ? "#FFFFFF" : "rgba(0,0,0,0)",
     /* backgroundColor: '#ffffff', */
@@ -171,7 +170,7 @@ interface Message {
 
     flexDirection: "row",
     alignItems: "center",
-   /*  maxWidth: "75%", */
+    /*  maxWidth: "75%", */
     width: "100%",
 
   };
@@ -200,7 +199,7 @@ interface Message {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: message.role === 'user' ? 'flex-end' : 'flex-start' }}>
       <Card style={cardStyle}>
-      <p>{message.role === 'user' ? 'user' : 'FileMind'}</p>
+        <p className="font-semibold text-slate-400 text-sm">{message.role === 'user' ? 'user' : 'FileMind'}</p>
         <p className="text-sm">{message.content}</p>
         {/* 只显示“查看来源”链接 */}
         {message.src && message.src.length > 0 && (
@@ -216,8 +215,8 @@ interface Message {
                   <div className="invoice-item items-center justify-between" style={style.container} key={index}>
                     <div style={style.invoiceNumber}>{srcItem.src_file_name}</div>
                     <div onClick={() => handleSourceClick(srcItem)}>
-                    <OpenInNewWindowIcon className="h-4 w-4" />
-                  </div>
+                      <OpenInNewWindowIcon className="h-4 w-4" />
+                    </div>
                   </div>
 
                 )/* , Page: {srcItem.src_page}, Row: {srcItem.src_row}, Col: {srcItem.src_col} */
@@ -642,8 +641,7 @@ function App(): JSX.Element {
     console.log("show db!")
   }
 
-  const handleSourceClick = (srcItem: SrcInfo) =>
-  {
+  const handleSourceClick = (srcItem: SrcInfo) => {
     const filename = srcItem.src_file_name;
     console.log('Clicked source file:', filename); // 示例中的处理逻辑
     setFilename(filename);
@@ -657,8 +655,18 @@ function App(): JSX.Element {
     setShowReview(false);
     setSrcInfo(null);
     console.log("show !")
-
   }
+
+  // 文件上传组件
+  const [isExpanded, setIsExpanded] = useState(true);
+
+  const toggleExpand = () => {
+    setIsExpanded(!isExpanded);
+  };
+  //文件选择
+  const handleUploadClick = () => {
+    document.getElementById('choose_file').click();
+  };
 
 
   return (
@@ -790,11 +798,11 @@ function App(): JSX.Element {
                     style={{ height: windowHeight * 0.76, width: windowWidth - 220 }}
                   >
                     <div className="chat-area">
-                     {messages.map((message, index) => (
+                      {messages.map((message, index) => (
                         message.progress < 100 ? (
-                          
+
                           <CollapsibleProcessTitle
-                          stage={message.stage}
+                            stage={message.stage}
                             variant={message.variant}
                             show={"block"}
                             result={message.result}
@@ -808,7 +816,7 @@ function App(): JSX.Element {
                         )
                       ))}
                       <ProcessTitle stage={pstage} variant={processTitleVariant} show={processTitleShow} result={processTitleResult} />
-                     
+
                       <div style={{ marginTop: "38px" }}></div>
                     </div>
                   </ScrollArea>
@@ -866,13 +874,19 @@ function App(): JSX.Element {
                       </Button>
                     </div>
                   </div>
-                  <h4 className="text-xl font-semibold py-4">
-                    {language === 'en' ? 'Tasks list' : '数据库列表'}
-                  </h4>
-                  <div className="space-y-2">
+                  {/* <h4 className="text-xl font-semibold py-4">
+                    {language === 'en' ? 'Files List' : '文件列表'}
+                  </h4> */}
+                  <div className="space-y-2 mt-2">
                     <div className="flex gap-3">
                     </div>
-                    <Input type="file" id="choose_file" multiple onChange={handleFileChange} style={{ marginBottom: '10px', cursor: 'pointer' }} />
+                    <Button variant="outline" style={{boxShadow: '0 2px 4px rgba(0,0,0,0.1)',borderRadius:'18px'}}
+              onClick={handleUploadClick}
+              >
+                <PlusIcon className="h-4 w-4" />
+              {language==='en'?"Choose Files":"选择新文件"}
+            </Button>
+                    <Input type="file" id="choose_file"  multiple onChange={handleFileChange} style={{ marginBottom: '10px', cursor: 'pointer',display:'none' }} />
 
                   </div>
                   <ScrollArea style={{ height: windowHeight * 0.3 }} className="space-y-2">
@@ -884,56 +898,113 @@ function App(): JSX.Element {
                           onItemClick={handleTableCellClick}
                         />
                       ))}
-                      {showMeishangchuanLists ? (
-                        <div className="py-2 space-y-2">
-                          {files.length > 0 &&
-                            files.map((file, index) => (
-                              <Daishangchuan
-                                key={index}
-                                index={index}
-                                filename={file.name}
-                                filesize={file.size}
-                              />
-                            ))}
-                        </div>
 
+                      {files.length > 0 ? (
+                        <Card
 
+                          style={{
+                            position: 'fixed',
+                            right: '10px',
+                            bottom: '70px',
+                            width: '300px',
+                            backgroundColor: '',
+                            color: '',
+                            transition:'2s ease-in-out'
+                          }}
+                        >
+                          <CardHeader className="text-slate-900 py-2 font-medium" style={{ alignItems: 'center' }}>
+                            <div style={{ display: 'flex', justifyItems: 'between', width: "100%" }}>
+                              <h2 style={{ flex: 1 }}>File Upload</h2>
+                              <button onClick={toggleExpand} style={{ border: 'none', padding: '', cursor: 'pointer' }}>
+                                {isExpanded ? <ChevronDownIcon className="w-4 h-4" /> : <ChevronUpIcon className="w-4 h-4" />}
+                              </button>
+                            </div>
+                          </CardHeader>
+                          <Separator />
+                          {/* {isExpanded && ( */}
+                          <div className={`transition-height duration-100 ease-in-out ${isExpanded ? 'max-h-screen' : 'max-h-0'}`} style={{ overflow: 'hidden' }}>
+    
+                            <div>
+                            <div className="m-2">
+                              <ScrollArea className="max-h-32" style={{ width: '100%', overflowY: 'scroll' }}>
+                                {files.map((file, index) => (
+                                  <Daishangchuan key={index} index={index} filename={file.name} filesize={file.size} />
+                                ))}
+                              </ScrollArea>
+                            </div>
+                            <div className="m-2">
+                              {progress.map((msg, index) => {
+                                //尝试解析
+                                let progressData;
+                                try {
+                                  progressData = JSON.parse(msg);
+                                } catch (error) {
+                                  console.error('无法解析消息字符串为 JSON 对象:', error);
+                                  return null;
+                                }
 
+                                //从json获取progress值
+                                const progressValue = progressData.progress;
+                                const progressInfo = progressData.message;
 
+                                //渲染ui
+                                if (progressValue < 100) {
+                                  return (
+                                    <div key={index} className="m-2">
+                                      <CardDescription className="text-slate-900">{progressInfo}</CardDescription>
+                                      <Progress value={progressValue} style={{ height: '10px', marginTop: '6px' }} />
+                                    </div>
+                                  );
+                                } else if (progressValue >= 100) {
+                                  return (
+                                    <div key={index} className="m-2 gap-2" style={{ display: 'flex', justifyItems: 'right',marginLeft: 'auto'}}>
+                                      <CardDescription className="text-slate-900">上传完成</CardDescription>
+                                      <img src={ful} className="w-4 h-4" />
+                                    </div>
+                                  )
+                                } else {
+                                  return <div></div>
+                                }
+                              })}
+                              <div className="flex" variant="outline" style={{width:'100%',right:'0'}}>
+                                <Button onClick={handleUpload}>上传已选文件</Button>
+                              </div>
+                            </div>
+                            </div>
+                            </div>
+                          
+
+                        </Card>
                       ) : (
-
-
-
-
-
-
                         <div className="py-2 space-y-2"></div>
                       )}
-                      {!showMeishangchuanLists &&
-                        progress.map((msg, index) => {
-                          // 尝试解析消息字符串为 JSON 对象
-                          let progressData;
-                          try {
-                            progressData = JSON.parse(msg);
-                          } catch (error) {
-                            console.error('无法解析消息字符串为 JSON 对象:', error);
-                            return null; // 解析失败时返回空元素
-                          }
 
-                          // 从 JSON 对象中获取 progress 属性的值
-                          const progressValue = progressData.progress;
-                          const progressInfo = progressData.message;
+                      {/* {progress.map((msg, index) => {
 
-                          // 渲染上传文件ui
-                          return (
-                            <ParsingTaskBox
-                              key={index}
-                              index={index}
-                              progressInfo={progressInfo}
-                              progressValue={progressValue}
-                            />
-                          );
-                        })}
+
+                        // 尝试解析消息字符串为 JSON 对象
+                        let progressData;
+                        try {
+                          progressData = JSON.parse(msg);
+                        } catch (error) {
+                          console.error('无法解析消息字符串为 JSON 对象:', error);
+                          return null; // 解析失败时返回空元素
+                        }
+
+                        // 从 JSON 对象中获取 progress 属性的值
+                        const progressValue = progressData.progress;
+                        const progressInfo = progressData.message;
+
+                        // 渲染上传文件ui
+                        return (
+                          <ParsingTaskBox
+                            key={index}
+                            index={index}
+                            progressInfo={progressInfo}
+                            progressValue={progressValue}
+                          />
+                        );
+                      })} */}
 
                     </div>
                   </ScrollArea>
@@ -977,15 +1048,15 @@ function App(): JSX.Element {
  */}
 
 
-                  <div className="button-area space-y-2" style={{ position: 'fixed', bottom: 0, right: 0, width: windowWidth - 220, padding: '10px', borderTop: '1px solid #e2e8f0' }}>
+                  <div className="button-area space-y-2" style={{ position: 'fixed', bottom: 0, right: 0, width: windowWidth - 230, padding: '10px', borderTop: '1px solid #e2e8f0' }}>
                     {/* <Button variant="outline" id="button_cleardb" onClick={handleClearDB} style={{ color: '#dd524c', width: '100%' }}>
                       <TrashIcon /> 清空数据库
                     </Button> */}
                     {/* <Button variant="destructive" id="button_cleardb" onClick={handleClearDB} style={{  width: '100%' }}>
                       <TrashIcon /> 清空数据库
                     </Button> */}
-                    <Button id="button_initdb" style={{ width: '100%' }} onClick={handleUpload}>
-                      上传已选文件</Button>
+                    {/* <Button id="button_initdb" style={{ width: '100%' }} onClick={handleUpload}>
+                      上传已选文件</Button> */}
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
                         <Button variant="destructive" id="button_cleardb" style={{ width: '100%' }}>
@@ -1015,7 +1086,6 @@ function App(): JSX.Element {
 
         </div>) : (
         <div style={panelGroupStyle}>
-          {/* <Button variant="outline" onClick={() => handleTableCellClick(filename)}>back to main page</Button> */}
           <Breadcrumb className="p-4">
             <BreadcrumbList>
               <BreadcrumbItem>
@@ -1027,13 +1097,8 @@ function App(): JSX.Element {
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
-
-          {/* <Button variant="outline" onClick={() => handleTableCellClick(filename)}>back to main page</Button> */}
-          {/* <ScrollArea style={{ float: 'left', height: windowHeight * 0.8, width: windowWidth - 300 }}> */}
-          {/* <AuditPage filename={filename} /> */}
           <ExcelReader initialFilename={filename} initialSrcInfo={srcInfo} pageHeight={windowHeight * 0.9} pageWidth={windowWidth - 300} />
-          {/* <ExcelReader/> */}
-          {/* </ScrollArea> */}
+
         </div>
       )}
     </main>
