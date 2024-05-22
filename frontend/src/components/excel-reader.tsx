@@ -164,6 +164,7 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
               const rowData: { value: any, style: React.CSSProperties | null }[] = Array(row.cellCount).fill(null);
               row.eachCell({ includeEmpty: true }, (cell, colNumber: number) => {
                 let cellStyle: React.CSSProperties = {};
+                let contentStyle: React.CSSProperties = {};
 
                 // 处理行高、列宽
                 cellStyle.height = `${row.height * 1.8 || 28}px`;  // 若无，则设置默认值
@@ -180,9 +181,11 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
               
                 // 处理字体
                 if (cell.style?.font) {
-                  if (cell.style.font.bold) {
-                    cellStyle.fontWeight = 'bold';
-                  }
+                  if (cell.style.font.bold) cellStyle.fontWeight = 'bold';
+                  // TODO 这两项只有在popover内层才生效
+                  if (cell.style.font.italic) contentStyle.fontStyle = 'italic';
+                  if (cell.style.font.underline) contentStyle.textDecoration = 'underline';
+
                   if (cell.style.font.size) {
                     const displayFontSize = cell.style.font.size + 2; // 【适度放大字号】
                     cellStyle.fontSize = `${displayFontSize}px`;
@@ -191,8 +194,6 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
                     cellStyle.color = `#${cell.style.font.color.argb.substring(2)}`;
                   }
                 }
-
-                // RichText是一个对象列表，暂不处理
               
                 // 处理水平、垂直对齐
                 if (cell.style?.alignment?.horizontal) {
@@ -235,7 +236,7 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
                   cellStyle.whiteSpace = 'pre-wrap'; // 保留空格和换行
                 }
 
-                rowData[colNumber - 1] = { value: getCellDisplayText(cell.value), style: cellStyle };
+                rowData[colNumber - 1] = { value: getCellDisplayContent(cell.value, contentStyle), style: cellStyle };
               });
               sheetRows[rowNumber - 1] = rowData;
             });
@@ -257,7 +258,25 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
     }
   };
 
-  function getCellDisplayText(cellValue: any): any {
+  const parseRichText = (richText: any) => {
+    return richText.map((part: any) => {
+      let style: React.CSSProperties = {};
+      if (part.font) {
+        if (part.font.bold) style.fontWeight = 'bold';
+        if (part.font.italic) style.fontStyle = 'italic';
+        if (part.font.underline) style.textDecoration = 'underline';
+        if (part.font.color) style.color = part.font.color;
+        if (part.font.name) style.fontFamily = part.font.name;
+        if (part.font.sz) style.fontSize = `${part.font.sz}px`;
+      }
+      return <span style={style}>{part.text}</span>;
+    })
+  }
+
+  function getCellDisplayContent(cellValue: any, contentStyle={}): any {
+    // 如果contentStyle不是空对象，则在外层添加span
+    if (Object.keys(contentStyle).length > 0)
+      return <span style={contentStyle}>{getCellDisplayContent(cellValue)}</span>;
     if (typeof cellValue === 'number')
       return new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(cellValue);
     // if (cellValue instanceof Date)
@@ -267,12 +286,13 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
         return cellValue.toLocaleDateString();
       // 如果单元格是公式类型，使用公式的计算结果（递归处理）
       if (cellValue.result !== undefined)
-        return getCellDisplayText(cellValue.result);
+        return getCellDisplayContent(cellValue.result);
       // 如果单元格是富文本类型，合并所有文本片段为一个字符串
       if (cellValue.richText)
-        return cellValue.richText.map(part => part.text).join('');
-      if (cellValue.text)
-        return cellValue.text;
+        // return cellValue.richText.map(part => part.text).join('');
+        return parseRichText(cellValue.richText);
+      if (cellValue.text !== undefined)
+        return getCellDisplayContent(cellValue.text);
       // 确保cellValue是一个可渲染的字符串或数字，避免出错
       return JSON.stringify(cellValue);
     }

@@ -151,6 +151,7 @@ def get_trends_and_factors(tuple, db):
     involved_trends = []
     involved_items_per_trend = []
     print("trends: ", trends.keys())
+    print(json.dumps(trends, ensure_ascii=False, indent=4))
     
     for key_label, variations in trends.items():
         if len(variations) > 1:  # Only consider it a trend if there's more than one variation
@@ -207,20 +208,20 @@ def get_relations(target_content, all_formulas, database_name):
 
 if __name__ == "__main__":
 
-    database_name = "test"
+    database_name = "salary"
     db = DBManager.get_data(database_name)
 
-    value_id = 176 # 136 # 952 # 492 # 1076 # 1398 # 60 # 426 流动资产合计
+    value_id = 44 # 136 # 952 # 492 # 1076 # 1398 # 60 # 426 流动资产合计
     target_content = db[value_id]['content']
 
     # formula_strings = ["资产总计 =非流动资产合计+流动资产合计"]
     all_formulas = [Formula(existing['formula_str'], existing['src']) for existing in DBManager.get_formulas(database_name)]
 
-    # print('正在查看', json.dumps(target_content, ensure_ascii=False, indent=4))
-    # formulas, trends = get_relations(target_content, all_formulas, database_name)
+    print('正在查看', json.dumps(target_content, ensure_ascii=False, indent=4))
+    formulas, trends = get_relations(target_content, all_formulas, database_name)
 
-    # print("formulas: ", json.dumps(formulas, ensure_ascii=False, indent=4))
-    # print("trends: ", json.dumps(trends, ensure_ascii=False, indent=4))
+    print("formulas: ", json.dumps(formulas, ensure_ascii=False, indent=4))
+    print("trends: ", json.dumps(trends, ensure_ascii=False, indent=4))
 
     # print("Evaluate")
     # formula = Formula('"总资产" =("合营企业资产"+"联营企业资产") / 2 + "本司资产"')
@@ -247,50 +248,50 @@ if __name__ == "__main__":
 
     # 机器自动验证
 
-    formula = Formula('"其他收益"="投资收益（损失以“－”号填列）"+"汇兑收益"+"净敞口套期收益"+"公允价值变动收益"+"信用减值损失"+"资产减值损失"+"资产处置收益（损失以"-”号填列）"')
-    print(formula.get_str())
-    formula = Formula('"其他收益"="资产处置收益（损失以"-')
-    print(formula.get_str())
-    formula = Formula("\"二、营业利润（亏损以“－”号填列）\" = (((((((\"营业收入\" - \"减：营业成本\") - \"税金及附加\") - \"销售费用\") - \"管理费用\") - \"研究费用\") - \"财务费用\") + \"投资收益（损失以“－”号填列）\")")   
-    print(formula.get_str())
+    # formula = Formula('"其他收益"="投资收益（损失以“－”号填列）"+"汇兑收益"+"净敞口套期收益"+"公允价值变动收益"+"信用减值损失"+"资产减值损失"+"资产处置收益（损失以"-”号填列）"')
+    # print(formula.get_str())
+    # formula = Formula('"其他收益"="资产处置收益（损失以"-')
+    # print(formula.get_str())
+    # formula = Formula("\"二、营业利润（亏损以“－”号填列）\" = (((((((\"营业收入\" - \"减：营业成本\") - \"税金及附加\") - \"销售费用\") - \"管理费用\") - \"研究费用\") - \"财务费用\") + \"投资收益（损失以“－”号填列）\")")   
+    # print(formula.get_str())
 
 
 
-    database_name = "ywt"
-    db = DBManager.get_data(database_name)
+    # database_name = "ywt"
+    # db = DBManager.get_data(database_name)
 
-    value_id = 2487 # 136 # 952 # 492 # 1076 # 1398 # 60 # 426 流动资产合计
-    target_content = db[value_id]['content']
+    # value_id = 2487 # 136 # 952 # 492 # 1076 # 1398 # 60 # 426 流动资产合计
+    # target_content = db[value_id]['content']
 
-    target_tuple = target_content['para']
-    def find_item_by_key(key, db):
-        involved_items = []
-        for item in db:
-            if key in item['content']['para']['keys'].values() and para_similarity(target_tuple, item['content']['para']) > 0.4:
-                # involved_items.append(item['id'])
-                item_data = {
-                    "id": item['id'],
-                    "para": item['content']['para'],
-                    "src": item['content']['src']
-                }
-                involved_items.append(item_data)
-        # 每个key，只保留和当前tuple相似度最大的唯一tuple
-        best_item = max(involved_items, key=lambda item: para_similarity(target_tuple, item["para"])) if len(involved_items) > 0 else None
-        return best_item
+    # target_tuple = target_content['para']
+    # def find_item_by_key(key, db):
+    #     involved_items = []
+    #     for item in db:
+    #         if key in item['content']['para']['keys'].values() and para_similarity(target_tuple, item['content']['para']) > 0.4:
+    #             # involved_items.append(item['id'])
+    #             item_data = {
+    #                 "id": item['id'],
+    #                 "para": item['content']['para'],
+    #                 "src": item['content']['src']
+    #             }
+    #             involved_items.append(item_data)
+    #     # 每个key，只保留和当前tuple相似度最大的唯一tuple
+    #     best_item = max(involved_items, key=lambda item: para_similarity(target_tuple, item["para"])) if len(involved_items) > 0 else None
+    #     return best_item
     
-    factors = formula.get_factor_keys()
-    print(factors)
-    involved_items_per_factor = {}
-    # 获取到所有包含factor的数据
-    for factor in factors:
-        involved_items_per_factor[factor] = find_item_by_key(factor, db)
+    # factors = formula.get_factor_keys()
+    # print(factors)
+    # involved_items_per_factor = {}
+    # # 获取到所有包含factor的数据
+    # for factor in factors:
+    #     involved_items_per_factor[factor] = find_item_by_key(factor, db)
 
-    print(json.dumps(involved_items_per_factor, ensure_ascii=False, indent=4))
+    # print(json.dumps(involved_items_per_factor, ensure_ascii=False, indent=4))
 
-    # formula对factors在公式中的值进行evaluate
+    # # formula对factors在公式中的值进行evaluate
 
-    result_item = find_item_by_key(formula.get_result_key(), db)
-    result_value = result_item["para"]["value"] if result_item else None # value可能为空
-    args = {factor: item["para"]["value"] for factor, item in involved_items_per_factor.items() if item } #  
-    formula_value = formula.evaluate(**args)
-    print(json.dumps(formula.get_ast_json_with_data(**args), ensure_ascii=False, indent=4))
+    # result_item = find_item_by_key(formula.get_result_key(), db)
+    # result_value = result_item["para"]["value"] if result_item else None # value可能为空
+    # args = {factor: item["para"]["value"] for factor, item in involved_items_per_factor.items() if item } #  
+    # formula_value = formula.evaluate(**args)
+    # print(json.dumps(formula.get_ast_json_with_data(**args), ensure_ascii=False, indent=4))

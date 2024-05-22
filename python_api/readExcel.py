@@ -10,19 +10,24 @@ from transform_json import *
 import warnings
 warnings.filterwarnings("ignore")
 import pandas as pd
+from datetime import datetime
 # 显示完整的数据输出
 pd.set_option('display.max_rows', None)
 pd.set_option('display.max_columns', None)
 pd.set_option('display.expand_frame_repr', False)
         
 def excel_date_to_formatted_string(excel_date):
-    """有时日期是以公式形式记录的"""
-    if excel_date < 0 or excel_date > 50000:
+    # 有时日期是datetime对象
+    if isinstance(excel_date, datetime):
+        return excel_date.strftime("%Y-%m-%d")
+
+    # 有时日期是以数值形式记录的
+    if not isinstance(excel_date, (int, float)) or excel_date < 0 or excel_date > 50000:
         return excel_date
     date_obj = xlrd.xldate.xldate_as_datetime(excel_date, datemode=0)  # datemode: 0 for 1900-based, 1 for 1904-based
     if 2019 <= date_obj.year <= 2025:
         return date_obj.strftime("%Y-%m-%d")
-    return 'num'
+    return excel_date
 
 def get_combined_header(df, ws, n):
     # 获取前n行作为表头
@@ -113,10 +118,7 @@ def process_all_sheets(input_path):
                 row_data = []
                 for cell in row:
                     cell_value = cell.value
-                    if isinstance(cell_value, (int, float)):  # Check if cell value is a number
-                        cell_value = excel_date_to_formatted_string(cell_value)
-                        if cell_value == 'num':
-                            cell_value = cell.value
+                    cell_value = excel_date_to_formatted_string(cell_value)
                     row_data.append(cell_value)
                 sheet_data.append(row_data)
 

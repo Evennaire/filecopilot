@@ -92,26 +92,6 @@ function AuditInfo({ src }: AuditInfoProps) {
     const { content } = cellInfo;
     const { formulas, trends, para } = content;
 
-    const MyTreeComponent = () => {
-        const [treeData, setTreeData] = useState([
-            { title: 'Formula', children: [
-                { title: 'Branch 1 (value: 20)', children: [
-                    { title: 'Leaf (value: 30)', children: []}
-                ]},
-                { title: 'Branch 2 (value: 40)' }
-            ]}
-        ]);
-      
-        return (
-            <div style={{ height: 200 }}>
-                <SortableTree
-                    treeData={treeData}
-                    onChange={treeData => setTreeData(treeData)}
-                />
-            </div>
-        );
-    };
-
     // function convertAstToTreeData(astNode) {
     //     if (!astNode) return [];
     
@@ -232,7 +212,6 @@ function AuditInfo({ src }: AuditInfoProps) {
                         : '#0074D9' // blue
                     : 'black',
                 // background: node.children && node.children.length > 0 ? 'lightgray' : 'none',
-                // width: node.type === 'OP' ? '100px' : 'auto',
             },
         });
 
@@ -276,8 +255,8 @@ function AuditInfo({ src }: AuditInfoProps) {
                 <React.Fragment>
                     <TabsList>
                         <TabsTrigger value="paras">属性</TabsTrigger>
-                        <TabsTrigger value="formulas">公式</TabsTrigger>
-                        <TabsTrigger value="trends">趋势</TabsTrigger>
+                        { formulas.length > 0 && <TabsTrigger value="formulas">公式</TabsTrigger> }
+                        { trends.length > 0 && <TabsTrigger value="trends">趋势</TabsTrigger> }
                         <TabsTrigger value="source">来源</TabsTrigger>  {/* 含groundings? */}
                     </TabsList>
                     <TabsContent value="paras">
