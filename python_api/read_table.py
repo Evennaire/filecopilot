@@ -150,10 +150,8 @@ def read_sheet(ws, keep_format=False):
         is_empty_row = True
         for cell in row:
             cell_value = cell.value
-            if isinstance(cell_value, (int, float)):  # Check if cell value is a number
-                cell_value = excel_date_to_formatted_string(cell_value)
-                if cell_value == 'num':
-                    cell_value = cell.value
+            # if isinstance(cell_value, (int, float)):  # Check if cell value is a number
+            cell_value = excel_date_to_formatted_string(cell_value)
             if not keep_format:
                 if isinstance(cell_value, (str)):
                     cell_value = convert_to_number_if_possible(cell_value)
@@ -178,29 +176,6 @@ def read_sheet(ws, keep_format=False):
     # 清洗数据并创建 DataFrame
     # df = clean_and_create_dataframe(sheet_data)
     return df
-
-# def read_sheet_origin(ws):
-#     sheet_data = []
-#     for row in ws.iter_rows():
-#         row_data = []
-#         for cell in row:
-#             cell_value = cell.value
-#             if isinstance(cell_value, (int, float)):  # Check if cell value is a number
-#                 cell_value = excel_date_to_formatted_string(cell_value)
-#                 if cell_value == 'num':
-#                     cell_value = cell.value
-            
-#             # 删去空白字符
-#             if isinstance(cell_value, (str)):
-#                 cell_value = cell_value
-
-#             row_data.append(cell_value)
-#         sheet_data.append(row_data)
-
-#     df = pd.DataFrame(sheet_data)
-#     # 清洗数据并创建 DataFrame
-#     # df = clean_and_create_dataframe(sheet_data)
-#     return df
 
 def get_table_quick_bulk(df_strings, extra_instruction_for_table_parsing=""):
     if len(df_strings) == 0:

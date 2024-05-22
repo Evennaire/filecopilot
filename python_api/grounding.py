@@ -350,9 +350,11 @@ def standardize_keys(keys) -> list:
 # 3. 不同的instance通常不会grounding到同一个standard。
 # 输出序号以加速
 prompt_grounding = \
-"""你是一个优秀的表格处理助手。现在给你两个包含很多字符串的字典（instances和standards），它们来自于相似但不同的表格，但绝大部分具有一一对应的关系。
+"""你是一个优秀的表格处理助手。现在给你两个包含很多字符串的字典（instances和standards），它们来自于相似但不同的表格的文件名、行列标题或备注信息，其中许多具有一一对应的关系。
 现在需要你尝试将instances中的每个字符串grounding到standards的字符串。请你给我返回一个json文件，用instance和standard的序号给出grounding的结果。对于不能成功grounding的，则用"-1"表示。
-注意，不同的instance一般不会grounding到同一个standard。
+注意：
+1. 对待ID、日期等要严谨，含义不同的不要轻易grounding到一起；
+2. 不同的instance一般不会grounding到同一个standard。
 返回的格式如：
 { 
     "groundings": {

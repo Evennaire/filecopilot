@@ -124,6 +124,7 @@
     "react-resizable-panels": "^2.0.13",
     "react-sortable-tree": "^2.8.0",
     "react-sortable-tree-theme-minimal": "0.0.14",
+    "react-window": "^1.8.10",
     "recharts": "^2.12.7",
     "require.js": "^1.0.0",
     "requirejs": "^2.3.6",

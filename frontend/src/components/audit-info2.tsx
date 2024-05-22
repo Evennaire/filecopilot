@@ -23,12 +23,17 @@ import {
     CommandShortcut,
 } from "@/components/ui/command"
 
+import {
+    HoverCard,
+    HoverCardContent,
+    HoverCardTrigger,
+} from "@/components/ui/hover-card"
+
 // import testpic from "@/api/testpic.png"
 
 import config, { SrcInfo, truncateValue } from './utils';
 import { ScrollArea } from "@radix-ui/react-scroll-area";
 
-// import { LineChart } from "@mui/x-charts/LineChart";
 import { LineChart, Line } from 'recharts';
 import { BarChart, Bar} from 'recharts';
 import { CartesianGrid, XAxis, YAxis, Tooltip, Legend, LabelList, Cell } from "recharts";
@@ -86,26 +91,6 @@ function AuditInfo({ src }: AuditInfoProps) {
     }
     const { content } = cellInfo;
     const { formulas, trends, para } = content;
-
-    const MyTreeComponent = () => {
-        const [treeData, setTreeData] = useState([
-            { title: 'Formula', children: [
-                { title: 'Branch 1 (value: 20)', children: [
-                    { title: 'Leaf (value: 30)', children: []}
-                ]},
-                { title: 'Branch 2 (value: 40)' }
-            ]}
-        ]);
-      
-        return (
-            <div style={{ height: 200 }}>
-                <SortableTree
-                    treeData={treeData}
-                    onChange={treeData => setTreeData(treeData)}
-                />
-            </div>
-        );
-    };
 
     // function convertAstToTreeData(astNode) {
     //     if (!astNode) return [];
@@ -186,9 +171,17 @@ function AuditInfo({ src }: AuditInfoProps) {
             const key_name = truncateValue(title, 4, 3);
             // const value = factor ? truncateValue(factor.para.value, 5, 3) : ''
             const value = truncateValue(astNode.data);
+
+        //     const hover = <HoverCard>
+        //     <HoverCardTrigger>{key_name}</HoverCardTrigger>
+        //     <HoverCardContent className="w-[100]" style={{whiteSpace: 'pre-wrap'}}>
+        //         {title}
+        //     </HoverCardContent>
+        //   </HoverCard>
         
             return {
-                title: `${key_name}: ${value}`,
+                // title: `${key_name}: ${value}`,
+                title: <span><label title={title} className="highlight-on-hover">{key_name}</label>：{value}</span>,
                 subtitle,
                 children,
                 type: astNode.type, // 保留 type 属性以便在样式化时使用
@@ -219,7 +212,6 @@ function AuditInfo({ src }: AuditInfoProps) {
                         : '#0074D9' // blue
                     : 'black',
                 // background: node.children && node.children.length > 0 ? 'lightgray' : 'none',
-                // width: node.type === 'OP' ? '100px' : 'auto',
             },
         });
 
@@ -263,8 +255,8 @@ function AuditInfo({ src }: AuditInfoProps) {
                 <React.Fragment>
                     <TabsList>
                         <TabsTrigger value="paras">属性</TabsTrigger>
-                        <TabsTrigger value="formulas">公式</TabsTrigger>
-                        <TabsTrigger value="trends">趋势</TabsTrigger>
+                        { formulas.length > 0 && <TabsTrigger value="formulas">公式</TabsTrigger> }
+                        { trends.length > 0 && <TabsTrigger value="trends">趋势</TabsTrigger> }
                         <TabsTrigger value="source">来源</TabsTrigger>  {/* 含groundings? */}
                     </TabsList>
                     <TabsContent value="paras">
