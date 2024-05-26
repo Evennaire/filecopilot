@@ -19,6 +19,7 @@ DATA = "data"
 TABLES = "tables"
 FORMULAS = "formulas"
 KEYS = "keys"
+CHATS = "chats"
 
 # TODO 最好改为可实例化的类，每个数据库都有一个全局DBManager对象，以在并发情况下更可靠
 class DBManager:
@@ -26,7 +27,8 @@ class DBManager:
         DATA: [],
         TABLES: {},
         FORMULAS: [],
-        KEYS: {"standard": {}, "cur_index": 0}
+        KEYS: {"standard": {}, "cur_index": 0},
+        CHATS: [],
     }
     _data = copy.deepcopy(_data_default)
 
@@ -36,7 +38,8 @@ class DBManager:
             DATA: "_db.json",
             TABLES: "_db_tables.json",
             FORMULAS: "_db_formulas.json",
-            KEYS: "_db_keys.json"
+            KEYS: "_db_keys.json",
+            CHATS: "_db_chats.json",
         }
         return os.path.join(db_folder, database_name + db_suffixes[db_type])
 
@@ -194,8 +197,9 @@ class DBManager:
         return res
     
     @staticmethod
-    def get_data_by_id(id, database_name):
-        DBManager.load(database_name)
+    def get_data_by_id(id, database_name, reload=True):
+        if reload:
+            DBManager.load(database_name)
 
         for data in DBManager._data[DATA]:
             if data["id"] == int(id):
@@ -314,6 +318,29 @@ class DBManager:
         DBManager._data[KEYS]["standard"] = {str(i): key for i, key in enumerate(keys)}
         DBManager._data[KEYS]["cur_index"] = len(keys)
         DBManager.save(database_name, KEYS)
+
+    # ================== CHATS ==================
+    @staticmethod
+    def add_chat_record(database_name, record):
+        DBManager.load(database_name, CHATS)
+        DBManager._data[CHATS].append(record)
+        DBManager.save(database_name, CHATS)
+    
+    @staticmethod
+    def add_chat_records(database_name, records):
+        DBManager.load(database_name, CHATS)
+        DBManager._data[CHATS].extend(records)
+        DBManager.save(database_name, CHATS)
+    
+    @staticmethod
+    def get_chat_history(database_name):
+        DBManager.load(database_name, CHATS)
+        return DBManager._data[CHATS]
+    
+    @staticmethod
+    def clear_chat_history(database_name):
+        DBManager.clear(database_name, CHATS)
+
 
 if __name__ == "__main__":
     import json

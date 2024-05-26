@@ -95,6 +95,12 @@ def construct_user(text):
 def construct_assistant(text):
     return construct_text("assistant", text)
 
+def get_response_info_str(response):
+    model = response["model"]
+    prompt_tokens = response["usage"]["prompt_tokens"]
+    completion_tokens = response["usage"]["completion_tokens"]
+    return f"[GPT]: Model: {model}, Prompt tokens: {prompt_tokens}, Completion tokens: {completion_tokens}"
+
 # 批量执行，data_list: [(system, history), ]
 def gpt4s_bulk(data_list, parallel=True, model="gpt-4-1106-preview", temperature=0.2, top_p=0.1, response_format=None):
     res_list = [None] * len(data_list)
@@ -176,7 +182,9 @@ def gpt4_api(system, history, model="gpt-4-1106-preview", temperature=0.2, top_p
         # response_content = response.choices[0].message.content
         response_content = response["choices"][0]["message"]["content"]
         print("[GPT]: response from gpt4: " + str(response_content)[:100] + "...")
+        print(get_response_info_str(response))
         to_log_file("fill", "[GPT]: response from gpt4: " + str(response_content))
+        to_log_file("fill", get_response_info_str(response))
 
         return response_content
     # except openai.error.ServiceUnavailableError:

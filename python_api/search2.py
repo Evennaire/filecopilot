@@ -106,6 +106,26 @@ template1_table = """一个组织的知识存储在一个图数据库中。同�
 三元组数量控制在5个以内，尽量简短。直接输出json，不要输出额外内容。
 """
 
+template1_keys = """你是一个非常优秀的数据分析师。我们从表格中提取一个组织的重要数据，为每个存在有效数据的单元格添加一系列标签（可能来自文件名、行标题、列标题、表格备注信息等），并把每个单元格数据的【标签列表】作为一条记录存入向量数据库中，以便语义检索。
+现在有一个聊天机器人，它会在数据库中检索相关信息后，回答用户的问题。这是现在的数据库中所有的标签：
+
+{}
+
+我会给你用户和聊天机器人的一些历史对话记录，请你主要关注用户最新的问题，如果有需要，也可以结合历史记录理解用户的意图。
+请你认真查看上面给出的标签库，然后{}回答查询哪些标签序列可能对回答用户问题有帮助，未知的元素用"..."代替。
+
+用json给出你的答案，格式类似这样：
+
+{{
+    "queries": [
+        [ "label1-1", "label1-2", "label1-3", ... ],
+        [ "label2-1", "label2-2", ... ],
+        ...
+    ]
+}}
+{}
+"""
+
 template2 = """现在有一个组织知识库中的聊天机器人，它主要依靠语义在知识库中检索相关信息，回答用户的问题。这是现在的知识图数据库当前的ontology定义：
 
 {}
@@ -123,7 +143,7 @@ template2 = """现在有一个组织知识库中的聊天机器人，它主要�
 """ # 暂时不输出额外内容，以减少时间，否则很容易超过20s
 
 
-template3 = """请你扮演一个知识管理系统中的聊天机器人，根据这些从知识库中检索出来的信息条目，简洁清晰地回答用户的任何问题。
+template3 = """请你扮演一个知识管理系统中的聊天机器人，根据这些从知识库中检索出来的信息条目，简洁清晰地回答用户的任何问题。你主要需要关注用户最新的问题，历史对话记录只是为了帮助你理解用户的意图，不用参考它们的答案或格式。
 
 向量数据库检索到的条目为：
 {}
@@ -140,19 +160,24 @@ template_fill_table = """
 """
 
 
-def get_answer2(query, database_name):
+def get_answer2(query, database_name, history_window_size=5):
     '''
     对外 API（问答）
     '''
+    DBManager.add_chat_record(database_name, construct_user(query))
+    history = DBManager.get_chat_history(database_name)[-history_window_size:]
     start_time = time.time()
     # with open("search_dev/transformed_data.json", "r", encoding="utf-8") as f:
     #     data = json.load(f)
     # schema = get_schema_from_json(data)
+
     # STEP 0: 读取schema
     # schema = get_ontology()
-    start_time = log_step_time(start_time, "get_onotology")
+    # start_time = log_step_time(start_time, "get_onotology")
+    key_list = DBManager.get_standard_keys_list(database_name)
+    start_time = log_step_time(start_time, "get_standard_keys_list")
     
-    # # STEP 1.1: 识别带查询三元组
+    # STEP 1.1: 识别带查询三元组
     # strategy = get_strategy(query, schema)
     # start_time = log_step_time(start_time, "get_strategy")
 
@@ -162,12 +187,16 @@ def get_answer2(query, database_name):
     
     # yield {'progress': 20, 'message': 'STEP 1.1 识别待查询三元组 done', 'result': str(strategy)}
 
+    strategy = generarate_query_keys(history, key_list)
+    start_time = log_step_time(start_time, "generate_query_keys")
+    yield {'progress': 30, 'message': 'STEP 1 识别待查关键词 done', 'result': str(strategy)}
+
     
     # STEP 1.2: 查询向量数据库
-    contexts, context_contents, contexts_with_metadatas = get_contexts(query, None, 10, database_name)
+    contexts, context_contents, contexts_with_metadatas = get_contexts(query, strategy, 10, database_name)
     print(context_contents)
     start_time = log_step_time(start_time, "get_contexts")
-    yield {'progress': 40, 'message': 'STEP 1.2 查询向量数据库 done', 'result': str(context_contents)}
+    yield {'progress': 60, 'message': 'STEP 2 查询向量数据库 done', 'result': str(context_contents)}
 
     # # STEP 2.1: 生成CQL
     # # CQL = generate_CQL(query, schema, contexts)
@@ -238,10 +267,12 @@ def get_answer2(query, database_name):
     
     dataitems = []
     srcs = []
+    DBManager.load(database_name)
     for id in ids:
-        dataitem = DBManager.get_data_by_id(id, database_name)
+        dataitem = DBManager.get_data_by_id(id, database_name, reload=False) # 避免重复加载
         dataitems.append(str(dataitem['content']['para']))
         srcs.append(dataitem['content']['src'])
+    start_time = log_step_time(start_time, "get data details")
     
 
     context_contents_full = "\n".join([f"[{i}] {para} (source: {src['src_file_name']})" for i, para, src in zip(range(len(dataitems)), dataitems, srcs)])
@@ -251,7 +282,8 @@ def get_answer2(query, database_name):
     system_str = template3.format(context_contents_full, f"图数据库的检索语句为：{CQL}" if graph_answer != "" else "", f"图数据库的检索结果为：{graph_answer} "if graph_answer != "" else "")
     print(system_str, query)
 
-    answer_json = gpt4_api(system_str, [construct_user(query)], temperature=0, top_p=0.1, response_format={ "type": "json_object" })
+    # history.append(construct_user(query)) # 在函数开头已经添加了
+    answer_json = gpt4_api(system_str, history, temperature=0, top_p=0.1, response_format={ "type": "json_object" })
     start_time = log_step_time(start_time, "get final answer")
     print(answer_json)
     answer = "答案生成失败"
@@ -264,6 +296,7 @@ def get_answer2(query, database_name):
             if src_ids != None and isinstance(src_ids, list):
                 src = [srcs[src_id] for src_id in src_ids if src_id < len(srcs)]
 
+    DBManager.add_chat_record(database_name, construct_assistant(answer))
     yield {'progress': 100, 'message': {'ans': answer, 'src': src}}
     # return "图数据库检索结果：" + str(graph_answer)
 
@@ -336,13 +369,8 @@ def generate_CQL(query, schema, contexts):
 def get_contexts(query, strategy, top_k, database_name, filling_table=False):
     
     # filter = {}
-    try:
-        if strategy is not None:
-            triples = strategy["triples"]
-        else:
-            triples = []
-    except:
-        return "", "", []
+    
+    queries = strategy.get("queries", []) if isinstance(strategy, dict) else []
     
     contexts = []
     context_contents = []
@@ -353,17 +381,16 @@ def get_contexts(query, strategy, top_k, database_name, filling_table=False):
         to_log_file("fill", f"=== query: {query} ===")
         to_log_file("fill", "content_with_score (origin query):\n" + "\n".join(content_with_score))
 
-    # top_k = #min(8, 20 // len(triples)) # 控制总结果数不要太多
-    if top_k < 1:
-        top_k = 1
-    for triple in triples:
-        try:
-            triple_str = f"['{triple['s']}', '{triple['p']}', '{triple['o']}']"
-        except:
-            triple_str = str(triple)
-        new_contexts, new_context_contents, content_with_score, new_contexts_with_metadatas = query_db(query, top_k, database_name)
-        to_log_file("fill", f"=== triple_str: {triple_str} ===")
-        to_log_file("fill", "content_with_score (triple query):\n" + "\n".join(content_with_score))
+    top_k = max(min(8, 20 // len(queries)), 3) # 控制总结果数合理
+    for sub_query in queries:
+        # try:
+        #     triple_str = f"['{triple['s']}', '{triple['p']}', '{triple['o']}']"
+        # except:
+        #     triple_str = str(triple)
+        sub_query = str(sub_query)
+        new_contexts, new_context_contents, content_with_score, new_contexts_with_metadatas = query_db(sub_query, top_k, database_name)
+        to_log_file("fill", f"=== sub_query: {sub_query} ===")
+        to_log_file("fill", "content_with_score (sub_query):\n" + "\n".join(content_with_score))
         
         contexts += new_contexts
         context_contents += new_context_contents
@@ -408,6 +435,23 @@ def get_strategy(query, schema, reasoning=False, filling_table=False, extra_know
         return match
         
     return {"intention": "b", "triples": []}
+
+def generarate_query_keys(history, key_list, reasoning=False, extra_knowledge=""):
+    template = template1_keys
+    sys_prompt = template.format(key_list, "简短分析一下，并" if reasoning else "不输出额外内容，直接", f"可能需要的额外知识：{extra_knowledge}" if extra_knowledge != "" else "")
+    response_format = None if reasoning else { "type": "json_object" }
+    # history = [construct_user("你好"), construct_assistant("你好，需要查询什么信息？"), construct_user(query)]
+    raw_answer = gpt4_api(sys_prompt, history, model="gpt-4o", response_format=response_format) # 强制用json回答
+    # print("raw_answer: ", raw_answer)
+
+    pattern = r'{.*}'
+        
+    match = extract_json_key(raw_answer, pattern)
+    if match:
+        return match
+        
+    return {"queries": []}
+
 
 def get_strategy_bulk(queries, schema, parallel=False, reasoning=False, filling_table=False, extra_knowledge=""):
     template = template_fill_table if filling_table else template1_qa
@@ -455,10 +499,12 @@ def extract_json_key(raw_str, pattern):
 
 if __name__ == "__main__":
     start_time = time.time()
+    database_name = "salary"
     #  单号是1858-2的吸尘器定了多少箱，谁发的货？
     # print(get_answer2("查一下表格“发货联系单xlsx”的货物信息，我想知道编号是1858-2的吸尘器的数量"))
     # print(get_answer2("查一下在杨某审批的表格里，型号编号是WS642AE的吸尘器的重量"))
-    for progress_upadate in get_answer2("什么人可以申请办理赴香港澳门逗留签注"):
-        print(progress_upadate)
+    # for progress_update in get_answer2("什么人可以申请办理赴香港澳门逗留签注", database_name):
+    for progress_update in get_answer2("杨丽丽工资能收到多少钱", database_name):
+        print("sent: " + str(progress_update))
     # print(get_answer2("YKY公司2023年5月的资产总计是多少"))
     print("[Total Time Used]: ", time.time() - start_time, "s")

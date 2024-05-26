@@ -18,7 +18,7 @@ from search2 import get_answer2
 from flask_sockets import Sockets, Rule
 from flask_cors import CORS
 from readpdf_scanned import readpdf_scanned
-from milvus import clear_db, get_all_files_from_milvus, get_index_from_milvus, set_milvus_index, delete_existing_vectors_by_metadata_id, init_db
+from milvus import clear_db, get_index_from_milvus, set_milvus_index, delete_existing_vectors_by_metadata_id, init_db
 from graph_database import clear_graphdb
 
 from gevent import monkey
@@ -182,9 +182,9 @@ def fill_file(content):
 
 
 # @socketio.on('get_src_files_in_db')
-def get_src_files(data):
-    file_list = get_all_files_from_milvus()
-    # socketio.emit('get_src_files_in_db_answer', {"file_list": file_list})
+# def get_src_files(data):
+#     file_list = get_all_files_from_milvus()
+#     # socketio.emit('get_src_files_in_db_answer', {"file_list": file_list})
 
 
 

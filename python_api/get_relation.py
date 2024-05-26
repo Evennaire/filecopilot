@@ -150,8 +150,8 @@ def get_trends_and_factors(tuple, db):
     # Prepare the output by filtering out non-trend keys and organizing the data
     involved_trends = []
     involved_items_per_trend = []
-    print("trends: ", trends.keys())
-    print(json.dumps(trends, ensure_ascii=False, indent=4))
+    # print("trends: ", trends.keys())
+    # print(json.dumps(trends, ensure_ascii=False, indent=4))
     
     for key_label, variations in trends.items():
         if len(variations) > 1:  # Only consider it a trend if there's more than one variation
@@ -160,7 +160,7 @@ def get_trends_and_factors(tuple, db):
                 "label": key_label,
                 "keys": trend
             })
-            print("variations: ", variations)
+            # print("variations: ", variations)
 
             involved_items_per_factor = {}
             for key in trend:

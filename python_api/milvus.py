@@ -87,16 +87,16 @@ def set_milvus_index(index):
     global milvus_collection_name
     milvus_collection_name = index
 
-def get_all_files_from_milvus(database_name):
-    client = init_db(database_name)
-    result = client.query(collection_name=database_name, filter="id != ''", output_fields=["metadata"])
-    file_names = set()
-    for item in result:
-        metadata = item["metadata"]  # Assuming metadata is stored as a JSON string
-        src_file_name = metadata["src_file_name"]
-        if src_file_name:
-            file_names.add(src_file_name)
-    return list(file_names)
+# def get_all_files_from_milvus(database_name):
+#     client = init_db(database_name)
+#     result = client.query(collection_name=database_name, filter="id != ''", output_fields=["metadata"])
+#     file_names = set()
+#     for item in result:
+#         metadata = item["metadata"]  # Assuming metadata is stored as a JSON string
+#         src_file_name = metadata["src_file_name"]
+#         if src_file_name:
+#             file_names.add(src_file_name)
+#     return list(file_names)
 
 
 def delete_existing_vectors_by_metadata_id(metadatas: List[dict], database_name) -> int:
@@ -254,8 +254,22 @@ def clear_db(database_name) -> str:
     print("已删除（清空）集合：" + database_name)
     return res
 
+def query_all_by_metadata_id(metadata_ids, database_name):
+    client = init_db(database_name)
+    filter_string = 'metadata["id"] in ' + str(metadata_ids)
+    # filter_string = ''
+
+    query_results = client.query(
+        collection_name=database_name,
+        filter=filter_string,
+        limit=100,
+        output_fields=["id", "metadata", "data"]  # 根据需要调整返回的字段
+    )
+    return query_results
+
 if __name__ == "__main__":
-    client = init_db("test")
+    database_name = 'salary'
+    client = init_db(database_name)
     collections_list = client.list_collections()
     print(collections_list)
     print([client.query(collection_name=collection, output_fields=["count(*)"], filter='')[0]['count(*)'] for collection in collections_list])
@@ -278,9 +292,17 @@ if __name__ == "__main__":
     # embeddings = process_embedding(json_contents,1)
     # store_to_db_milvus(embeddings)
 
-    # # 测试查询数据
-    # contexts, context_contents, content_with_score, contexts_with_metadatas = query_db("['公司', '资产', '资产总计']", top_k=8)
-    # print(contexts_with_metadatas)
+    # 测试查询数据
+    text = "张小红她应发放多少钱？"
+    # text = "ls公司还有多少资产，第五个月"
+    contexts, context_contents, content_with_score, contexts_with_metadatas = query_db(text, top_k=10, database_name=database_name)
+    print("context:\n", "\n".join(contexts))
+    print("context_contents:\n", context_contents)
+    print("content_with_score:\n", json.dumps(content_with_score, ensure_ascii=False, indent=2))
+    print("contexts_with_metadatas:\n", contexts_with_metadatas)
+
+    res = query_all_by_metadata_id([1,2,3], database_name)
+    print(res[:5])
 
     # 测试输出源文件列表
     # print(get_all_files_from_milvus())
