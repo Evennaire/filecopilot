@@ -57,15 +57,15 @@ interface QuickTableInfo {
   table_title: string;
   table_extra_info: [string, string | null, number, number, number, number][];
   subtables?: QuickSubtable[];
-  // table_content?: number[];
-  // header_row?: number[];
+  // data_area?: number[];
+  // header_rows?: number[];
 }
 
 interface QuickSubtable {
   table_title: string;
   table_extra_info: any[];
-  table_content: number[];
-  header_row: number[];
+  data_area: number[];
+  header_rows: number[];
   entity_col: number;
 }
 
@@ -426,14 +426,14 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
       sheetData.subtables?.forEach((subtable, subIdx) => {
         const subColor = colors[subIdx % colors.length];
         const baseId = `${sheetName}-sub-${subIdx}`;
-        const [startRow, endRow, startCol, endCol] = subtable.table_content.map(v => v - 1);
+        const [startRow, endRow, startCol, endCol] = subtable.data_area.map(v => v - 1);
         const subAreas: TableArea[] = [];
 
         // 处理每个subtable的table_extra_info
         processTableExtraInfo(subtable.table_extra_info, areas, groupedAreas, sheetName, `${sheetName}-sub-${subIdx}`, colors, false);
 
-        // 处理table_content
-        const table_content_area: TableArea = {
+        // 处理data_area
+        const data_area: TableArea = {
           id: `${baseId}-content`,
           startRow,
           endRow,
@@ -444,11 +444,12 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
           label: 'Subtable:',
           resizable: true
         };
-        areas.push(table_content_area);
-        subAreas.push(table_content_area);
+        areas.push(data_area);
+        subAreas.push(data_area);
 
-        // 处理header_row
-        subtable.header_row.forEach(hr => {
+        // 处理header_rows
+        // TODO 能合并的区域合并
+        subtable.header_rows.forEach(hr => {
           const headerRow = hr - 1;
           const header_row_area: TableArea = {
             id: `${baseId}-header-${hr}`,
@@ -548,10 +549,10 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
   const isDataCell = (rowIndex: number, colIndex: number, subtables: QuickSubtable[]): boolean => {
     // 遍历所有子表。
     for (const subtable of subtables) {
-      const [startRow, endRow, startCol, endCol] = subtable.table_content.map(v => v - 1);
+      const [startRow, endRow, startCol, endCol] = subtable.data_area.map(v => v - 1);
       // 判断当前单元格是否在当前子表的范围内。
       if (rowIndex >= startRow && rowIndex <= endRow && colIndex >= startCol && colIndex <= endCol) {
-        const isHeaderRow = subtable.header_row.map(v => v - 1).includes(rowIndex);
+        const isHeaderRow = subtable.header_rows.map(v => v - 1).includes(rowIndex);
         const isEntityCol = subtable.entity_col - 1 === colIndex;
         // 如果该单元格不是任何特殊列或行，且在子表范围内，它是一个数据单元格。
         if (!isHeaderRow && !isEntityCol) {

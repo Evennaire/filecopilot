@@ -116,7 +116,7 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick, table_ext
         subtable_title = subtable["table_title"]
         subtable_extra_info = subtable["table_extra_info"]
         
-        start_row, end_row, start_col, end_col = subtable["table_content"]
+        start_row, end_row, start_col, end_col = subtable["data_area"]
         header_rows = subtable["header_row"]
         
         # 检查分表是否正确:如果只有一行或一列则不算表格

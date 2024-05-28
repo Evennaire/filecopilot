@@ -130,7 +130,8 @@ def get_trends_and_factors(tuple, db):
     excluded_key_labels = ["行标题", "列标题"]
     
     # This dictionary will store the trends for each key label that is not exclusive
-    trends = {key: {} for key in target_keys if key not in excluded_key_labels}
+    # trends = {key: {} for key in target_keys if key not in excluded_key_labels}
+    trends = {key: {} for key in target_keys if all(label not in key for label in excluded_key_labels)} # key 可能有数字后缀
     
     # Traverse the database once to collect trends
     for item in db:
@@ -208,7 +209,7 @@ def get_relations(target_content, all_formulas, database_name):
 
 if __name__ == "__main__":
 
-    database_name = "salary"
+    database_name = "ywt"
     db = DBManager.get_data(database_name)
 
     value_id = 44 # 136 # 952 # 492 # 1076 # 1398 # 60 # 426 流动资产合计

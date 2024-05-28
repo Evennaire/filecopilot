@@ -45,6 +45,14 @@ def process_excel(input_path, local_path, database_name):
         dfs[sheet_name] = df
         dfs_origin[sheet_name] = df_origin
 
+        # # 用索引遍历 df 的行，log每相邻两行的相似度
+        # for index in range(0, len(df.index)-1):
+        #     row1 = df.iloc[index].values
+        #     row2 = df.iloc[index+1].values
+        #     sim = row_similarity(row1, row2)
+        #     print(f"row {index+1} and row {index+2} similarity: {sim} {'***' if sim < 0.85 else ''}")
+        #     to_log_file("fill", f"row {index+1} and row {index+2} similarity: {sim} {'***' if sim < 0.85 else ''}")
+
         json_path = input_path.replace(".xlsx", f"_quick_{sheet_name}.json")
         if not os.path.exists(json_path):
             sheet_names_to_get_quick.append(sheet_name)
@@ -177,6 +185,69 @@ def read_sheet(ws, keep_format=False):
     # df = clean_and_create_dataframe(sheet_data)
     return df
 
+def row_similarity(row1, row2):
+    def str2number(value):
+        if isinstance(value, str):
+            try:
+                return int(value)
+            except ValueError:
+                try:
+                    return float(value)
+                except ValueError:
+                    pass
+        return value
+    # 逐一比较单元格数据【类型】的相似度，不考虑数值大小
+    # - 如果两个都是空值，记为1
+    # - 如果两个都是不同类型的空值（如None, ''），记为0.8
+    # - 如果只有一个是空值，记为0.5
+    # - 数值分为整数和浮点数，整数和浮点数之间的相似度记为0.5，同类型的相似度记为1
+    # - 对于字符串，先判断能否转换为数字，如果能转换为数字，按照数值的相似度计算；但是数值和能转换为数值的字符串之间的相似度要再次乘以0.5
+    # - 对于转换失败的字符串，考虑指标包括：含有多少数字，是否有非ascii字符，是否含有空格，长度
+    #   公式为：1 - (数字数相似度 + 是否有非ascii字符 + 是否有空格 + 长度相似度) / 4
+    # - 同类型的相似度记为1（如时间、布尔等）
+    # - 其他情况，不同类型的相似度记为0
+    sim_sum = 0
+    weighted_len = 0
+    empty_weight = 0.5 # 空单元格权重较低
+    L = min(len(row1), len(row2))
+    for i in range(L):
+        cell1 = row1[i]
+        cell2 = row2[i]
+        weight = 1
+        sim = 0
+        if cell1 is None and cell2 is None:
+            sim = 1
+            weight = empty_weight
+        elif not cell1 and not cell2:
+            sim = 0.8
+            weight = empty_weight
+        elif cell1 in [None, '', ' '] or cell2 in [None, '', ' ']: # 此时不把0视为空值
+            sim = 0.5
+        elif cell1 == cell2:
+            sim = 1
+        else:
+            convert_penalty = 1 if isinstance(cell1, (int, float)) == isinstance(cell2, (int, float)) else 0.5
+            cell1, cell2 = str2number(cell1), str2number(cell2)
+            if isinstance(cell1, (int, float)) and isinstance(cell2, (int, float)):
+                sim0 = 1 if type(cell1) == type(cell2) else 0.5
+                zero_penalty = 1 if cell1 != 0 and cell2 != 0 else 0.9
+                sim = sim0 * zero_penalty * convert_penalty
+            elif isinstance(cell1, (str)) and isinstance(cell2, (str)):
+                digit_cnt1 = sum([1 for c in cell1 if c.isdigit()])
+                digit_cnt2 = sum([1 for c in cell2 if c.isdigit()])
+                digit_diff = 0 if digit_cnt1 == digit_cnt2 else abs(digit_cnt1 - digit_cnt2) / max(digit_cnt1, digit_cnt2) * 0.6
+                ascii_diff = (cell1.isascii() != cell2.isascii())
+                space_diff = (len(cell1.split()) != len(cell2.split()))
+                len_diff = abs(len(cell1) - len(cell2)) / max(len(cell1), len(cell2)) * 0.6
+                sim = 1 - (digit_diff + ascii_diff + space_diff + len_diff) / 4
+            elif type(cell1) == type(cell2):
+                sim = 1
+
+        weighted_len += weight
+        sim_sum += sim * weight
+    return sim_sum / weighted_len if weighted_len else 0
+    
+
 def get_table_quick_bulk(df_strings, extra_instruction_for_table_parsing=""):
     if len(df_strings) == 0:
         return []
@@ -217,13 +288,12 @@ def get_table_quick_bulk(df_strings, extra_instruction_for_table_parsing=""):
     请仔细考虑key、表头这些信息的语义后给出完整json，不要有多余字符。
     最后，非常重要：记得拆分表格。标记日期、年份等数据的行通常作为表头。
     """
-
-    prompt = """
+    prompt_202403 = """
 你是一个专业的表格读取员，拥有对表格内容的强大的语义理解能力。
 以下是一张excel总表，表格中许多项可能为空，表示数据缺失，用null表示。请注意:
 1. 总表里可能包含多个分表，即可能会分成多个主要部分，这些分表很有可能同行并排排列，也可能相隔几行排列，但不会重合。分表中不会再嵌套分表。请正确拆分表格！
 2. 总表或分表有一个表格标题，用table_title字段表示。
-3. 每个分表包含一个二维表格，用table_content字段表示，可认为是一个矩形，包含开始行、结束行、开始列、结束列四个位置参数。示例格式如下：[start_row, end_row, start_col, end_col]
+3. 每个分表包含一个二维表格，用data_area字段表示，可认为是一个矩形，包含开始行、结束行、开始列、结束列四个位置参数。示例格式如下：[start_row, end_row, start_col, end_col]
 每个分表有一个表头，除表头外的每一行都是一个数据项，表头分别是属性名。一般来说，几个分表可能共用一个表头，表头所在行或列中的数据也应该都不是缺失的，且一般不会是浮点数。含有日期、年份等且没有重复数据的行通常作为表头。
 你需要输出表格的四个位置参数，根据【表头能否作为同列数据的属性名，且没有重复项】来判断表头在哪一行。
 4. 总表或分表的属性信息在table_extra_info字段中表示，它们一般位于二维表格之外，是一些key-value对，例如时间、负责人等。请尽可能完整地提取所有属性，并仔细区分该属性属于总表还是分表。你还需要遵照这些要求：
@@ -252,8 +322,8 @@ def get_table_quick_bulk(df_strings, extra_instruction_for_table_parsing=""):
                 [key, value, key_row, key_col, value_row, value_col, "core"/"auxiliary"],
                 ...
             ]
-            "table_content": [start_row, end_row, start_col, end_col],
-            "header_row": [header_row1, header_row2, ...]
+            "data_area": [start_row, end_row, start_col, end_col],
+            "header_rows": [header_row1, header_row2, ...]
         },
         ...
     ]
@@ -262,21 +332,73 @@ def get_table_quick_bulk(df_strings, extra_instruction_for_table_parsing=""):
 最后，非常重要：记得拆分表格。含有日期、年份等且没有重复数据的行通常作为表头。包含大量文字、项目名称、重要信息的行列一般都是表格内容的一部分，即使对应的表头是空的，也需要包括在表格矩形里，注意不要漏掉。
     """
 
+# 连续的数值单元格都应该归入某个分表，尽量不要遗漏。
+    prompt = """你是一个很专业的表格读取员，拥有对表格内容的强大的语义理解能力。
+以下是一张excel总表，表格中许多项可能为空，表示数据缺失，用null表示。请注意:
+1. 总表里可能包含多个分表，即可能会分成多个主要部分，这些分表很有可能同行并排排列，也可能相隔几行排列，但不会重合。分表中不会再嵌套分表。请正确拆分表格！
+
+2. 总表或分表有一个表格标题，用table_title字段表示。
+
+3. 每个分表都有表头，注意需满足以下几点要求：
+(1) 分表中，除表头外的每一行都是有效数据；表头可能只有一行，也可能包括多行，用header_rows列表标出；表头的核心判断依据为：表头行中的内容能够作为同列数据的属性或标签。
+(2) 如果某一行中有很多空单元格或浮点数，那么这一行一般不能作为表头。
+(3) 表头一般不在分表的data_area范围内。
+(4) 在很多时候，后面的分表会和之前的分表共用表头。
+(5) 主要内容为日期、年份等且没有重复数据的行通常属于表头。
+
+4. 每个分表包含一个二维的数据区域（通常和表头不重叠），用data_area字段表示，可以认为是一个矩形，包含开始行、结束行、开始列、结束列四个位置参数。示例格式如下：[start_row, end_row, start_col, end_col]。对于行数很多的数据区域，也一定要包括所有的数据行，不能遗漏，data_area中间允许有空行。
+
+5. 总表或分表的属性信息在table_extra_info字段中表示，它们一般位于二维数据区域之外，是一些key-value对，例如时间、制表人等。请尽可能完整地提取所有属性，并仔细区分该属性属于总表还是分表。你还需要遵照这些要求：
+(1) 如果一个属性可以被多个分表共享，那么它应该是总表的属性而不是某个分表。
+(2) 一个属性值可能有多个key，请选择最重要的一个；也可能没有key，请自行补充最可能的key，即该值所代表的属性名称。如果value或key能在表格中定位到单元格，请输出单元格的行号和列号，否则用-1表示。
+(3) 同一table_extra_info列表内的key不能重复，否则这些单元格应该被纳入表头或数据。
+(3) key尽可能简洁通用，便于在不同表格之间配对比较，如“时间”“公司”“单位”等；如果value是日期，格式统一为yy-MM-dd( HH:mm:ss)，具体时刻若不存在或为0则省略。
+(4) 最后，属性信息会被分为两类：
+    - Core Attributes，这类属性对数据的归属和比较具有决定性影响。改变这些属性会改变数据的基本意义或其分析上的相关性。例如，如果表格的名称、公司名或日期不同，那它们通常代表着不同的数据域；
+    - Auxiliary Attributes，这类属性虽然为数据提供额外的上下文或细节，但它们的变化通常不会改变数据的归属或比较的可能性。例如，单位（可以进行转换统一）、表格编号（在存在表格名称等核心属性时，编号通常属于辅助信息）、经办人（和数据含义不直接相关）等，都不会影响数据的基本归属和比较。
+基于这样的标准，你需要给每个属性信息打上标签："core"/"auxiliary"。
+(5) table_extra_info字段的示例格式为：[key, value, key_row, key_col, value_row, value_col, "core"/"auxiliary"]。
+
+表格所有行号/列号都是从1开始。 
+
+现在请输出一个表示总表和其中分表的各种信息的json，格式大致如下：
+{
+    "table_title": <string>,
+    "table_extra_info": [
+        [key, value, key_row, key_col, value_row, value_col, "core"/"auxiliary"],
+        ...
+    ],
+    "subtables": [
+        {
+            "table_title": <string>,
+            "table_extra_info": [
+                [key, value, key_row, key_col, value_row, value_col, "core"/"auxiliary"],
+                ...
+            ],
+            "header_rows": [header_row1, header_row2, ...],
+            "data_area": [start_row, end_row, start_col, end_col]
+        },
+        ...
+    ]
+}
+请仔细考虑数据、表头这些信息的语义后给出完整json，不要有多余字符。
+最后，非常重要：记得拆分表格。含有日期、年份等且没有重复数据的行通常作为表头。包含大量文字、项目名称、重要信息的行列一般都是表格内容的一部分，即使对应的表头是空的，也需要包括在数据区域里，注意不要漏掉。"""
+
     example_user = """
 |    | 1                                            | 2          | 3            | 4                                                    | 5            | 6            |
 |---:|:---------------------------------------------|:-----------|:-------------|:-----------------------------------------------------|:-------------|:-------------|
-|  1 | 资产负债表                                   |            |              |                                                      |              |              |
-|  2 | LS公司                                   |            |              | 2023-05-31 00:00:00                                  |              | 单位：元     |
-|  3 | 资 产                                        | 期末余额   | 上年年末余额 | 负债和所有者权益(或股东权益)                         | 期末余额     | 上年年末余额 |
-|  4 | 流动资产：                                   |            |              | 流动负债：                                           |              |              |
-|  5 | 货币资金                                     | 1775770.69 | 455724.23    | 短期借款                                             | 2460760      | 0            |
-|  6 | 以公允价值计量且其变动计入当期损益的金融资产 | 0          | 1502126.42   | 以公允价值计量且其变动计入_x000D_ 当期损益的金融负债 | 0            | 0            |
-| 7 | 其他非流动资产                               |            |              | 其他权益工具                                         | 0            | 0            |
-| 8 | 非流动资产合计                               | 1453726.1  | 1430898.52   | 其中：优先股                                         | 0            | 0            |
-| 9 |                                              |            |              | 永续债                                               | 0            | 0            |
+|  1 | 资产负债表                                    |            |              |                                                      |              |              |
+|  2 | LS公司                                       |            |              | 2023-05-31 00:00:00                                  |              | 单位：元     |
+|  3 | 资 产                                        | 期末余额    | 上年年末余额  | 负债和所有者权益(或股东权益)                            | 期末余额     | 上年年末余额 |
+|  4 | 流动资产：                                   |            |               | 流动负债：                                           |              |              |
+|  5 | 货币资金                                     | 1775770.69 | 455724.23     | 短期借款                                             | 2460760      | 0            |
+|  6 | 以公允价值计量且其变动计入当期损益的金融资产    | 0          | 1502126.42    | 以公允价值计量且其变动计入_x000D_ 当期损益的金融负债    | 0            | 0            |
+|  7 | 其他非流动资产                               |            |               | 其他权益工具                                         | 0            | 0            |
+|  8 | 非流动资产合计                               | 1453726.1  | 1430898.52    | 其中：优先股                                         | 0            | 0            |
+|  9 |                                              |            |              | 永续债                                               | 0            | 0            |
 | 10 |                                              |            |              | 所有者权益(或股东权益)合计                           | 1915648.11   | 4264378.17   |
 | 11 | 资产总计                                     | 4845097.41 | 4573310.57   | 负债和所有者权益(或股东权益)总计                     | 4845097.41   | 4573310.57   |
-| 12 | 制表人：                                     | 负责人：   |              | 财务负责人：                                         | 单位负责人： |              |
+| 12 | 制表人：                                     | 负责人：    |              | 财务负责人：                                         | 单位负责人： |              |
     """
     example_assistant = """
 ```json
@@ -284,20 +406,20 @@ def get_table_quick_bulk(df_strings, extra_instruction_for_table_parsing=""):
     "table_title": "资产负债表",
     "table_extra_info": [
         ["公司", "LS公司", -1, -1, 2, 1, "core"],
-        ["时间", "2023-05-31", 2, 4, 2, 4, "core"]
+        ["时间", "2023-05-31", -1, -1, 2, 4, "core"]
     ],
     "subtables": [
         {
             "table_title": "资产负债表-资产",
             "table_extra_info": [],
-            "table_content": [3, 11, 1, 3],
-            "header_row": [3]
+            "header_rows": [3],
+            "data_area": [4, 11, 1, 3]
         },
         {
             "table_title": "资产负债表-负债",
             "table_extra_info": [],
-            "table_content": [3, 11, 4, 6],
-            "header_row": [3]
+            "header_rows": [3],
+            "data_area": [4, 11, 4, 6]
         }
     ]
 }
@@ -306,34 +428,45 @@ def get_table_quick_bulk(df_strings, extra_instruction_for_table_parsing=""):
     example_user2 = """
 |    | 1                                  | 2                      | 3                     | 4          | 5                       | 6                    | 7                      | 8                       |
 |---:|:-----------------------------------|:-----------------------|:----------------------|:-----------|:------------------------|:---------------------|:-----------------------|:------------------------|
-|  1 | 二零二一年十二月三十一日           |                        |                       |            |                         |                      |                        |                         |
-|  2 | 经营分部资料（续）                 |                        |                       |            |                         |                      |                        |                         |
-|  3 |                                    | 管道                   |                       | 水务及环境 | 固废处理                | 企业及               |                        |                         |
-|  4 |                                    | 燃气业务               | 啤酒业务              | 业务       | 业务                    | 其他业务             | 分部间撇销             | 综合                    |
-|  5 |                                    | 千港元                 | 千港元                | 千港元     | 千港元                  | 千港元               | 千港元                 | 千港元                  |
-|  6 | 分部收入（附注5)销售成本           | (52,462,793)58,094,041 | 12,841,809(8,542,920) |            | 二（7,148,003)9,499,601 |                      |                        | -(68,153,716)80,435,451 |
+|  1 | 二零二一年十二月三十一日             |                        |                       |            |                         |                      |                        |                         |
+|  2 | 经营分部资料                        |                        |                       |            |                         |                      |                        |                         |
+|  3 |                                    | 管道                   |                       | 水务及环境  | 固废处理                | 企业及               |                        |                         |
+|  4 |                                    | 燃气业务               | 啤酒业务               | 业务       | 业务                    | 其他业务             | 分部间撇销             | 综合                    |
+|  5 |                                    | 千港元                 | 千港元                 | 千港元     | 千港元                  | 千港元               | 千港元                 | 千港元                  |
+|  6 | 分部收入（附注5)销售成本             | (52,462,793)58,094,041 | 12,841,809(8,542,920) |            | 二（7,148,003)9,499,601 |                      |                        | -(68,153,716)80,435,451 |
 |  7 | 毛利                               | 5631248                | 4298889               |            | 2351598                 |                      |                        | -12281735               |
-| 8 | 经营业务溢利财务费用               | 3139365                | 582826                |            | 1703731                 | (1,225,950)1,551,692 |                        | 二（1,646,388)6,977,614 |
-| 9 | 分占下列公司溢利及亏损：合营企业   | (195,014)(10,081)      | -25784                |            | -199640                 | -1225950             |                        | 二（1,646,388)(10,081)  |
-| 10 | 联营公司                           | 4583069                | 25989                 | 1720336    | -16852                  |                      |                        | 6312542                 |
-| 11 | 税前溢利                           | 7517339                | 583031                | 1720336    | 1487239                 | 325742               | -                      | 11633687                |
-| 12 |                                    |                        |                       |            |                         |                      | 北京控股有限公司       | 113                     |
-| 13 |                                    |                        |                       |            |                         |                      | 2021年年报             |                         |
+|  8 | 净利                               | 902511                 | 1002482               |            | 320125                  |                      |                        | -13958942               |
+|  9 |                                    |                        |                       |            |                         |                     |                         |                         |
+| 10 | 经营分部资料-续表                   |                        |                       |            |                         |                      | 序号                   | 2                       |
+| 11 | 经营业务溢利财务费用                | 3139365                | 582826                |            | 1703731                 | (1,225,950)1,551,692 |                        | 二（1,646,388)6,977,614 |
+| 12 | 分占下列公司溢利及亏损：合营企业     | (195,014)(10,081)      | -25784                |            | -199640                 | -1225950             |                        | 二（1,646,388)(10,081)  |
+| 13 | 联营公司                           | 4583069                | 25989                 | 1720336    | -16852                  |                      |                        | 6312542                 |
+| 14 | 税前溢利                           | 7517339                | 583031                | 1720336    | 1487239                 | 325742               | -                      | 11633687                |
+| 15 |                                    |                        |                       |            |                         |                      | 北京控股有限公司       | 113                     |
+| 16 |                                    |                        |                       |            |                         |                      | 2021年年报             |                         |
 """
     example_assistant2 = """
 {
-    "table_title": "财务报表附注",
+    "table_title": "经营分部报表",
     "table_extra_info": [
-        ["时间", "二零二一年十二月三十一日", 1, 1, 1, 1, "core"],
+        ["时间", "二零二一年十二月三十一日", -1, -1, 1, 1, "core"],
         ["公司", "北京控股有限公司", -1, -1, 12, 7, "core"]
         ["文档类型", "2021年年报", -1, -1, 13, 7, "core"]
     ],
     "subtables": [
         {
-            "table_title": "经营分部资料（续）",
+            "table_title": "经营分部资料",
             "table_extra_info": [],
-            "table_content": [6, 11, 1, 8],
-            "header_row": [3, 4, 5]
+            "header_rows": [3, 4, 5],
+            "data_area": [6, 8, 1, 8]
+        },
+        {
+            "table_title": "经营分部资料-续表",
+            "table_extra_info": [
+                ["序号", "2", 9, 7, 9, 8, "auxiliary"]
+            ],
+            "header_rows": [3, 4, 5],
+            "data_area": [11, 14, 1, 8]
         }
     ]
 }
@@ -350,6 +483,7 @@ def get_table_quick_bulk(df_strings, extra_instruction_for_table_parsing=""):
     #     end_index = min(len(data_list), start_index+4)
     #     gpt_responses.extend(gpt4s_bulk(data_list[start_index:end_index], parallel=True, temperature=0, top_p=0.1, response_format={ "type": "json_object" }))
 
+    # gpt_responses = gpt4s_bulk(data_list, parallel=global_parallel, model="gpt-4-turbo", temperature=0, top_p=0.1, response_format={ "type": "json_object" })
     gpt_responses = gpt4s_bulk(data_list, parallel=global_parallel, temperature=0, top_p=0.1, response_format={ "type": "json_object" })
 
     table_jsons = []
@@ -438,7 +572,7 @@ def get_entity_from_title(table_title, predefined_labels=[]):
     {}
     如果标题中存在非文档、表格等概念的实体名称和类型，则属性中也不应该含文档、表格等概念。如果标题中不存在这样的实体，请用原标题作为实体，"_"作为实体类型。
     """.format(predefined_labels, ontology)
-    res = gpt4_api(prompt, [construct_user(table_title)])
+    res = gpt4_api(prompt, [construct_user(table_title)], response_format={ "type": "json_object" })
 
     pattern = r'\{\s*"entity":.*\}'
     match = re.search(pattern, res, re.S)
@@ -509,6 +643,8 @@ def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick,
     print("get_table_from_quick: " + str(file_path) + " " + sheet_name)
     # 分表只是表格划分，不单独作为实体
 
+    start_time = time.time()
+
     results = []
     all_keys = []
 
@@ -520,43 +656,43 @@ def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick,
 
 
      # 表格name去重，目前不去重，会合并
-    if table_entity != None:
+    # if table_entity != None:
 
-        table_origin_name = table_entity
+    #     table_origin_name = table_entity
 
-        data_dict = {item[0]:item[1] for item in table_extra_info}
-        data_dict["label"] = table_entity_label
+    #     data_dict = {item[0]:item[1] for item in table_extra_info}
+    #     data_dict["label"] = table_entity_label
 
-        # entity name去重
-        nodes = all_nodes_data[table_origin_name] if table_origin_name in all_nodes_data else []
-        # print("重名节点：" + str(nodes))
-        merged = False
-        for node in nodes:
-            # 匹配是同一个实体则合并
-            if should_merge(node, data_dict):
-                merged = True
-                print("与节点合并: "+ str(node))
-                table_entity = node["unique_name"]
-                break
+    #     # entity name去重
+    #     nodes = all_nodes_data[table_origin_name] if table_origin_name in all_nodes_data else []
+    #     # print("重名节点：" + str(nodes))
+    #     merged = False
+    #     for node in nodes:
+    #         # 匹配是同一个实体则合并
+    #         if should_merge(node, data_dict):
+    #             merged = True
+    #             print("与节点合并: "+ str(node))
+    #             table_entity = node["unique_name"]
+    #             break
 
-        if not merged and len(nodes) > 0:
-            # 如果已有重名但都不匹配
-            old_numbers = []
-            for node in nodes:
-                match = re.search(r'(_\d+)$', node['unique_name'])
-                if match:
-                    #underscore_number = 
-                    old_numbers.append(int(match.group(1).lstrip('_')))
+    #     if not merged and len(nodes) > 0:
+    #         # 如果已有重名但都不匹配
+    #         old_numbers = []
+    #         for node in nodes:
+    #             match = re.search(r'(_\d+)$', node['unique_name'])
+    #             if match:
+    #                 #underscore_number = 
+    #                 old_numbers.append(int(match.group(1).lstrip('_')))
             
-            # 从1开始，old_numbers里缺少的最小值
-            new_number = 0
-            while new_number in old_numbers:
-                new_number += 1
+    #         # 从1开始，old_numbers里缺少的最小值
+    #         new_number = 0
+    #         while new_number in old_numbers:
+    #             new_number += 1
         
-            table_entity += f'_{new_number}'
-        else:
-            table_entity += '_0'
-        # print("entity new_name: "+ entity)
+    #         table_entity += f'_{new_number}'
+    #     else:
+    #         table_entity += '_0'
+    #     # print("entity new_name: "+ entity)
 
     # TODO 把表格全局信息存到数据库
     table_info_saved = table_json_quick.copy()
@@ -570,16 +706,16 @@ def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick,
         subtable_extra_info = subtable["table_extra_info"]
         table_extra_info_all.extend(subtable_extra_info)
 
-        if "table_content" not in subtable:
-            print("未找到table_content")
+        if "data_area" not in subtable:
+            print("未找到data_area")
             continue
 
-        if subtable["table_content"] == None:
-            print("table_content is None")
+        if subtable["data_area"] == None:
+            print("data_area is None")
             continue
-        print(subtable["table_content"])
-        start_row, end_row, start_col, end_col = subtable["table_content"] # 1-indexed
-        header_rows = subtable["header_row"]
+        print(subtable["data_area"])
+        start_row, end_row, start_col, end_col = subtable["data_area"] # 1-indexed
+        header_rows = subtable["header_rows"]
 
         # 修正分表范围，不能超出df
         start_row = start_row if start_row > 0 else 1
@@ -593,8 +729,10 @@ def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick,
             continue
         
         headers = [df.iloc[header_row-1, start_col-1:end_col].tolist() for header_row in header_rows]
-        header = [" ".join([str(header[i]) for header in headers]) for i in range(len(headers[0]))]
-        header = [str(i) for i in header]
+        # header = [" ".join([str(header[i]) for header in headers]) for i in range(len(headers[0]))]
+        # 每列的header为列表
+        header = [[str(header[i]) for header in headers] for i in range(len(headers[0]))]
+        # header = [str(i) for i in header]
         print(header)
 
         # 用gpt重新判断实体在哪一列
@@ -602,7 +740,7 @@ def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick,
         for col in range(start_col-1, end_col):
             col_data = df.iloc[start_row-1:end_row, col].tolist()
             data_cols.append(col_data)
-        gpt_row_entity_col = get_entity_pos_algo(header, data_cols)
+        gpt_row_entity_col = get_entity_pos_algo([" ".join(item) for item in header], data_cols)
         if gpt_row_entity_col != None:
             row_entity_col = gpt_row_entity_col
         else:
@@ -626,14 +764,14 @@ def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick,
             if all(item is None or item == "" for item in row_data):
                 continue
 
-            data_dict = dict(zip(header, row_data))
-
             entity = str(row_data[row_entity_col])
             entity_with_format = str(row_data_with_format[row_entity_col])
             entities_with_format.append(entity_with_format)
             # print(f"entity: {str(entity)} type: {str(header[row_entity_col])}")
             origin_name = entity
 
+            # data_dict = dict(zip(header, row_data))
+            ''' 图数据库相关逻辑
             # --- entity name去重
             # 查询重名节点
             nodes = all_nodes_data[origin_name] if origin_name in all_nodes_data else []
@@ -679,6 +817,7 @@ def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick,
             if table_entity != None:
                 properties.append([entity, table_entity_label, table_origin_name])
             # properties.append([entity, "sheet", sheet_name])
+            '''
 
             # # 构建结果字典
             # result = {
@@ -698,18 +837,25 @@ def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick,
                 if col_i == row_entity_col:
                     continue
 
-                table_k = table_origin_name
+                table_k = table_entity
                 entity_k = origin_name
                 header_k = header[col_i]
                 v = row_data[col_i]
                 # ks = [table_k, entity_k, header_k]
 
+                # TODO 考虑空值是否要存
+                if v == None or v == "" or v == "null":
+                    continue
+
                 # TODO 完善表格名实体提取
                 keys = {
                     "表格名": table_k,
                     "行标题": entity_k,
-                    "列标题": header_k,
+                    "列标题": header_k[0],
                 }
+                for i in range(1, len(header_k)):
+                    keys[f"列标题{i + 1}"] = header_k[i]
+
                 attributes = {}
 
                 for prop in subtable_extra_info + table_extra_info:
@@ -733,8 +879,6 @@ def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick,
                     "attributes": attributes,
                     "value": v,
                 }
-                # TODO 添加关系信息
-
 
 
                 # 构建结果字典
@@ -753,7 +897,7 @@ def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick,
 
 
             # 记录entity
-            all_entity.extend(nodes)
+            # all_entity.extend(nodes)
         
         all_entity_with_format.append(entities_with_format)
 
@@ -785,6 +929,7 @@ def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick,
         # })
 
     sheet_info = [table_info_saved, sheet_name, os.path.basename(file_path)]
+    start_time = log_step_time(start_time, "parse results in get_table_from_quick")
     
     # grounding
     all_keys = list(set(all_keys))
@@ -796,6 +941,7 @@ def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick,
         for k, v in item["para"]["keys"].items():
             item["para"]["keys"][k] = groundings[v]
 
+    start_time = log_step_time(start_time, "grounding in get_table_from_quick")
 
     # 得到公式
     formulas_with_src = []
@@ -843,6 +989,7 @@ def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick,
     #     # item["dependencies"] = dependencies
     #     item["trends"] = trends
     print(formulas_with_src)
+    start_time = log_step_time(start_time, "get formulas in get_table_from_quick")
     return results, formulas_with_src, sheet_info
 
 
@@ -869,8 +1016,10 @@ if __name__ == "__main__":
 #     with open(json_path, 'w', encoding='utf-8') as f:
 #         json.dump(res, f, ensure_ascii=False, indent=4)
     
-    file_list = ["./files/LS.xlsx", "./files/YKY.xlsx"]
+    # file_list = ["./files/LS.xlsx", "./files/YKY.xlsx"]
     # file_list = ["./files/LS六月报表.xlsx", "./files/YKY五月报表.xlsx"]
+    file_list = ["./files/项目代发明细202304-1.xlsx"]
+    database_name = "salary10"
     
 
 
@@ -883,7 +1032,7 @@ if __name__ == "__main__":
 
         json_path = file_path.replace(".xlsx", ".json")
         formula_path = file_path.replace(".xlsx", "_formula.json")
-        all_sheets_data, all_formulas_with_src, all_sheets_info = process_excel(file_path, "unknown")
+        all_sheets_data, all_formulas_with_src, all_sheets_info = process_excel(file_path, "unknown", database_name)
 
 
         # database_name = "test"

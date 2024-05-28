@@ -201,14 +201,10 @@ def process_file(filename, file_path, local_path, database_name):
         # 处理成json
         # process_res = process_all_sheets(file_path)
         all_sheets_data, all_formulas_with_src, all_sheets_info = process_excel(file_path, local_path, database_name)
-        
-        # 删除暂存文件
-        # if os.path.exists(file_path):
-        #     os.remove(file_path)
 
-        # 返回结果
-        with open(json_path, 'w', encoding='utf-8') as f:
-            json.dump(all_sheets_data, f, ensure_ascii=False, indent=4)
+        # 保存结果
+        # with open(json_path, 'w', encoding='utf-8') as f:
+        #     json.dump(all_sheets_data, f, ensure_ascii=False, indent=4)
         # print("\nExcel Process Results:")
         # print(process_res)
             

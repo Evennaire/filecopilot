@@ -321,7 +321,7 @@ function AuditInfo({ src }: AuditInfoProps) {
                                             if (data.length > 0 && data[0].para) {
                                                 acc.push({
                                                     name: key,
-                                                    value: data[0].para.value ? data[0].para.value : '未知'
+                                                    value: data[0].para.value !== null ? data[0].para.value : '未知'
                                                 });
                                             }
                                             return acc;
