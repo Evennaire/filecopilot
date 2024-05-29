@@ -281,10 +281,10 @@ function App(): JSX.Element {
       const response = await axios.postForm(baseURL + '/getDatabase', {});
       if (response.status == 200) {
         // const index = response.data['payload']['index']
-        const index = getConfig().database_name
-        const indexes = response.data['payload']['indexes']
+        const index = getConfig().database_name;
+        const indexes = response.data['payload']['indexes'].sort();
         if (!indexes.includes(index)) {
-          indexes.unshift(index)
+          indexes.unshift(index);
         }
         console.log('获取数据库索引成功: ', indexes);
         setDbs(indexes);
@@ -574,8 +574,9 @@ function App(): JSX.Element {
           console.log('获取文件列表成功:', file_list.map(str => ({ invoice: str })));
 
           setInvoices([
-
-            ...file_list.map(str => ({ invoice: str }))]);
+            // ...file_list.map(str => ({ invoice: str }))
+            ...file_list.sort().map(str => ({ invoice: str })) // 按字母顺序排序
+          ]);
 
           console.log(invoices)
         } else {

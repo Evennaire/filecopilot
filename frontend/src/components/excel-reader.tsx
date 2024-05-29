@@ -46,6 +46,7 @@ import { Label } from '@/components/ui/label';
 import AuditInfo from "@/components/audit-info2"
 import '@/css/style.css'
 import { Pencil1Icon } from '@radix-ui/react-icons';
+import { sub } from 'date-fns';
 
 interface ExcelData {
   sheetName: string;
@@ -351,9 +352,14 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
     resizable: boolean; // 区域是否可以被调整大小
   }
 
+  interface TableAreaUnit {
+    areas: TableArea[];
+    label?: string;
+  }
   interface GroupedTableArea {
-    subtable_title: string;
-    subtable_area: TableArea[];
+    groupTitle: string;
+    // subAreas: TableArea[];
+    areaUnits: TableAreaUnit[];
     priority?: number;
   }
 
@@ -373,15 +379,17 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
       const processTableExtraInfo = (
         tableExtraInfo: [string, string | null, number, number, number, number][],
         areas: TableArea[],
-        groupedAreas: GroupedTableArea[],
-        sheetName: string,
+        // groupedAreas: GroupedTableArea[],
+        areaUnits: TableAreaUnit[],
+        // sheetName: string,
         baseId: string,
         colors: string[],
-        global: boolean // 是否为全局 table_extra_info
+        // global: boolean // 是否为全局 table_extra_info
       ) => {
         tableExtraInfo.forEach((info, idx) => {
           const [key, value, keyRow, keyCol, valueRow, valueCol] = info;
           const color = colors[idx % colors.length];
+          const areaUnit: TableAreaUnit = { areas: [], label: `Extra Info` };
           const addArea = (row: number, col: number, label: string, idSuffix: string, background: string) => {
             if (row !== -1 && col !== -1) {
               const extra_info_area: TableArea = {
@@ -397,40 +405,38 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
                 resizable: false
               }
               areas.push(extra_info_area);
-
-              if (global) {
-                const groupedAreaIndex = groupedAreas.findIndex(groupedArea => groupedArea.subtable_title === sheetData.table_title);
-                if (groupedAreaIndex === -1) {
-                  groupedAreas.push({
-                    subtable_title: sheetData.table_title,
-                    subtable_area: [extra_info_area],
-                    priority: 1
-                  });
-                } else {
-                  groupedAreas[groupedAreaIndex].subtable_area.push(extra_info_area);
-                }
-              }
+              areaUnit.areas.push(extra_info_area);
             }
           };
           // Add key area if it's not overlapping with value
           if (!(keyRow === valueRow && keyCol === valueCol)) 
-            addArea(keyRow, keyCol, `Extra Info Key: ${key}`, 'key', 'khaki');
+            addArea(keyRow, keyCol, `${key}`, 'key', 'khaki');
 
-          addArea(valueRow, valueCol, `Extra Info Value: ${value}`, 'value', 'beige');
+          addArea(valueRow, valueCol, `${value}`, 'value', 'beige');
+          if (areaUnit.areas.length > 0) {
+            if (areaUnit.areas.length === 1) // 如果只有一个区域，label同时展示key和value
+              areaUnit.areas[0].label = `${key}: ${value}`;
+            areaUnits.push(areaUnit);
+          }
+          
         });
       };
-  
+
+      const areaUnits: TableAreaUnit[] = [];
       // 处理sheet直接下属的table_extra_info
-      processTableExtraInfo(sheetData.table_extra_info, areas, groupedAreas, sheetName, `${sheetName}`, colors, true);
+      processTableExtraInfo(sheetData.table_extra_info, areas, areaUnits, `${sheetName}`, colors);
+      // 全局的groupedArea
+      if (areaUnits.length > 0)
+        groupedAreas.push({ groupTitle: sheetData.table_title, areaUnits, priority: 1 });
 
       sheetData.subtables?.forEach((subtable, subIdx) => {
         const subColor = colors[subIdx % colors.length];
         const baseId = `${sheetName}-sub-${subIdx}`;
         const [startRow, endRow, startCol, endCol] = subtable.data_area.map(v => v - 1);
-        const subAreas: TableArea[] = [];
-
+        const areaUnits: TableAreaUnit[] = [];
+        
         // 处理每个subtable的table_extra_info
-        processTableExtraInfo(subtable.table_extra_info, areas, groupedAreas, sheetName, `${sheetName}-sub-${subIdx}`, colors, false);
+        processTableExtraInfo(subtable.table_extra_info, areas, areaUnits, `${sheetName}-sub-${subIdx}`, colors);
 
         // 处理data_area
         const data_area: TableArea = {
@@ -441,11 +447,11 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
           endCol,
           lineStyle: `2px double ${subColor}`,
           priority: 4,
-          label: 'Subtable:',
+          label: 'Data Area',
           resizable: true
         };
         areas.push(data_area);
-        subAreas.push(data_area);
+        areaUnits.push({ areas: [data_area], label: '' });
 
         // 处理header_rows
         // TODO 能合并的区域合并
@@ -459,33 +465,31 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
             endCol,
             lineStyle: `2px dashed ${subColor}`,
             priority: 3,
-            label: 'Header Row:',
+            label: 'Header Row',
             resizable: true
           };
           areas.push(header_row_area);
-          subAreas.push(header_row_area);
+          areaUnits.push({ areas: [header_row_area], label: '' });
         });
 
         // 处理entity_col
-        const entityCol = subtable.entity_col - 1;
-        const entity_col_area: TableArea = {
-          id: `${baseId}-entity-${entityCol}`,
-          startRow,
-          endRow,
-          startCol: entityCol,
-          endCol: entityCol,
-          lineStyle: `2px dashed ${subColor}`,
-          priority: 2,
-          label: 'Entity Column:',
-          resizable: true
+        if (subtable.entity_col) {
+          const entityCol = subtable.entity_col - 1;
+          const entity_col_area: TableArea = {
+            id: `${baseId}-entity-${entityCol}`,
+            startRow,
+            endRow,
+            startCol: entityCol,
+            endCol: entityCol,
+            lineStyle: `2px dashed ${subColor}`,
+            priority: 2,
+            label: 'Entity Column',
+            resizable: true
+          }
+          areas.push(entity_col_area);
+          areaUnits.push({ areas: [entity_col_area], label: '' });
         }
-        areas.push(entity_col_area);
-        subAreas.push(entity_col_area);
-        groupedAreas.push({
-          subtable_title: `${subtable.table_title}`,
-          subtable_area: subAreas,
-          priority: 2
-        });
+        groupedAreas.push({ groupTitle: subtable.table_title, areaUnits, priority: 2 });
       });
   
       // 确保区域按优先级排序，priority大的后更新
@@ -756,29 +760,35 @@ const ExcelReader = ({ initialFilename, initialSrcInfo, pageHeight, pageWidth, p
 
   const displayGroupedAreas = (groupedArea: GroupedTableArea, index: number) => {
     return (
-      <div key={groupedArea.subtable_title + index}>
+      <div key={groupedArea.groupTitle + index}>
         <li style={{marginTop: '20px', marginBottom: '20px'}}>
         <Accordion className="AccordionRoot" type="single" collapsible>
         <AccordionItem className="AccordionItem" value="item-1">
         <AccordionTrigger>
-          <Badge variant='secondary' style={{ fontSize: '18px' }}>
-            {groupedArea.priority == 1 ? 'Global Extra Information' : `Subtable: ${groupedArea.subtable_title}`}
+          <Badge variant='secondary' style={{ fontSize: '16px' }}>
+            {groupedArea.priority == 1 ? 'Global Extra Information' : `Subtable: ${groupedArea.groupTitle}`}
           </Badge>
         </AccordionTrigger>
-        {groupedArea.subtable_area.map((area, idx) => (
-          <AccordionContent key={area.id}>
-            <Label style={{marginLeft: '20px'}}>
-              {groupedArea.priority == 1 ? `${idx + 1}. ${area.label}` : `${area.label}`}
-            </Label>
-            {/* 可以在这里更改不同信息的显示方式 */}
-            {area.priority != 1 && <span style={{marginLeft: '20px'}}>{indexToChar(area.startCol)}{area.startRow + 1}:{indexToChar(area.endCol)}{area.endRow + 1}</span>}
-            <Button variant="secondary" style={{marginLeft: '20px'}} onClick={() => {
-              setFocusedAreaId(area.id);
-              scrollToCell(area.startRow, area.startCol);
-            }}>
-            {/* <Button variant="secondary" onClick={() => setFocusedAreaId(area.id)} style={{marginLeft: '20px'}}> */}
-              <Pencil1Icon className="h-4 w-4" />
-            </Button>
+        {groupedArea.areaUnits.map((unit, unit_idx) => (
+          <AccordionContent key={unit_idx} style={{marginLeft: '20px'}}>
+            <Label style={{marginRight: '10px'}}>{groupedArea.priority == 1 ? `${unit_idx + 1}. ${unit.label}` : `${unit.label}`}</Label>
+            {
+              unit.areas.map((area, idx) => (
+                <span key={area.id}>
+                  <Badge variant="outline" style={{ backgroundColor: 'rgba(255, 255, 255, 0.5)'}} className="text-sm">{ area.label }</Badge>
+                  {/* 可以在这里更改不同信息的显示方式 */}
+                  {/* table_extra_info 的 area priority 为 1 */}
+                  {area.priority != 1 && <span style={{marginLeft: '10px'}}>{indexToChar(area.startCol)}{area.startRow + 1}:{indexToChar(area.endCol)}{area.endRow + 1}</span>}
+                  <Button variant="secondary" className='h-8 w-8 px-0' style={{margin: '0 5px'}} onClick={() => {
+                    setFocusedAreaId(area.id);
+                    scrollToCell(area.startRow, area.startCol);
+                  }}>
+                    <Pencil1Icon className="h-4 w-4" />
+                  </Button>
+                  { area.id.endsWith('key') && <b>:&nbsp;</b> }
+                </span>
+              ))
+            }
           </AccordionContent>
         ))}
         </AccordionItem>
