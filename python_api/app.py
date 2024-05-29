@@ -894,8 +894,38 @@ def get_src_files_in_db():
         }, 404
     return send_file(file_path, as_attachment=True, mimetype='application/octet-stream')
 
+@app.route("/getChatHistory", methods=['GET'])
+def get_chat_history():
+    database_name = request.args.get("database_name")
+    if not database_name:
+        return {
+            'status': 400,
+            'message': 'Bad request: database_name is required.',
+            'payload': {}
+        }, 400
+    res = DBManager.get_chat_history(database_name)
+    print("get chat history:", len(res), "records")
+    response = {
+        'status': 200,
+        'message': "success",
+        'payload': res
+    }
+    return response
 
-
+# 清空聊天历史
+@app.route("/clearChatHistory", methods=['POST'])
+def clear_chat_history():
+    response = {
+        'status': 200,
+        'message': "success",
+        'payload': {}
+    }
+    database_name = request.form.get("database_name")
+    if not database_name:
+        response['status'] = 400
+        response['message'] = "No database_name"
+    DBManager.clear_chat_history(database_name)
+    return response
 
 if __name__ == "__main__":
     # app.run(host='127.0.0.1', port=5000)

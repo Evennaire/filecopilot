@@ -327,20 +327,20 @@ function App(): JSX.Element {
         await setCurDb(dbIndex);
         setCreateDb(false);
         updateFileList();
+        updateChatHistory();
       }
     }
   };
 
-  const handleDdChange = async (event: SelectChangeEvent) => {
+  const handleDbChange = async (event: SelectChangeEvent) => {
     await setCurDb(event.target.value);
     updateFileList();
+    updateChatHistory();
   }
 
   // Chatbot消息功能
-
-  const [messages, setMessages] = useState([
-    { content: 'What do you want me to do?', role: 'assistant' },
-  ]);
+  const initMessage = { content: 'What do you want me to do?', role: 'assistant' };
+  const [messages, setMessages] = useState([initMessage]);
 
   // 显示过程
   const [progressData, setProgressData] = useState([{ stage: "stage0" }]);
@@ -386,6 +386,39 @@ function App(): JSX.Element {
 
     }
   };
+
+  const updateChatHistory = () => {
+    axios.get(baseURL + '/getChatHistory', { 
+      params: { database_name: getConfig().database_name }
+    })
+    .then((response) => {
+      if (response.status === 200) {
+        const history = response.data['payload'];
+        console.log('聊天历史:', history);
+        // 用 initMessage
+        setMessages([initMessage, ...history]);
+
+      } else {
+        console.error('获取聊天历史失败:', response.data['message']);
+      }
+    })
+  }
+
+  // TODO 添加清空聊天历史按钮，并绑定
+  const handleClearChatHistory = async () => {
+    const database_name = getConfig().database_name;
+    const response = await axios.postForm(baseURL + '/clearDatabase', { database_name });
+    if (response.status == 200) {
+      setMessages([initMessage]);
+      // updateChatHistory()
+      alert('聊天历史已清空！');
+      // forceRefresh(); // 强制刷新界面
+    }
+  }
+
+  useEffect(() => {
+    updateChatHistory();
+  }, []);
 
   // 过程可视化
   const [processTitleVariant, setProcessTitleVariant] = useState("Variant1");
@@ -551,6 +584,7 @@ function App(): JSX.Element {
       // 把当前数据库设为列表中的第一个数据库
       setCurDb(dbs.length > 0 ? dbs[0] : getConfig().default_database_name);
       updateFileList();
+      updateChatHistory()
       alert('数据库已清空！');
       forceRefresh(); // 强制刷新界面
     }
@@ -734,7 +768,7 @@ function App(): JSX.Element {
               </Avatar>
               <select
                 className="justify-between items-center flex-box"
-                onChange={handleDdChange}
+                onChange={handleDbChange}
                 value={dbIndex}
                 style={{
                   float: "left",
@@ -783,7 +817,7 @@ function App(): JSX.Element {
 
                       <TokensIcon onClick={handleNavigateToDB} className="h-4 w-4" style={{ margin: 0, padding: 0, cursor: 'pointer' }} />
                       <p style={{ fontSize: '14px', paddingLeft: '10px' }}>{language === "en" ? "current database:" : "当前数据库:"}</p>
-                      <select onChange={handleDdChange} value={dbIndex} style={{ fontSize: '14px', height: '30px', padding: '0 0px', borderColor: '#CBD5E1', borderWidth: '0px', borderRadius: '4px', backgroundColor: "rgba(255,255,255,0)", cursor: "pointer" }}>
+                      <select onChange={handleDbChange} value={dbIndex} style={{ fontSize: '14px', height: '30px', padding: '0 0px', borderColor: '#CBD5E1', borderWidth: '0px', borderRadius: '4px', backgroundColor: "rgba(255,255,255,0)", cursor: "pointer" }}>
                         {dbs.map((database) => (
                           <option key={database} value={database}>{database}</option>
                         ))}
@@ -803,6 +837,7 @@ function App(): JSX.Element {
                         message.progress < 100 ? (
 
                           <CollapsibleProcessTitle
+                            key={index}
                             stage={message.stage}
                             variant={message.variant}
                             show={"block"}
@@ -864,7 +899,7 @@ function App(): JSX.Element {
                   <div className="space-y-2">
                     <div className="flex gap-3">
 
-                      <select onChange={handleDdChange} value={dbIndex} style={{ width: '50%', height: '40px', padding: '0 10px', borderColor: '#CBD5E1', borderWidth: '1px', borderRadius: '4px' }}>
+                      <select onChange={handleDbChange} value={dbIndex} style={{ width: '50%', height: '40px', padding: '0 10px', borderColor: '#CBD5E1', borderWidth: '1px', borderRadius: '4px' }}>
                         {dbs.map((database) => (
                           <option key={database} value={database}>{database}</option>
                         ))}
