@@ -77,9 +77,8 @@ import { Progress } from "@/components/ui/progress"
 import { ChevronUpIcon, ChevronDownIcon, Pencil1Icon,PaperPlaneIcon,PlusIcon,  Link2Icon, TokensIcon, ShadowInnerIcon, HomeIcon, OpenInNewWindowIcon, CaretSortIcon } from "@radix-ui/react-icons"
 import { TrashIcon } from "@radix-ui/react-icons"
 
-
-
-
+import { Label } from "@/components/ui/label"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 
 
 //自定义组件
@@ -105,7 +104,6 @@ import CollapsibleProcessTitle from "@/components/coprocesstitle"
 
 
 
-
 // import io from 'socket.io-client';
 import axios from "axios"
 import { set } from "date-fns"
@@ -114,6 +112,7 @@ import { setDatabaseName, getConfig, SrcInfo } from '@/components/utils';
 import { Select, SelectChangeEvent } from "@mui/material"
 
 import ExcelReader from "@/components/excel-reader"
+import useDisplayManager, { settingsConfig, DisplayOptions } from "@/components/display-manager"
 // import ExcelViewer from "@/components/excel-viewer"
 // import ExcelRenderer from "@/components/excel-renderer"
 
@@ -187,8 +186,6 @@ function UserMessage({ message, handleSourceClick }: { message: Message; handleS
     marginLeft: message.role === 'user' ? '0px' : '10px',
     marginRight: message.role === 'user' ? '10px' : '0px'
   };
-
-  const [showSource, setShowSource] = useState(false);
 
   const [showSrc, setShowSrc] = useState(false);
 
@@ -419,6 +416,8 @@ function App(): JSX.Element {
   useEffect(() => {
     updateChatHistory();
   }, []);
+
+  const { getDisplayMode, setDisplayMode, logDisplaySettings } = useDisplayManager();
 
   // 过程可视化
   const [processTitleVariant, setProcessTitleVariant] = useState("Variant1");
@@ -740,8 +739,33 @@ function App(): JSX.Element {
                 </NavigationMenuItem>
               </NavigationMenuList>
             </NavigationMenu>
-
           </div>
+
+          
+          <div className="my-10">
+            <b>显示模式设置</b>
+            {Object.entries(settingsConfig).map(([key, { label, options }]) => (
+              <div key={key} className="m-2">
+                <label>{label}:</label>
+                <RadioGroup
+                  orientation="vertical"
+                  defaultValue={getDisplayMode(key as keyof DisplayOptions)}
+                  onValueChange={(value) => {
+                    setDisplayMode(key as keyof DisplayOptions, value as DisplayOptions[keyof DisplayOptions]);
+                    logDisplaySettings();
+                  }}
+                >
+                  {options.map(option => (
+                    <div key={option.value} className="flex items-center space-x-2 mx-4">
+                      <RadioGroupItem value={option.value} id={`${key}-${option}`} />
+                      <Label htmlFor={`${key}-${option}`}>{option.label}</Label>
+                    </div>
+                  ))}
+                </RadioGroup>
+              </div>
+            ))}
+          </div>
+          
 
         </Card>
         <div>

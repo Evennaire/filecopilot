@@ -450,7 +450,7 @@ def get_table_quick_bulk(df_strings, extra_instruction_for_table_parsing=""):
     "table_title": "经营分部报表",
     "table_extra_info": [
         ["时间", "二零二一年十二月三十一日", -1, -1, 1, 1, "core"],
-        ["公司", "北京控股有限公司", -1, -1, 12, 7, "core"]
+        ["公司", "北京控股有限公司", -1, -1, 12, 7, "core"],
         ["文档类型", "2021年年报", -1, -1, 13, 7, "core"]
     ],
     "subtables": [

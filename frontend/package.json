@@ -132,6 +132,7 @@
     "tailwindcss-animate": "^1.0.7",
     "usm-redux": "^4.2.0",
     "xlsx": "^0.18.5",
-    "xlsx-renderer": "^2.4.7"
+    "xlsx-renderer": "^2.4.7",
+    "zustand": "^4.5.2"
   }
 }
