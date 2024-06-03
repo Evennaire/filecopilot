@@ -287,7 +287,7 @@ def get_answer2(query, database_name, history_window_size=5):
     start_time = log_step_time(start_time, "get final answer")
     print(answer_json)
     answer = "答案生成失败"
-    src = None
+    src = []
     if answer_json != None:
         answer_json = json.loads(answer_json)
         if 'ans' in answer_json.keys() and 'src' in answer_json.keys():
@@ -381,7 +381,7 @@ def get_contexts(query, strategy, top_k, database_name, filling_table=False):
         to_log_file("fill", f"=== query: {query} ===")
         to_log_file("fill", "content_with_score (origin query):\n" + "\n".join(content_with_score))
 
-    top_k = max(min(8, 20 // len(queries)), 3) # 控制总结果数合理
+    top_k = max(min(8, 20 // len(queries)), 3) if queries else 0 # 控制总结果数合理
     for sub_query in queries:
         # try:
         #     triple_str = f"['{triple['s']}', '{triple['p']}', '{triple['o']}']"

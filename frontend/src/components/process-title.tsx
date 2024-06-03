@@ -5,6 +5,7 @@ import {
   CardDescription,
   CardTitle,
 } from "@/components/ui/card";
+import useDisplayManager from "@/components/display-manager"
 import o1 from "@/components/pics/1-on.png";
 import f1 from "@/components/pics/1-finished.png";
 import o2 from "@/components/pics/2-on.png";
@@ -29,6 +30,9 @@ function ProcessTitle({ stage,variant,show,result}) {
 
   const [showMoreInfo, setShowMoreInfo] = useState(false);
   const { imageSrc, title } = variants[variant];
+
+  const { getDisplayMode, checkCurrentDisplayMode } = useDisplayManager();
+  let context_enabled = checkCurrentDisplayMode("calculationProcess", ['detailed']);
 
   const toggleMoreInfo = () => {
     setShowMoreInfo(prevState => !prevState);
@@ -59,13 +63,15 @@ function ProcessTitle({ stage,variant,show,result}) {
           <CardTitle className="font-light text-sm text-muted-foreground" style={{ fontSize: '14px' }}>
             {stage}...
           </CardTitle>
-          <CardDescription className="text-xs" onClick={toggleMoreInfo} style={{ cursor: 'pointer' }}>
-            {showMoreInfo? ("Hide"):("Show More")}
-          </CardDescription>
+          { context_enabled &&
+            <CardDescription className="text-xs" onClick={toggleMoreInfo} style={{ cursor: 'pointer' }}>
+              {showMoreInfo? ("Hide"):("Show More")}
+            </CardDescription>
+          }
         </div>
       </div>
       
-      {showMoreInfo && (
+      { context_enabled && showMoreInfo && (
         <div className="more-info flex w-[160] justify-between px-4" style={{height:'50px',overflowY:"scroll",marginLeft:'30px',marginTop:'-10px'}}>
 
           <div className="w-[50] text-sm text-muted-foreground" style={{ width: "80%" }}>

@@ -174,8 +174,6 @@ function UserMessage({ message, handleSourceClick }: { message: Message; handleS
 
   };
 
-
-
   const textStyle = {
     flexGrow: 1,
     textAlign: message.role === 'user' ? 'right' : 'left',
@@ -187,6 +185,7 @@ function UserMessage({ message, handleSourceClick }: { message: Message; handleS
     marginRight: message.role === 'user' ? '10px' : '0px'
   };
 
+  const { getDisplayMode } = useDisplayManager();
   const [showSrc, setShowSrc] = useState(false);
 
   const toggleSrc = () => {
@@ -198,8 +197,13 @@ function UserMessage({ message, handleSourceClick }: { message: Message; handleS
       <Card style={cardStyle}>
         <p className="font-semibold text-slate-400 text-sm">{message.role === 'user' ? 'user' : 'FileMind'}</p>
         <p className="text-sm">{message.content}</p>
+        { getDisplayMode('historicalAccuracy') === 'enabled' && message.role === 'assistant' &&
+          <p className="text-xs text-muted-foreground mt-2">
+            <i>历史准确率：85% {/* TODO 获取实际值 */}</i>
+          </p>
+        }
         {/* 只显示“查看来源”链接 */}
-        {message.src && message.src.length > 0 && (
+        { getDisplayMode('dataSource') === 'file' && message.src && message.src.length > 0 && (
           <p className="text-xs text-muted-foreground mt-2" onClick={toggleSrc} style={{ cursor: 'pointer' }}>
             查看来源
           </p>
@@ -417,7 +421,7 @@ function App(): JSX.Element {
     updateChatHistory();
   }, []);
 
-  const { getDisplayMode, setDisplayMode, logDisplaySettings } = useDisplayManager();
+  const { getDisplayMode, checkCurrentDisplayMode, setDisplayMode, logDisplaySettings } = useDisplayManager();
 
   // 过程可视化
   const [processTitleVariant, setProcessTitleVariant] = useState("Variant1");
@@ -859,7 +863,7 @@ function App(): JSX.Element {
                     <div className="chat-area">
                       {messages.map((message, index) => (
                         message.progress < 100 ? (
-
+                          getDisplayMode("calculationProcess") !== "disabled" &&
                           <CollapsibleProcessTitle
                             key={index}
                             stage={message.stage}
@@ -875,7 +879,12 @@ function App(): JSX.Element {
                           />
                         )
                       ))}
-                      <ProcessTitle stage={pstage} variant={processTitleVariant} show={processTitleShow} result={processTitleResult} />
+                      <ProcessTitle 
+                        stage={getDisplayMode("calculationProcess") !== "disabled" ? pstage : "小助手为您全力查询中"}
+                        variant={processTitleVariant}
+                        show={processTitleShow}
+                        result={processTitleResult}
+                      />
 
                       <div style={{ marginTop: "38px" }}></div>
                     </div>

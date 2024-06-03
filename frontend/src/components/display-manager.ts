@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-// export enum ProblemDecomposition {
+// export enum ProblemUnderstanding {
 //   Disabled = 'disabled',
 //   Enabled = 'enabled'
 // }
@@ -23,14 +23,14 @@ import { create } from 'zustand';
 // }
 
 // export type DisplayOptions = {
-//   problemDecomposition: ProblemDecomposition;
+//   problemUnderstanding: ProblemUnderstanding;
 //   historicalAccuracy: HistoricalAccuracy;
 //   calculationProcess: CalculationProcess;
 //   dataSource: DataSource;
 // };
 
 // interface DisplayState extends DisplayOptions {
-//   setProblemDecomposition: (value: ProblemDecomposition) => void;
+//   setProblemUnderstanding: (value: ProblemUnderstanding) => void;
 //   setHistoricalAccuracy: (value: HistoricalAccuracy) => void;
 //   setCalculationProcess: (value: CalculationProcess) => void;
 //   setDataSource: (value: DataSource) => void;
@@ -41,9 +41,9 @@ import { create } from 'zustand';
 
 // export const settingsConfig = [
 //   {
-//     key: 'problemDecomposition',
+//     key: 'problemUnderstanding',
 //     label: 'Problem Decomposition',
-//     options: ProblemDecomposition
+//     options: ProblemUnderstanding
 //   },
 //   {
 //     key: 'historicalAccuracy',
@@ -63,11 +63,11 @@ import { create } from 'zustand';
 // ];
 
 // const useDisplayManager = create<DisplayState>((set, get) => ({
-//   problemDecomposition: ProblemDecomposition.Disabled,
+//   problemUnderstanding: ProblemUnderstanding.Disabled,
 //   historicalAccuracy: HistoricalAccuracy.Disabled,
 //   calculationProcess: CalculationProcess.Disabled,
 //   dataSource: DataSource.Disabled,
-//   setProblemDecomposition: (value) => set({ problemDecomposition: value }),
+//   setProblemUnderstanding: (value) => set({ problemUnderstanding: value }),
 //   setHistoricalAccuracy: (value) => set({ historicalAccuracy: value }),
 //   setCalculationProcess: (value) => set({ calculationProcess: value }),
 //   setDataSource: (value) => set({ dataSource: value }),
@@ -77,7 +77,7 @@ import { create } from 'zustand';
 //   logDisplaySettings: () => {
 //     const state = get();
 //     console.log(`Current Settings:
-//     Problem Decomposition:\t${state.problemDecomposition},
+//     Problem Decomposition:\t${state.problemUnderstanding},
 //     Historical Accuracy:\t\t${state.historicalAccuracy},
 //     Calculation Process:\t\t${state.calculationProcess},
 //     Data Source:\t\t\t${state.dataSource}`);
@@ -104,7 +104,7 @@ type SettingsConfigType = {
 };
 
 export const settingsConfig: SettingsConfigType = {
-  problemDecomposition: {
+  problemUnderstanding: {
     label: '问题分解',
     options: [
       { value: 'disabled', label: '关闭' },
@@ -112,7 +112,7 @@ export const settingsConfig: SettingsConfigType = {
     ]
   },
   historicalAccuracy: {
-    label: '历史正确率',
+    label: '历史准确率',
     options: [
       { value: 'disabled', label: '关闭' },
       { value: 'enabled', label: '开启' }
@@ -122,8 +122,8 @@ export const settingsConfig: SettingsConfigType = {
     label: '计算过程',
     options: [
       { value: 'disabled', label: '关闭' },
-      { value: 'simple', label: '简单' },
-      { value: 'detailed', label: '详细' }
+      { value: 'basic', label: '基本过程' },
+      { value: 'detailed', label: '详细信息' }
     ]
   },
   dataSource: {
@@ -137,7 +137,7 @@ export const settingsConfig: SettingsConfigType = {
 };
 
 // export const settingsConfig = {
-//   problemDecomposition: {
+//   problemUnderstanding: {
 //     label: 'Problem Decomposition',
 //     options: ['disabled', 'enabled'] as const
 //   },
@@ -160,32 +160,34 @@ export const settingsConfig: SettingsConfigType = {
 // };
 
 export type DisplayOptions = {
-  problemDecomposition: 'disabled' | 'enabled';
+  problemUnderstanding: 'disabled' | 'enabled';
   historicalAccuracy: 'disabled' | 'enabled';
-  calculationProcess: 'disabled' | 'simple' | 'detailed';
-  dataSource: 'disabled' | 'context' | 'link';
+  calculationProcess: 'disabled' | 'basic' | 'detailed';
+  dataSource: 'disabled' | 'context' | 'file';
 };
 
 interface DisplayState {
   settings: DisplayOptions;
   setDisplayMode: <K extends keyof DisplayOptions>(option: K, value: DisplayOptions[K]) => void;
   getDisplayMode: (option: keyof DisplayOptions) => string;
+  checkCurrentDisplayMode: (option: keyof DisplayOptions, valueList: DisplayOptions[keyof DisplayOptions][]) => boolean;
   logDisplaySettings: () => void;
 }
 
 const useDisplayManager = create<DisplayState>((set, get) => ({
-  settings: {
-    problemDecomposition: 'disabled',
-    historicalAccuracy: 'disabled',
-    calculationProcess: 'disabled',
-    dataSource: 'disabled',
+  settings: { // default settings
+    problemUnderstanding: 'enabled',
+    historicalAccuracy: 'enabled',
+    calculationProcess: 'detailed',
+    dataSource: 'file',
   },
   setDisplayMode: (option, value) => set(state => ({ settings: { ...state.settings, [option]: value } })),
   getDisplayMode: (option) => get().settings[option],
+  checkCurrentDisplayMode: (option, valueList) => valueList.includes(get().settings[option]),
   logDisplaySettings: () => {
     const settings = get().settings;
     console.log(`Current Settings:
-    Problem Decomposition:\t${settings.problemDecomposition},
+    Problem Decomposition:\t${settings.problemUnderstanding},
     Historical Accuracy:\t${settings.historicalAccuracy},
     Calculation Process:\t${settings.calculationProcess},
     Data Source:\t\t\t${settings.dataSource}`);
