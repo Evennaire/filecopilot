@@ -378,8 +378,8 @@ def get_contexts(query, strategy, top_k, database_name, filling_table=False):
     if not filling_table:
         contexts, context_contents, content_with_score, contexts_with_metadatas = query_db(query, top_k, database_name)
         # print("[results]: ", results)
-        to_log_file("fill", f"=== query: {query} ===")
-        to_log_file("fill", "content_with_score (origin query):\n" + "\n".join(content_with_score))
+        to_log_file(f"=== query: {query} ===")
+        to_log_file("content_with_score (origin query):\n" + "\n".join(content_with_score))
 
     top_k = max(min(8, 20 // len(queries)), 3) if queries else 0 # 控制总结果数合理
     for sub_query in queries:
@@ -389,16 +389,16 @@ def get_contexts(query, strategy, top_k, database_name, filling_table=False):
         #     triple_str = str(triple)
         sub_query = str(sub_query)
         new_contexts, new_context_contents, content_with_score, new_contexts_with_metadatas = query_db(sub_query, top_k, database_name)
-        to_log_file("fill", f"=== sub_query: {sub_query} ===")
-        to_log_file("fill", "content_with_score (sub_query):\n" + "\n".join(content_with_score))
+        to_log_file(f"=== sub_query: {sub_query} ===")
+        to_log_file("content_with_score (sub_query):\n" + "\n".join(content_with_score))
         
         contexts += new_contexts
         context_contents += new_context_contents
         contexts_with_metadatas += new_contexts_with_metadatas
     # 用set去重
-    print("Number of contexts before deduplication: ", len(contexts))
+    to_log_file(f"Number of contexts before deduplication: {len(contexts)}")
     contexts = list(set(contexts))
-    print("Number of contexts after deduplication: ", len(contexts))
+    to_log_file(f"Number of contexts after deduplication: {len(contexts)}")
 
     context_contents = list(set(context_contents))
 
@@ -475,11 +475,6 @@ def get_strategy_bulk(queries, schema, parallel=False, reasoning=False, filling_
             strategies.append(strategy)
     return strategies
 
-# def log_step_time(start_time, step_name):
-#     log_str = f"[Time Used]: [{step_name}] {time.time() - start_time}s"
-#     to_log_file("fill", log_str)
-#     print(log_str)
-#     return time.time()
 
 def extract_json_key(raw_str, pattern):
     match = re.search(pattern, raw_str, re.S)

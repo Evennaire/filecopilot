@@ -414,20 +414,20 @@ def filter_by_similarity(embeddings, keys, database_name):
             if similarities[0][0] in standard_left:
                 standard_left.remove(similarities[0][0])
             else:
-                to_log_file("fill", "WARNING: " + similarities[0][0] + " appears twice as most similar key")
+                to_log_file("WARNING: " + similarities[0][0] + " appears twice as most similar key")
             # del standard_left[similarities[0][0]]
             groundings[key0] = similarities[0][0]
         else:
             # print("[new  key]:", key0)
             # print("[standard]", similarities[:3], "\n")
-            to_log_file("fill", "[new  key]: " + key0)
-            to_log_file("fill", "[standard]: " + str(similarities[:3]) + "\n")
+            to_log_file("[new  key]: " + key0)
+            to_log_file("[standard]: " + str(similarities[:3]) + "\n")
             unclear.append(key0)
 
     print("same / total:", same_count, "/", len(keys))
-    to_log_file("fill", "same / total: " + str(same_count) + "/" + str(len(keys)))
-    to_log_file("fill", "unclear: " + str(unclear))
-    to_log_file("fill", "standard_left: " + str(standard_left))
+    to_log_file("same / total: " + str(same_count) + "/" + str(len(keys)))
+    to_log_file("unclear: " + str(unclear))
+    to_log_file("standard_left: " + str(standard_left))
     return groundings, unclear, standard_left
 
 
@@ -439,7 +439,7 @@ def grounding(keys: list, database_name):
     start_time = time.time()
     # 初始化embedding
     embeddings = initialize_embeddings(keys, database_name)
-    start_time = log_step_time(start_time, "initialize embeddings", "fill")
+    start_time = log_step_time(start_time, "initialize embeddings")
 
     all_groundings = {key: key for key in keys} # 初始化，默认 key -> key
     if len(DBManager.get_standard_keys_list(database_name)) > 0:
@@ -447,29 +447,29 @@ def grounding(keys: list, database_name):
         groundings1, unclear, standard_left = filter_by_similarity(embeddings, keys, database_name)
         
         all_groundings.update(groundings1)
-        start_time = log_step_time(start_time, "filter by similarity", "fill")
+        start_time = log_step_time(start_time, "filter by similarity")
         
         if len(unclear) > 0:
             # 用GPT对剩下的做grounding
             groundings2, unmatched = grounding_by_gpt(unclear, standard_left)
-            to_log_file("fill", "groundings:\n" + str(groundings2))
-            to_log_file("fill", "unmatched:\n" + str(unmatched))
-            to_log_file("fill", "lenth of groundings2: " + str(len(groundings2)) + ", lenth of unmatched: " + str(len(unmatched)))
-            start_time = log_step_time(start_time, "grounding by gpt", "fill")
+            to_log_file("groundings:\n" + str(groundings2))
+            to_log_file("unmatched:\n" + str(unmatched))
+            to_log_file("lenth of groundings2: " + str(len(groundings2)) + ", lenth of unmatched: " + str(len(unmatched)))
+            start_time = log_step_time(start_time, "grounding by gpt")
             all_groundings.update(groundings2)
         else:
             unmatched = []
     else:
         unmatched = keys
-        to_log_file("fill", "首次grounding，无standard keys")
+        to_log_file("首次grounding，无standard keys")
 
     # 标准化未能grounding的（初始化时用于标准化所有keys）
     standardized_unmatched = standardize_keys(unmatched) # 返回列表
     for i in range(len(unmatched)):
         all_groundings[unmatched[i]] = standardized_unmatched[i]
     DBManager.add_keys(database_name, standardized_unmatched)
-    to_log_file("fill", "FINAL groundings:\n" + str(all_groundings))
-    start_time = log_step_time(start_time, "standardize unmatched", "fill")
+    to_log_file("FINAL groundings:\n" + str(all_groundings))
+    start_time = log_step_time(start_time, "standardize unmatched")
 
     return all_groundings
 
@@ -483,8 +483,8 @@ if __name__ == "__main__":
     # groundings = grounding(test_keys["LS"], database_name)
     # print("LS groundings:\n", groundings)
 
-    # groundings = grounding(test_keys["YKY"], database_name)
-    # print("YKY groundings:\n", groundings)
+    groundings = grounding(test_keys["YKY"], database_name)
+    print("YKY groundings:\n", groundings)
     
-    DBManager.remove_repeated_keys(database_name)
+    # DBManager.remove_repeated_keys(database_name)
     

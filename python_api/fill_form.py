@@ -29,9 +29,9 @@ def get_answer_to_fill(query_all, query_rows, extra_instruction, extra_knowledge
         # print("all strategy: " + strategy)
         #! TODO
         contexts, context_contents, contexts_with_metadatas = get_contexts(query_row, strategy, top_k=10, filling_table=True)
-        to_log_file("fill", query_row)
-        to_log_file("fill", strategy)
-        to_log_file("fill", context_contents)
+        to_log_file(query_row, "fill")
+        to_log_file(strategy, "fill")
+        to_log_file(context_contents, "fill")
         contents.extend(context_contents.split('\n'))
 
     start_time = log_step_time(start_time, "get_contexts")
@@ -76,26 +76,26 @@ def get_answer_to_fill(query_all, query_rows, extra_instruction, extra_knowledge
 {}
     """.format(context_contents_full, extra_knowledge, extra_instruction)#, CQL, graph_answer)
 
-    to_log_file("fill", "system +++++++++++++++")
-    to_log_file("fill", system_str)
-    to_log_file("fill", "user +++++++++++++++++")
-    to_log_file("fill", query_all)
-    to_log_file("fill", "+++++++++++++++")
+    to_log_file("system +++++++++++++++", "fill")
+    to_log_file(system_str, "fill")
+    to_log_file("user +++++++++++++++++", "fill")
+    to_log_file(query_all, "fill")
+    to_log_file("+++++++++++++++", "fill")
 
     answer = gpt4_api(system_str, [construct_user(query_all)])
     # answer, token_probs = gpt4_api_logprobs(system_str, [construct_user(query_all)])
-    # to_log_file("fill", token_probs)
+    # to_log_file(token_probs, "fill")
     start_time = log_step_time(start_time, "get final answer")
 
     print("!!gpt给出的回答：" + answer)
-    to_log_file("fill", "!!gpt给出的回答：" + answer)
+    to_log_file("!!gpt给出的回答：" + answer, "fill")
     yield {'progress': 100, 'message': answer}
 
 
 # 按sheet填写
 # extra_knowledge: 填表的额外知识，如："Vessel ETD、柜数、柜型来源货代放舱信息，柜数填1；柜号根据FJ#，如生产单号1951没有分柜，柜号就是1,1637-2是1637的第二柜，柜号就写2"
 def fill_table_from_quick(file_path, sheet_name, df, table_json_quick, table_extra_info_from_title, tofill_placeholder=None, is_excel=True, extra_knowledge=""):
-    to_log_file("fill", "fill_table_from_quick: " + str(file_path) + " " + sheet_name)
+    to_log_file("fill_table_from_quick: " + str(file_path) + " " + sheet_name, "fill")
 
     main_table_title = os.path.split(file_path)[-1]
     # print(main_table_title)
@@ -110,7 +110,7 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick, table_ext
     # 分表，每张分表query一次
     subtables = table_json_quick["subtables"]
     for k, subtable in enumerate(subtables, start=1):
-        to_log_file("fill", "==============================================================================")
+        to_log_file("==============================================================================", "fill")
         queries = []
 
         subtable_title = subtable["table_title"]
@@ -203,16 +203,16 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick, table_ext
 
         extra_instruction = """\n用户会给出查询，其中方括号内ans开头的为待填内容。简单分析，并最终给出key从ans1到ans{}的JSON，例如：{{"ans1": "22", "ans2":"张三", ...}}\n""".format(grid_query_num)
         
-        to_log_file("fill", "query_all: " + query_all)
+        to_log_file("query_all: " + query_all, "fill")
 
         # 批量查询填写
         ans = 'replace' 
         # ans = get_answer_to_fill(query_all, query_rows, extra_instruction, extra_knowledge)
-        # to_log_file("fill", ans)
+        # to_log_file(ans, "fill")
         for progress_update in get_answer_to_fill(query_all, query_rows, extra_instruction, extra_knowledge):
             if progress_update['progress'] == 100:
                 ans = progress_update['message']
-                to_log_file("fill", ans)
+                to_log_file(ans, "fill")
                 break
             else:
                 yield {'progress': progress_update['progress']*0.9, 'message': progress_update['message']} 
@@ -250,14 +250,12 @@ def fill_table_from_quick(file_path, sheet_name, df, table_json_quick, table_ext
         else:
             print("未找到匹配json")
 
-        
-        to_log_file("fill", "")
 
         yield {'progress': int(k / len(subtables) * 100), 'message':f"分表{subtable_title}填写完成"} 
         
 
         
-    to_log_file("fill", "to_fill_data: "+str(to_fill_data))
+    to_log_file("to_fill_data: "+str(to_fill_data), "fill")
     yield {'progress': 100, 'message':to_fill_data} 
 
 

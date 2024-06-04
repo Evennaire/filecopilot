@@ -308,20 +308,20 @@ def add_file_into_db(json_contents, all_formulas_with_src, all_sheets_info, data
     
     # add to vectordb
     ## 创建embeddig和metadata
-    print(need_embedding_update)
+    to_log_file(f"update results:\n{need_embedding_update}")
     embeddings = process_embedding(need_embedding_update, 1)
-    print(f"len of embeddings: {len(embeddings)}")
+    to_log_file(f"len of embeddings: {len(embeddings)}", print_log=True)
     ## 删除已有的重复id（更新）
     metadatas = [item[2] for item in embeddings]
     delete_existing_vectors_by_metadata_id(metadatas, database_name)
     ## 加入新的embedding和id
     embedding_cnt = store_to_db_milvus(embeddings, database_name)
-    print("Processed Embedding Count: ", embedding_cnt)
+    to_log_file(f"Processed Embedding Count: {embedding_cnt}", print_log=True)
 
     # add to graphdb
     # create_graph(json_contents)
 
-    print(f"total time of store to db: {time.time() - t0}")
+    to_log_file(f"total time of store to db: {time.time() - t0}", print_log=True)
     # return {"count": embedding_cnt}
 
 

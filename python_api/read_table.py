@@ -51,7 +51,7 @@ def process_excel(input_path, local_path, database_name):
         #     row2 = df.iloc[index+1].values
         #     sim = row_similarity(row1, row2)
         #     print(f"row {index+1} and row {index+2} similarity: {sim} {'***' if sim < 0.85 else ''}")
-        #     to_log_file("fill", f"row {index+1} and row {index+2} similarity: {sim} {'***' if sim < 0.85 else ''}")
+        #     to_log_file(f"row {index+1} and row {index+2} similarity: {sim} {'***' if sim < 0.85 else ''}")
 
         json_path = input_path.replace(".xlsx", f"_quick_{sheet_name}.json")
         if not os.path.exists(json_path):
@@ -1042,7 +1042,7 @@ if __name__ == "__main__":
         #     keys.update(item["para"][:-1])
         # keys = list(keys)
         # print(keys)
-        # to_log_file("fill", keys)
+        # to_log_file(keys)
 
         # groundings = grounding(keys, database_name)
         # # 使用grounding结果，替换res中的key

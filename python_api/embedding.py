@@ -22,8 +22,8 @@ def process_embedding(text, mode: int, model: str ="text-embedding-ada-002") -> 
             
             id = dataitem['id']
             content = dataitem['content']
-            print(id)
-            print(content)
+            # print(id)
+            # print(content)
 
             if 'para' in content.keys():
                 if isinstance(content["para"], dict) and 'keys' in content["para"].keys() and 'value' in content["para"].keys():
