@@ -8,7 +8,7 @@ import time
 
 # input: file path
 # output: all sheets json
-def process_excel(input_path, local_path, database_name):
+def process_excel(input_path, local_path, database_name, use_old_quick=True):
     wb = openpyxl.load_workbook(input_path, data_only=True)  # 防止读取公式而不是数值
     t0 = time.time()
 
@@ -25,6 +25,8 @@ def process_excel(input_path, local_path, database_name):
     table_json_quicks = {}
     sheet_names_to_get_quick = []
     dfs_to_get_quick = []
+    # omited_intervals_to_get_quick = []
+    row_mappings_to_get_quick = []
     for sheet_name in wb.sheetnames:
         ws = wb[sheet_name]
         # 跳过隐藏工作表
@@ -50,13 +52,18 @@ def process_excel(input_path, local_path, database_name):
         #     row1 = df.iloc[index].values
         #     row2 = df.iloc[index+1].values
         #     sim = row_similarity(row1, row2)
-        #     print(f"row {index+1} and row {index+2} similarity: {sim} {'***' if sim < 0.85 else ''}")
-        #     to_log_file("fill", f"row {index+1} and row {index+2} similarity: {sim} {'***' if sim < 0.85 else ''}")
+        #     to_log_file(f"row {index+1} and row {index+2} similarity: {sim} {'***' if sim < 0.85 else ''}")
 
         json_path = input_path.replace(".xlsx", f"_quick_{sheet_name}.json")
-        if not os.path.exists(json_path):
+        if not use_old_quick or not os.path.exists(json_path):
             sheet_names_to_get_quick.append(sheet_name)
-            dfs_to_get_quick.append(df)
+
+            brief_df, row_mapping = get_brief_df(df)
+            # dfs_to_get_quick.append(df)
+            dfs_to_get_quick.append(brief_df)
+            # omited_intervals_to_get_quick.append(deleted_intervals)
+            row_mappings_to_get_quick.append(row_mapping)
+            
         else:
             with open(json_path, 'r', encoding='utf-8') as f:
                 table_json_quick = json.load(f)
@@ -73,8 +80,12 @@ def process_excel(input_path, local_path, database_name):
         end_index = min(start_index + 4, len(data_list))
         gpt_responses.extend(get_table_quick_bulk(data_list[start_index:end_index]))
 
-    for sheet_name, table_json_quick in zip(sheet_names_to_get_quick, gpt_responses):
+    for sheet_name, row_mapping, table_json_quick in zip(sheet_names_to_get_quick, row_mappings_to_get_quick, gpt_responses):
         # print(table_json_quick)
+        # to_log_file(f"row mapping: {row_mapping}", print_log=True)
+        if row_mapping:
+            table_json_quick = recover_quick_json(table_json_quick, row_mapping)
+            to_log_file(f"recovered quick json: {table_json_quick}")
         table_json_quicks[sheet_name] = table_json_quick
 
         json_path = input_path.replace(".xlsx", f"_quick_{sheet_name}.json")
@@ -246,7 +257,100 @@ def row_similarity(row1, row2):
         weighted_len += weight
         sim_sum += sim * weight
     return sim_sum / weighted_len if weighted_len else 0
+
+def find_similar_intervals(df, min_length=10, threshold=0.85):
+    """找到所有满足条件的连续区间"""
+    intervals = []
+    start = None
+    for index in range(len(df.index) - 1):
+        row1 = df.iloc[index].values
+        row2 = df.iloc[index + 1].values
+        sim = row_similarity(row1, row2)
+        
+        if sim > threshold:
+            if start is None:
+                start = index
+        else:
+            if start is not None and (index - start + 1) >= min_length:
+                intervals.append((start, index))
+            start = None
     
+    # 检查最后一个区间
+    if start is not None and (len(df.index) - start) >= min_length:
+        intervals.append((start, len(df.index) - 1))
+    
+    return intervals # 闭区间
+
+def get_brief_df(df, num_start_rows=3, num_end_rows=3, min_cells=2000):
+    """从DataFrame中提取关键行，并返回删除的区间列表，只有单元格数大于min_cells时执行"""
+    if df.size < min_cells:
+        return df, None
+    
+    intervals = find_similar_intervals(df)
+    to_log_file(f"intervals: {intervals}", print_log=True)
+    rows = set()
+    deleted_intervals = []
+    row_mapping = []
+    last_end = -1
+    # 添加第一个区间之前的所有行
+    if intervals:
+        rows.update(range(0, intervals[0][0]))
+
+    for start, end in intervals:
+        # 按比例增加保留的首行数
+        num_start_rows += min((end - start + 1) // 5, 10)
+        # 添加区间之间的所有行
+        if last_end != -1 and start > last_end + 1:
+            rows.update(range(last_end + 1, start))
+        
+        # 添加区间的首尾几行
+        rows.update(range(start, min(start + num_start_rows, end + 1)))
+        rows.update(range(max(end - num_end_rows + 1, start), end + 1))
+
+        # 计算删除的区间
+        if end - start + 1 > num_start_rows + num_end_rows:
+            # 注意： deleted_intervals + 1，以和1-indexed的行号对应
+            deleted_intervals.append((start + num_start_rows + 1, end - num_end_rows + 1))
+        
+        last_end = end
+    
+    # 添加最后一个区间后的所有行
+    if last_end != -1 and last_end + 1 < len(df):
+        rows.update(range(last_end + 1, len(df)))
+    
+    sorted_rows = sorted(rows)
+    brief_df = df.iloc[sorted_rows]
+    brief_df.index = range(1, len(brief_df) + 1) # 1-indexed
+    
+    row_mapping = [0] + [row + 1 for row in sorted_rows] # 1-indexed
+    # return brief_df, deleted_intervals
+    return brief_df, row_mapping
+
+def recover_quick_json(json_quick, row_mapping):
+    """
+    根据行映射列表，更新JSON字典中所有与行号相关的值。
+    """
+    # 更新表格额外信息中的行号
+    for item in json_quick.get("table_extra_info", []):
+        # 更新key_row和value_row
+        item[2] = row_mapping[item[2]]  # key_row
+        item[4] = row_mapping[item[4]]  # value_row
+
+    # 更新每个子表格中的行号
+    for subtable in json_quick.get("subtables", []):
+        # 更新子表格额外信息中的行号
+        for item in subtable.get("table_extra_info", []):
+            item[2] = row_mapping[item[2]]  # key_row
+            item[4] = row_mapping[item[4]]  # value_row
+        
+        # 更新header_rows
+        subtable["header_rows"] = [row_mapping[row] for row in subtable["header_rows"]]
+        
+        # 更新data_area
+        start_row, end_row, start_col, end_col = subtable["data_area"]
+        subtable["data_area"] = [row_mapping[start_row], row_mapping[end_row], start_col, end_col]
+
+    return json_quick   
 
 def get_table_quick_bulk(df_strings, extra_instruction_for_table_parsing=""):
     if len(df_strings) == 0:
@@ -254,7 +358,6 @@ def get_table_quick_bulk(df_strings, extra_instruction_for_table_parsing=""):
     
     print(df_strings[0])
 
-    data_list = []
     prompt_used = """
     你是一个专业的表格读取员，拥有对表格内容的强大的语义理解能力。
     以下是一张excel总表，表格中许多项可能为空，表示数据缺失，用null表示。请注意:
@@ -351,15 +454,15 @@ def get_table_quick_bulk(df_strings, extra_instruction_for_table_parsing=""):
 5. 总表或分表的属性信息在table_extra_info字段中表示，它们一般位于二维数据区域之外，是一些key-value对，例如时间、制表人等。请尽可能完整地提取所有属性，并仔细区分该属性属于总表还是分表。你还需要遵照这些要求：
 (1) 如果一个属性可以被多个分表共享，那么它应该是总表的属性而不是某个分表。
 (2) 一个属性值可能有多个key，请选择最重要的一个；也可能没有key，请自行补充最可能的key，即该值所代表的属性名称。如果value或key能在表格中定位到单元格，请输出单元格的行号和列号，否则用-1表示。
-(3) 同一table_extra_info列表内的key不能重复，否则这些单元格应该被纳入表头或数据。
-(3) key尽可能简洁通用，便于在不同表格之间配对比较，如“时间”“公司”“单位”等；如果value是日期，格式统一为yy-MM-dd( HH:mm:ss)，具体时刻若不存在或为0则省略。
-(4) 最后，属性信息会被分为两类：
+(3) 同一table_extra_info列表内的key【不能重复】，否则这些单元格应该被纳入表头或数据，而不是属性信息。
+(4) key尽可能简洁通用，便于在不同表格之间配对比较，如“时间”“公司”“单位”等；如果value是日期，格式统一为yy-MM-dd( HH:mm:ss)，具体时刻若不存在或为0则省略。
+(5) 最后，属性信息会被分为两类：
     - Core Attributes，这类属性对数据的归属和比较具有决定性影响。改变这些属性会改变数据的基本意义或其分析上的相关性。例如，如果表格的名称、公司名或日期不同，那它们通常代表着不同的数据域；
     - Auxiliary Attributes，这类属性虽然为数据提供额外的上下文或细节，但它们的变化通常不会改变数据的归属或比较的可能性。例如，单位（可以进行转换统一）、表格编号（在存在表格名称等核心属性时，编号通常属于辅助信息）、经办人（和数据含义不直接相关）等，都不会影响数据的基本归属和比较。
 基于这样的标准，你需要给每个属性信息打上标签："core"/"auxiliary"。
-(5) table_extra_info字段的示例格式为：[key, value, key_row, key_col, value_row, value_col, "core"/"auxiliary"]。
+(6) table_extra_info字段的示例格式为：[key, value, key_row, key_col, value_row, value_col, "core"/"auxiliary"]。
 
-表格所有行号/列号都是从1开始。 
+表格所有行号/列号都是从1开始。表格太长的时候，可能省略部分格式重复的行。
 
 现在请输出一个表示总表和其中分表的各种信息的json，格式大致如下：
 {
@@ -471,7 +574,7 @@ def get_table_quick_bulk(df_strings, extra_instruction_for_table_parsing=""):
     ]
 }
 """
-
+    data_list = []
     for df_string in df_strings:
         history = [construct_user(example_user), construct_assistant(example_assistant), construct_user(example_user2), construct_assistant(example_assistant2), construct_user(df_string)]
         if extra_instruction_for_table_parsing != "":
@@ -1032,7 +1135,7 @@ if __name__ == "__main__":
 
         json_path = file_path.replace(".xlsx", ".json")
         formula_path = file_path.replace(".xlsx", "_formula.json")
-        all_sheets_data, all_formulas_with_src, all_sheets_info = process_excel(file_path, "unknown", database_name)
+        all_sheets_data, all_formulas_with_src, all_sheets_info = process_excel(file_path, "unknown", database_name, use_old_quick=False)
 
 
         # database_name = "test"
@@ -1042,7 +1145,7 @@ if __name__ == "__main__":
         #     keys.update(item["para"][:-1])
         # keys = list(keys)
         # print(keys)
-        # to_log_file("fill", keys)
+        # to_log_file(keys)
 
         # groundings = grounding(keys, database_name)
         # # 使用grounding结果，替换res中的key

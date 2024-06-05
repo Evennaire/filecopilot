@@ -22,10 +22,13 @@ def process_embedding(text, mode: int, model: str ="text-embedding-ada-002") -> 
             
             id = dataitem['id']
             content = dataitem['content']
-            print(id)
-            print(content)
+            # print(id)
+            # print(content)
 
             if 'para' in content.keys():
+                # 空白单元格不放入
+                if 'value' in content["para"].keys() and content["para"]["value"] in ["", None]:
+                    continue
                 if isinstance(content["para"], dict) and 'keys' in content["para"].keys() and 'value' in content["para"].keys():
                     data = ', '.join(content["para"]['keys'].values())
                 else:

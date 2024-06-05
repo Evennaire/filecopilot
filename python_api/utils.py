@@ -8,6 +8,7 @@ import os
 import time
 import requests
 import json
+import sys
 import concurrent.futures
 from uuid import uuid4
 # from openai import AzureOpenAI
@@ -171,7 +172,7 @@ def gpt4_api(system, history, model="gpt-4-1106-preview", temperature=0.2, top_p
     """ 返回str，参数为str,List """
     try:  # gpt-4-1106-preview: Returns a maximum of 4,096 output tokens. CONTEXT WINDOW 128,000 tokens
         print("[GPT]: calling gpt4... prompt: " + str([construct_system(system), *history])[:100] + "...")
-        to_log_file("fill", "[GPT]: calling gpt4... prompt: " + str([construct_system(system), *history]))
+        to_log_file("[GPT]: calling gpt4... prompt: " + str([construct_system(system), *history]))
         response = openai.ChatCompletion.create(
             model=model, 
             messages=[construct_system(system), *history],
@@ -183,8 +184,8 @@ def gpt4_api(system, history, model="gpt-4-1106-preview", temperature=0.2, top_p
         response_content = response["choices"][0]["message"]["content"]
         print("[GPT]: response from gpt4: " + str(response_content)[:100] + "...")
         print(get_response_info_str(response))
-        to_log_file("fill", "[GPT]: response from gpt4: " + str(response_content))
-        to_log_file("fill", get_response_info_str(response))
+        to_log_file("[GPT]: response from gpt4: " + str(response_content))
+        to_log_file(get_response_info_str(response))
 
         return response_content
     # except openai.error.ServiceUnavailableError:
@@ -227,7 +228,7 @@ def turbo_api(system, history, model="gpt-35-turbo", temperature=0,
     """ 返回str，参数为str,List """
     try:
         print("[GPT]: calling gpt3.5... " + str([construct_system(system), *history])[:50] + "...")
-        to_log_file("fill", "[GPT]: calling gpt3.5... " + str([construct_system(system), *history])[:50] + "...")
+        to_log_file("[GPT]: calling gpt3.5... " + str([construct_system(system), *history])[:50] + "...")
         response = openai.ChatCompletion.create(
             model=model, 
             messages=[construct_system(system), *history],
@@ -236,7 +237,7 @@ def turbo_api(system, history, model="gpt-35-turbo", temperature=0,
         # response_content = response.choices[0].message.content
         response_content = response["choices"][0]["message"]["content"]
         print("[GPT]: response from gpt3.5: " + str(response_content)[:50] + "...")
-        to_log_file("fill", "[GPT]: response from gpt3.5: " + str(response_content))
+        to_log_file("[GPT]: response from gpt3.5: " + str(response_content))
         return response_content
     # except openai.error.ServiceUnavailableError:
     #     print('The server is overloaded or not ready yet. Please try again later.')
@@ -282,18 +283,22 @@ def convert_xls_to_xlsx(src_file_path):
     print(f"Converted '{src_file_path}' to '{dest_file_path}'")
 
 log_time = None
-def to_log_file(type, log):
+def to_log_file(log, tag=None, print_log=False):
     # 静态变量，全局唯一，记录时间，格式 yymmdd_hhmmss
     global log_time
     if not log_time:
         log_time = time.strftime("%y%m%d_%H%M%S", time.localtime())
-    with open(os.path.join(log_dir, f"log_{type}_{log_time}.log"), 'a', encoding='utf-8') as f:
+    if not tag:
+        # tag = os.path.splitext(os.path.basename(__file__))[0]
+        tag = os.path.splitext(os.path.basename(sys.argv[0]))[0]
+    if print_log:
+        print(log)
+    with open(os.path.join(log_dir, f"log_{tag}_{log_time}.log"), 'a', encoding='utf-8') as f:
         f.write(str(log) + '\n')
 
-def log_step_time(start_time, step_name, log_tag="fill"):
+def log_step_time(start_time, step_name, log_tag=None):
     log_str = f"[Time Used]: [{step_name}] {time.time() - start_time}s"
-    to_log_file(log_tag, log_str)
-    print(log_str)
+    to_log_file(log_str, log_tag, print_log=True)
     return time.time()
 
 if __name__ == "__main__":

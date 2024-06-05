@@ -347,12 +347,12 @@ if __name__ == "__main__":
     from utils import *
     # print(DBManager.get_data())
     # data_str = json.dumps(DBManager.get_all_data_by_filename("LS"), ensure_ascii=False, indent=4)
-    # to_log_file("db_test", "LS data\n" + data_str)
-    # to_log_file("db_test", "\n\nid 100 data\n" + json.dumps(DBManager.get_data_by_id(100), ensure_ascii=False, indent=4))
+    # to_log_file("LS data\n" + data_str)
+    # to_log_file("\n\nid 100 data\n" + json.dumps(DBManager.get_data_by_id(100), ensure_ascii=False, indent=4))
     # data_str = json.dumps(DBManager.get_table_data_by_filename("LS"), ensure_ascii=False, indent=4)
-    # to_log_file("db_test", "\n\nLS table\n" + data_str)
+    # to_log_file("\n\nLS table\n" + data_str)
 
     data_str = json.dumps(DBManager.get_quick_data_by_filename("LS.xlsx"), ensure_ascii=False, indent=4)
-    to_log_file("db_test", "\n\nLS quick\n" + data_str)
+    to_log_file("\n\nLS quick\n" + data_str)
 
     
