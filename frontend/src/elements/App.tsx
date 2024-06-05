@@ -1,5 +1,5 @@
 import * as React from "react"
-import { useState, useEffect } from "react"
+import { useState, useEffect,useRef } from "react"
 
 //pages
 import DatabasePage from "@/components/pages/database"
@@ -40,6 +40,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
+
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
   ResizableHandle,
@@ -69,13 +70,26 @@ import {
   NavigationMenuTrigger,
   NavigationMenuViewport,
 } from "@/components/ui/navigation-menu"
+
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+
+
 import { Progress } from "@/components/ui/progress"
+
+
 
 
 
 //radix-icon
 import { ChevronUpIcon, ChevronDownIcon, Pencil1Icon,PaperPlaneIcon,PlusIcon,  Link2Icon, TokensIcon, ShadowInnerIcon, HomeIcon, OpenInNewWindowIcon, CaretSortIcon } from "@radix-ui/react-icons"
-import { TrashIcon } from "@radix-ui/react-icons"
+import { TrashIcon,GearIcon,DotsHorizontalIcon } from "@radix-ui/react-icons"
 
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
@@ -706,9 +720,25 @@ function App(): JSX.Element {
     document.getElementById('choose_file').click();
   };
 
+  const chatAreaRef = useRef(null);
+
+  // Function to scroll to bottom
+  const scrollToBottom = () => {
+    if (chatAreaRef.current) {
+      chatAreaRef.current.scrollTop = chatAreaRef.current.scrollHeight;
+    }
+  };
+
+  // Use effect to scroll to bottom when messages change
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
+
+  
+
 
   return (
-    <main className="flex justify-between " style={{ backgroundColor: "", margin: 0, padding: 0 }}>
+    <main className="flex justify-between" style={{ backgroundColor: "", margin: 0, padding: 0 }}>
       <div>
         <div className="flex justify-between items-center" style={{}}>
           <div className="flex px-4 py-4 items-center gap-2">
@@ -727,10 +757,11 @@ function App(): JSX.Element {
         <Separator />
 
 
-        <Card className="m-2" style={{ float: 'left', width: '210px', height: windowHeight, border: '0px', borderLeft: '0px', borderRadius: '0', boxShadow: '0 0 0 0' }} >
+        <Card className="m-2" style={{ float: 'left', width: '210px', border: '0px', borderLeft: '0px', borderRadius: '0', boxShadow: '0 0 0 0',position:'relative',top:'20px'}} >
           <div className='container p-6'>
             <NavigationMenu orientation='vertical' className='p-2 h-5 py-6' style={{ width: '100%' }}>
               <NavigationMenuList className='flex-col gap-2 p-0 m-0 space-x-0' >
+              
                 <NavigationMenuItem >
                   <NavigationMenuTrigger className="gap-2 justify-start" style={{ width: '200px' }} onClick={handleNavigateToHome}>
                     <HomeIcon className="w-4 h-4" />
@@ -741,13 +772,23 @@ function App(): JSX.Element {
                     <TokensIcon className="w-4 h-4" />
                     {language === 'en' ? 'Database' : '数据库'}</NavigationMenuTrigger>
                 </NavigationMenuItem>
-              </NavigationMenuList>
-            </NavigationMenu>
-          </div>
-
-          
-          <div className="my-10">
-            <b>显示模式设置</b>
+                
+                <AlertDialog>
+        <AlertDialogTrigger asChild>
+        <NavigationMenuItem >
+                  <NavigationMenuTrigger className="gap-2 justify-start" style={{ width: '200px' }}>
+                    <GearIcon className="w-4 h-4" />
+                    {language === 'en' ? 'Settings' : ' 设置'}</NavigationMenuTrigger>
+                </NavigationMenuItem>
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>显示模式设置</AlertDialogTitle>
+            <Separator />
+            <AlertDialogDescription>
+            <div className="my-10">
+            
+            
             {Object.entries(settingsConfig).map(([key, { label, options }]) => (
               <div key={key} className="m-2">
                 <label>{label}:</label>
@@ -769,6 +810,41 @@ function App(): JSX.Element {
               </div>
             ))}
           </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction>确定</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+              </NavigationMenuList>
+            </NavigationMenu>
+          </div>
+
+          
+          {/* <div className="my-10">
+            <b>显示模式设置</b>
+            {Object.entries(settingsConfig).map(([key, { label, options }]) => (
+              <div key={key} className="m-2">
+                <label>{label}:</label>
+                <RadioGroup
+                  orientation="vertical"
+                  defaultValue={getDisplayMode(key as keyof DisplayOptions)}
+                  onValueChange={(value) => {
+                    setDisplayMode(key as keyof DisplayOptions, value as DisplayOptions[keyof DisplayOptions]);
+                    logDisplaySettings();
+                  }}
+                >
+                  {options.map(option => (
+                    <div key={option.value} className="flex items-center space-x-2 mx-4">
+                      <RadioGroupItem value={option.value} id={`${key}-${option}`} />
+                      <Label htmlFor={`${key}-${option}`}>{option.label}</Label>
+                    </div>
+                  ))}
+                </RadioGroup>
+              </div>
+            ))}
+          </div> */}
           
 
         </Card>
@@ -835,10 +911,9 @@ function App(): JSX.Element {
               <div className="" style={{}}>
                 <div className="justify-between items-center">
                   {/* header */}
-                  <div className="flex justify-between items-center px-4" style={{ backgroundColor: '#ffffff' }}>
+                  <div className="flex justify-between items-center px-4 py-4" style={{ backgroundColor: '#ffffff' }}>
 
-                    <h4 className="scroll-m-20 text-base font-normal tracking-tight px-4 py-4">{language === 'en' ? 'My Copilot' : '我的文件助手'}</h4>
-
+                    <h4 className="scroll-m-20 text-base font-normal tracking-tight px-4">{language === 'en' ? 'My Copilot' : '我的文件助手'}</h4>
                     {/* 原数据库选择UI */}
 
                     {/* <div className="flex round-md justify-between items-center " style={{ backgroundColor: "#e3e8ef", borderRadius: '10px', paddingLeft: '10px', paddingRight: '10px', marginRight: '10px' }}>
@@ -851,6 +926,21 @@ function App(): JSX.Element {
                         ))}
                       </select>
                     </div> */}
+                    
+                    
+                    <DropdownMenu>
+  <DropdownMenuTrigger>
+    <DotsHorizontalIcon className="mx-4 h-4 w-4" style={{cursor:'pointer'}}/>
+                    </DropdownMenuTrigger>
+  <DropdownMenuContent className="mx-2">
+    <DropdownMenuLabel>{language==="en"?'Actions':'操作'}</DropdownMenuLabel>
+    <DropdownMenuSeparator />
+    <DropdownMenuItem onClick={handleClearChatHistory} style={{color:'red'}}>
+    
+                          <TrashIcon style={{color:'red'}} />
+      {language==="en"?'Delete Chat History':'清空聊天记录'}</DropdownMenuItem>
+  </DropdownMenuContent>
+</DropdownMenu>
 
                   </div>
                   <Separator />
@@ -859,6 +949,7 @@ function App(): JSX.Element {
                     key={refreshFlag}
                     className="rounded-md px-4 items-center justify-center"
                     style={{ height: windowHeight * 0.76, width: windowWidth - 220 }}
+                    ref={chatAreaRef}
                   >
                     <div className="chat-area">
                       {messages.map((message, index) => (
@@ -883,7 +974,7 @@ function App(): JSX.Element {
                         stage={getDisplayMode("calculationProcess") !== "disabled" ? pstage : "小助手为您全力查询中"}
                         variant={processTitleVariant}
                         show={processTitleShow}
-                        result={processTitleResult}
+                        
                       />
 
                       <div style={{ marginTop: "38px" }}></div>
