@@ -112,7 +112,6 @@ import Daishangchuan from "@/components/daishangchuan"
 //
 import icon from "@/components/pics/icon-test.png";
 import ful from "@/components/pics/finish.png";
-import CollapsibleProcessTitle from "@/components/coprocesstitle"
 import CollapsibleCard from "@/components/collapsible-card";
 
 
@@ -200,7 +199,9 @@ function UserMessage({ message, handleSourceClick }: { message: Message; handleS
   };
 
   const { getDisplayMode } = useDisplayManager();
-  const [showSrc, setShowSrc] = useState(false);
+  // const [showSrc, setShowSrc] = useState(false);
+  const [showSrc, setShowSrc] = useState(getDisplayMode('dataSource') === 'file');
+  useEffect(() => setShowSrc(getDisplayMode('dataSource') === 'file'), [getDisplayMode('dataSource')]);
 
   const toggleSrc = () => {
     setShowSrc(prevShowSrc => !prevShowSrc);
@@ -217,7 +218,8 @@ function UserMessage({ message, handleSourceClick }: { message: Message; handleS
           </p>
         }
         {/* 只显示“查看来源”链接 */}
-        { getDisplayMode('dataSource') === 'file' && message.src && message.src.length > 0 && (
+        {/* { getDisplayMode('dataSource') === 'file' && message.src && message.src.length > 0 && ( */}
+        { message.src && message.src.length > 0 && (
           <p className="text-xs text-muted-foreground mt-2" onClick={toggleSrc} style={{ cursor: 'pointer' }}>
             查看来源
           </p>
@@ -966,21 +968,14 @@ function App(): JSX.Element {
                     <div className="chat-area">
                       {messages.map((message, index) => (
                         message.progress < 100 ? (
-                          getDisplayMode("calculationProcess") !== "disabled" &&
-                          // <CollapsibleProcessTitle
-                          //   key={index}
-                          //   stage={message.stage}
-                          //   variant={message.variant}
-                          //   show={"block"}
-                          //   result={message.result}
-                          // />
+                          // getDisplayMode("calculationProcess") !== "disabled" &&
                           message.understanding ?
-                          <CollapsibleCard title="任务理解" key={index}>
+                          <CollapsibleCard title="任务理解" defaultCollapsed={getDisplayMode("problemUnderstanding") === "disabled"} key={index}>
                             <Card style={{padding: "0px 20px 20px", backgroundColor: "rgba(0,0,0,0)", border: "0px", boxShadow: "0 0 0 0"}}>
                               <p className="text-sm text-muted-foreground">{message.understanding}</p>
                             </Card>
                           </CollapsibleCard> : 
-                          <CollapsibleCard title="历史记录" key={index}>
+                          <CollapsibleCard title="历史记录" defaultCollapsed={getDisplayMode("calculationProcess") === "disabled"} key={index}>
                             <ProcessTitle
                               stage={message.stage}
                               variant={message.variant}

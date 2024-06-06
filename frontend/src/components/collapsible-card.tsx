@@ -1,14 +1,18 @@
-import React, { useState, ReactNode } from 'react';
+import React, { useState, useEffect, ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { ChevronDownIcon, ChevronUpIcon } from '@radix-ui/react-icons';
 
 interface CollapsibleCardProps {
   children: ReactNode;
   title: string;
+  defaultCollapsed?: boolean;
 }
 
-const CollapsibleCard: React.FC<CollapsibleCardProps> = ({ children, title }) => {
-  const [isCollapsed, setIsCollapsed] = useState(true);
+const CollapsibleCard: React.FC<CollapsibleCardProps> = ({ children, title, defaultCollapsed=true }) => {
+  const [isCollapsed, setIsCollapsed] = useState(defaultCollapsed);
+  useEffect(() => {
+    setIsCollapsed(defaultCollapsed);
+  }, [defaultCollapsed]);
 
   const toggleCollapse = () => setIsCollapsed(!isCollapsed);
 

@@ -178,7 +178,7 @@ interface DisplayState {
 const useDisplayManager = create<DisplayState>((set, get) => ({
   settings: { // default settings
     problemUnderstanding: 'enabled',
-    historicalAccuracy: 'enabled',
+    historicalAccuracy: 'disabled',
     calculationProcess: 'detailed',
     dataSource: 'file',
   },
