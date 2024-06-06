@@ -41,7 +41,6 @@ const CollapsibleProcessTitle = ({ stage, variant, show, result }) => {
 
   const { getDisplayMode, checkCurrentDisplayMode } = useDisplayManager();
   let context_enabled = checkCurrentDisplayMode("calculationProcess", ['detailed']);
-  // let step_enabled = checkCurrentDisplayMode("calculationProcess", ['basic', 'detailed']);
 
   const toggleMoreInfo = () => {
     setShowMoreInfo(prevState => !prevState);
@@ -58,7 +57,7 @@ const CollapsibleProcessTitle = ({ stage, variant, show, result }) => {
       {!isCollapsed && (
         <Card className='process-visualization gap-3' style={{
           display: show, 
-          marginTop: '10px',
+          // marginTop: '10px',
           border: "0px solid #CBD5E1",
           backgroundColor: "rgba(0,0,0,0)",
           boxShadow: "0 0 0 0",
@@ -82,7 +81,7 @@ const CollapsibleProcessTitle = ({ stage, variant, show, result }) => {
           </div>
 
           { context_enabled && showMoreInfo && (
-            <div className="more-info flex w-[160] justify-between px-4" style={{ height: '50px', overflowY: "scroll", marginLeft: '30px', marginTop: '-10px' }}>
+            <div className="more-info flex w-[160] justify-between px-4 light-scrollbar" style={{ maxHeight: '80px', overflowY: "auto", marginLeft: '30px' }}>
               <div className="w-[50] text-sm text-muted-foreground" style={{ width: "80%" }}>
                 {result}
               </div>

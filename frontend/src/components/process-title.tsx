@@ -15,9 +15,13 @@ import o3 from "@/components/pics/3-on.png";
 import f3 from "@/components/pics/3-finished.png";
 import o4 from "@/components/pics/4-on.png";
 import f4 from "@/components/pics/4-finished.png";
+import psht from "@/components/pics/psht.png";
 
 function ProcessTitle({ stage,variant,show,result}) {
+  const [showMoreInfo, setShowMoreInfo] = useState(false);
+
   const variants = {
+    Variant0: { imageSrc: psht, title: "处理中..." },
     Variant1: { imageSrc: f1, title: "提炼关键词完毕..." },
     Variant2: { imageSrc: f2gif, title: "初步查询数据库完毕..." },
     Variant3: { imageSrc: f3, title: "进一步生成语句完毕..." },
@@ -28,7 +32,6 @@ function ProcessTitle({ stage,variant,show,result}) {
     Variant8: { imageSrc: o4, title: "进一步查询数据库..." },
   };
 
-  const [showMoreInfo, setShowMoreInfo] = useState(false);
   const { imageSrc, title } = variants[variant];
 
   const { getDisplayMode, checkCurrentDisplayMode } = useDisplayManager();
@@ -39,8 +42,9 @@ function ProcessTitle({ stage,variant,show,result}) {
   };
 
   return (
-    <Card className='process-visualization gap-3' style={{ display:show,marginTop: '10px',
-    marginTop: "10px",
+    <Card className='process-visualization gap-3' style={{ 
+    display: show,
+    // marginTop: "10px",
     /* border: "1.8px solid #CBD5E1", */
     border: "0px solid #CBD5E1",
     /* borderRadius: "20px", */
@@ -58,7 +62,7 @@ function ProcessTitle({ stage,variant,show,result}) {
     width: "100%",
  }}>
       <div className='process-title flex gap-2' style={{ alignItems: "center" }}>
-        <img src={imageSrc} className="w-6 h-6" /* style={{ width: '30px', height: '30px' }} */ />
+        <img src={imageSrc} className={variant==="Variant0" ? "w-2 h-2 m-2" : "w-6 h-6"} /* style={{ width: '30px', height: '30px' }} */ />
         <div style={{}}>
           <CardTitle className="font-light text-sm text-muted-foreground" style={{ fontSize: '14px' }}>
             {stage}...
@@ -72,8 +76,7 @@ function ProcessTitle({ stage,variant,show,result}) {
       </div>
       
       { context_enabled && showMoreInfo && (
-        <div className="more-info flex w-[160] justify-between px-4" style={{height:'50px',overflowY:"scroll",marginLeft:'30px',marginTop:'-10px'}}>
-
+        <div className="more-info flex w-[160] justify-between px-4 light-scrollbar" style={{ maxHeight: '80px', overflowY: "auto", marginLeft: '30px' }}>
           <div className="w-[50] text-sm text-muted-foreground" style={{ width: "80%" }}>
             {result}
           </div>

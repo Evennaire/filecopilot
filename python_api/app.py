@@ -85,9 +85,10 @@ def chat_bot_query(data, response_method):
     print("received: ", data)
     content = data['message']
     database_name = data['database_name']
+    display_settings = data['display_settings']
     print(content, database_name)
     start_time = time.time()
-    for progress_update in get_answer2(content, database_name):
+    for progress_update in get_answer2(content, database_name, display_settings):
         print("sent: " + str(progress_update))
         response_method('chat_bot_answer_progress', progress_update)
     print(f"Query time: {time.time() - start_time} s")

@@ -117,6 +117,7 @@ template1_keys = """你是一个非常优秀的数据分析师。我们从表格
 用json给出你的答案，格式类似这样：
 
 {{
+    "understanding": ...,
     "queries": [
         [ "label1-1", "label1-2", "label1-3", ... ],
         [ "label2-1", "label2-2", ... ],
@@ -160,7 +161,7 @@ template_fill_table = """
 """
 
 
-def get_answer2(query, database_name, history_window_size=5):
+def get_answer2(query, database_name, display_settings=None, history_window_size=5):
     '''
     对外 API（问答）
     '''
@@ -187,9 +188,14 @@ def get_answer2(query, database_name, history_window_size=5):
     
     # yield {'progress': 20, 'message': 'STEP 1.1 识别待查询三元组 done', 'result': str(strategy)}
 
-    strategy = generarate_query_keys(history, key_list)
+    reasoning = display_settings.get("problemUnderstanding", "disabled") == "enabled" if display_settings else False
+    strategy = generarate_query_keys(history, key_list, reasoning)
     start_time = log_step_time(start_time, "generate_query_keys")
-    yield {'progress': 30, 'message': 'STEP 1 识别待查关键词 done', 'result': str(strategy)}
+
+    result = "查询的关键词序列有：" + str(strategy["queries"]) if "queries" in strategy else ""
+    understanding = strategy["understanding"] if "understanding" in strategy else ""
+    # yield {'progress': 30, 'message': 'STEP 1 分析待查关键词 done', 'result': str(strategy)}
+    yield {'progress': 30, 'message': 'STEP 1 分析待查关键词 done', 'result': result, 'understanding': understanding}
 
     
     # STEP 1.2: 查询向量数据库
@@ -438,8 +444,14 @@ def get_strategy(query, schema, reasoning=False, filling_table=False, extra_know
 
 def generarate_query_keys(history, key_list, reasoning=False, extra_knowledge=""):
     template = template1_keys
-    sys_prompt = template.format(key_list, "简短分析一下，并" if reasoning else "不输出额外内容，直接", f"可能需要的额外知识：{extra_knowledge}" if extra_knowledge != "" else "")
-    response_format = None if reasoning else { "type": "json_object" }
+    sys_prompt = template.format(
+        key_list,
+        # "简短分析一下，并" if reasoning else "不输出额外内容，直接",
+        "在'understanding'字段中说明你对问题的理解，并" if reasoning else "不需要输出对问题的理解，将'understanding'字段留空，直接",
+        f"可能需要的额外知识：{extra_knowledge}" if extra_knowledge != "" else ""
+    )
+    # response_format = None if reasoning else { "type": "json_object" }
+    response_format = { "type": "json_object" }
     # history = [construct_user("你好"), construct_assistant("你好，需要查询什么信息？"), construct_user(query)]
     raw_answer = gpt4_api(sys_prompt, history, model="gpt-4o", response_format=response_format) # 强制用json回答
     # print("raw_answer: ", raw_answer)
@@ -448,6 +460,8 @@ def generarate_query_keys(history, key_list, reasoning=False, extra_knowledge=""
         
     match = extract_json_key(raw_answer, pattern)
     if match:
+        if not reasoning and "queries" in match:
+            return {"queries": match["queries"]}
         return match
         
     return {"queries": []}

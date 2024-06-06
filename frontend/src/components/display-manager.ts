@@ -169,7 +169,8 @@ export type DisplayOptions = {
 interface DisplayState {
   settings: DisplayOptions;
   setDisplayMode: <K extends keyof DisplayOptions>(option: K, value: DisplayOptions[K]) => void;
-  getDisplayMode: (option: keyof DisplayOptions) => string;
+  getDisplayMode: (option?: keyof DisplayOptions) => DisplayOptions[keyof DisplayOptions];
+  getDisplaySettings: () => DisplayOptions;
   checkCurrentDisplayMode: (option: keyof DisplayOptions, valueList: DisplayOptions[keyof DisplayOptions][]) => boolean;
   logDisplaySettings: () => void;
 }
@@ -183,6 +184,7 @@ const useDisplayManager = create<DisplayState>((set, get) => ({
   },
   setDisplayMode: (option, value) => set(state => ({ settings: { ...state.settings, [option]: value } })),
   getDisplayMode: (option) => get().settings[option],
+  getDisplaySettings: () => get().settings,
   checkCurrentDisplayMode: (option, valueList) => valueList.includes(get().settings[option]),
   logDisplaySettings: () => {
     const settings = get().settings;

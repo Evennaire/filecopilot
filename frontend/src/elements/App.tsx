@@ -113,7 +113,7 @@ import Daishangchuan from "@/components/daishangchuan"
 import icon from "@/components/pics/icon-test.png";
 import ful from "@/components/pics/finish.png";
 import CollapsibleProcessTitle from "@/components/coprocesstitle"
-
+import CollapsibleCard from "@/components/collapsible-card";
 
 
 
@@ -260,6 +260,8 @@ function App(): JSX.Element {
   const [filename, setFilename] = React.useState(""); // 用于存储点击的文件名
   const [srcInfo, setSrcInfo] = React.useState<SrcInfo | null>(null);
 
+  const { getDisplayMode, getDisplaySettings, checkCurrentDisplayMode, setDisplayMode, logDisplaySettings } = useDisplayManager();
+
   // 点击表格中的 "accounting" 单元格时，显示新的界面
   const handleTableCellClick = (invoice: any) => {
     // // 例子：获取表格核心数据
@@ -386,7 +388,7 @@ function App(): JSX.Element {
       setMessages(messages => [...messages, newQuery]);
 
       // socket - 发送消息
-      socket_sendMessage('chat_bot_query', { message: userInput, database_name: getConfig().database_name });
+      socket_sendMessage('chat_bot_query', { message: userInput, database_name: getConfig().database_name, display_settings: getDisplaySettings() });
 
       //   axios.postForm(baseURL + '/queryAgent', {
       //     string: userInput.trim()
@@ -419,7 +421,6 @@ function App(): JSX.Element {
     })
   }
 
-  // TODO 添加清空聊天历史按钮，并绑定
   const handleClearChatHistory = async () => {
     const database_name = getConfig().database_name;
     const response = await axios.postForm(baseURL + '/clearDatabase', { database_name });
@@ -434,8 +435,6 @@ function App(): JSX.Element {
   useEffect(() => {
     updateChatHistory();
   }, []);
-
-  const { getDisplayMode, checkCurrentDisplayMode, setDisplayMode, logDisplaySettings } = useDisplayManager();
 
   // 过程可视化
   const [processTitleVariant, setProcessTitleVariant] = useState("Variant1");
@@ -468,7 +467,7 @@ function App(): JSX.Element {
         setMessages(messages => [...messages, newAnswer]);
         setSendingMessage(false);
       } else if (progressData.progress <= 100) {
-        console.log("40!");
+        console.log("<100!");
         console.log("progressData.progress=", progressData.progress);
         console.log("progressData=", progressData);
 
@@ -477,13 +476,26 @@ function App(): JSX.Element {
         setProcessTitleResult(progressData.result);
         setPstage(progressData.message);
 
+        // AI 理解可视化
+        console.log(progressData.understanding);
+        if (progressData.understanding) {
+          console.log("understanding here");
+          const understandingMessage = {
+            content: "xxxxx",
+            role: "assistant",
+            progress: progressData.progress,
+            understanding: progressData.understanding,
+          };
+          setMessages((messages) => [...messages, understandingMessage]);
+        }
+
         // 历史过程可视化
         const progressMessage = {
           content: progressData.message.ans || "Processing...",
           role: "assistant",
           progress: progressData.progress,
           stage: progressData.message,
-          variant: "Variant2",
+          variant: "Variant0", // 目前定义为psht无序列表点
           result: progressData.result,
         };
 
@@ -929,18 +941,18 @@ function App(): JSX.Element {
                     
                     
                     <DropdownMenu>
-  <DropdownMenuTrigger>
-    <DotsHorizontalIcon className="mx-4 h-4 w-4" style={{cursor:'pointer'}}/>
-                    </DropdownMenuTrigger>
-  <DropdownMenuContent className="mx-2">
-    <DropdownMenuLabel>{language==="en"?'Actions':'操作'}</DropdownMenuLabel>
-    <DropdownMenuSeparator />
-    <DropdownMenuItem onClick={handleClearChatHistory} style={{color:'red'}}>
-    
+                      <DropdownMenuTrigger>
+                        <DotsHorizontalIcon className="mx-4 h-4 w-4" style={{cursor:'pointer'}}/>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent className="mx-2">
+                        <DropdownMenuLabel>{language==="en"?'Actions':'操作'}</DropdownMenuLabel>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={handleClearChatHistory} style={{color:'red'}}>
+                        
                           <TrashIcon style={{color:'red'}} />
-      {language==="en"?'Delete Chat History':'清空聊天记录'}</DropdownMenuItem>
-  </DropdownMenuContent>
-</DropdownMenu>
+                          {language==="en"?'Delete Chat History':'清空聊天记录'}</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
 
                   </div>
                   <Separator />
@@ -955,13 +967,27 @@ function App(): JSX.Element {
                       {messages.map((message, index) => (
                         message.progress < 100 ? (
                           getDisplayMode("calculationProcess") !== "disabled" &&
-                          <CollapsibleProcessTitle
-                            key={index}
-                            stage={message.stage}
-                            variant={message.variant}
-                            show={"block"}
-                            result={message.result}
-                          />
+                          // <CollapsibleProcessTitle
+                          //   key={index}
+                          //   stage={message.stage}
+                          //   variant={message.variant}
+                          //   show={"block"}
+                          //   result={message.result}
+                          // />
+                          message.understanding ?
+                          <CollapsibleCard title="任务理解" key={index}>
+                            <Card style={{padding: "0px 20px 20px", backgroundColor: "rgba(0,0,0,0)", border: "0px", boxShadow: "0 0 0 0"}}>
+                              <p className="text-sm text-muted-foreground">{message.understanding}</p>
+                            </Card>
+                          </CollapsibleCard> : 
+                          <CollapsibleCard title="历史记录" key={index}>
+                            <ProcessTitle
+                              stage={message.stage}
+                              variant={message.variant}
+                              show={"block"}
+                              result={message.result}
+                            />
+                          </CollapsibleCard>
                         ) : (
                           <UserMessage
                             key={index}
