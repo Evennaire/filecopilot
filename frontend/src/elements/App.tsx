@@ -422,7 +422,7 @@ function App(): JSX.Element {
   // TODO 添加清空聊天历史按钮，并绑定
   const handleClearChatHistory = async () => {
     const database_name = getConfig().database_name;
-    const response = await axios.postForm(baseURL + '/clearDatabase', { database_name });
+    const response = await axios.postForm(baseURL + '/clearChatHistory', { database_name });
     if (response.status == 200) {
       setMessages([initMessage]);
       // updateChatHistory()
