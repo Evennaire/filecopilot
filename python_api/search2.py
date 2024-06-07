@@ -166,7 +166,9 @@ def get_answer2(query, database_name, display_settings=None, history_window_size
     对外 API（问答）
     '''
     DBManager.add_chat_record(database_name, construct_user(query))
-    history = DBManager.get_chat_history(database_name)[-history_window_size:]
+    # 筛去 role 为 'process'的
+    history = DBManager.get_chat_history_by_roles(database_name, ['user', 'assistant'])[-history_window_size:]
+    # history = DBManager.get_chat_history(database_name)[-history_window_size:]
     start_time = time.time()
     # with open("search_dev/transformed_data.json", "r", encoding="utf-8") as f:
     #     data = json.load(f)
@@ -188,7 +190,7 @@ def get_answer2(query, database_name, display_settings=None, history_window_size
     
     # yield {'progress': 20, 'message': 'STEP 1.1 识别待查询三元组 done', 'result': str(strategy)}
 
-    reasoning = display_settings.get("problemUnderstanding", "disabled") == "enabled" if display_settings else False
+    reasoning = display_settings.get("problemUnderstanding", "disabled") == "enabled" if display_settings else True
     strategy = generarate_query_keys(history, key_list, reasoning)
     start_time = log_step_time(start_time, "generate_query_keys")
 
@@ -202,7 +204,7 @@ def get_answer2(query, database_name, display_settings=None, history_window_size
     contexts, context_contents, contexts_with_metadatas = get_contexts(query, strategy, 10, database_name)
     print(context_contents)
     start_time = log_step_time(start_time, "get_contexts")
-    yield {'progress': 60, 'message': 'STEP 2 查询向量数据库 done', 'result': str(context_contents)}
+    # yield {'progress': 60, 'message': 'STEP 2 查询向量数据库 done', 'result': str(context_contents)}
 
     # # STEP 2.1: 生成CQL
     # # CQL = generate_CQL(query, schema, contexts)
@@ -279,12 +281,14 @@ def get_answer2(query, database_name, display_settings=None, history_window_size
         dataitems.append(str(dataitem['content']['para']))
         srcs.append(dataitem['content']['src'])
     start_time = log_step_time(start_time, "get data details")
+    yield {'progress': 70, 'message': 'STEP 2 查询向量数据库 done', 'result': "\n".join(dataitems)}
     
 
     context_contents_full = "\n".join([f"[{i}] {para} (source: {src['src_file_name']})" for i, para, src in zip(range(len(dataitems)), dataitems, srcs)])
 
     print(context_contents_full)
 
+    # TODO 要不要给GPT source
     system_str = template3.format(context_contents_full, f"图数据库的检索语句为：{CQL}" if graph_answer != "" else "", f"图数据库的检索结果为：{graph_answer} "if graph_answer != "" else "")
     print(system_str, query)
 
@@ -302,7 +306,7 @@ def get_answer2(query, database_name, display_settings=None, history_window_size
             if src_ids != None and isinstance(src_ids, list):
                 src = [srcs[src_id] for src_id in src_ids if src_id < len(srcs)]
 
-    DBManager.add_chat_record(database_name, construct_assistant(answer))
+    # DBManager.add_chat_record(database_name, construct_assistant(answer))
     yield {'progress': 100, 'message': {'ans': answer, 'src': src}}
     # return "图数据库检索结果：" + str(graph_answer)
 
@@ -447,7 +451,7 @@ def generarate_query_keys(history, key_list, reasoning=False, extra_knowledge=""
     sys_prompt = template.format(
         key_list,
         # "简短分析一下，并" if reasoning else "不输出额外内容，直接",
-        "在'understanding'字段中说明你对问题的理解，并" if reasoning else "不需要输出对问题的理解，将'understanding'字段留空，直接",
+        '在"understanding"字段中说明你对问题的理解（如果你给出了多条标签序列，说明你这样拆分的原因），并' if reasoning else '不需要输出对问题的理解，将"understanding"字段留空，直接',
         f"可能需要的额外知识：{extra_knowledge}" if extra_knowledge != "" else ""
     )
     # response_format = None if reasoning else { "type": "json_object" }

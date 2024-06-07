@@ -925,7 +925,37 @@ def clear_chat_history():
     if not database_name:
         response['status'] = 400
         response['message'] = "No database_name"
-    DBManager.clear_chat_history(database_name)
+    else:
+        DBManager.clear_chat_history(database_name)
+    return response
+
+@app.route("/addChatRecords", methods=['POST'])
+def add_chat_records():
+    # print("src json:", request.json)
+    json_data = request.json
+
+    # 检查是否存在 messages 字段
+    if 'messages' not in json_data:
+        return {
+            'status': 400,
+            'message': 'Bad request: messages is required.',
+            'payload': {}
+        }, 400
+
+    # 检查是否存在 database_name 字段
+    if 'database_name' not in json_data:
+        return {
+            'status': 400,
+            'message': 'Bad request: database_name is required.',
+            'payload': {}
+        }, 400
+
+    DBManager.add_chat_records(json_data['database_name'], json_data['messages'])
+    response = {
+        'status': 200,
+        'message': "success",
+        'payload': {}
+    }
     return response
 
 if __name__ == "__main__":

@@ -105,7 +105,7 @@ type SettingsConfigType = {
 
 export const settingsConfig: SettingsConfigType = {
   problemUnderstanding: {
-    label: '问题分解',
+    label: '任务理解',
     options: [
       { value: 'disabled', label: '关闭' },
       { value: 'enabled', label: '开启' }

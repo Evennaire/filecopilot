@@ -338,6 +338,11 @@ class DBManager:
         return DBManager._data[CHATS]
     
     @staticmethod
+    def get_chat_history_by_roles(database_name, role_list):
+        DBManager.load(database_name, CHATS)
+        return [record for record in DBManager._data[CHATS] if record["role"] in role_list]
+    
+    @staticmethod
     def clear_chat_history(database_name):
         DBManager.clear(database_name, CHATS)
 

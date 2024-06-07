@@ -221,7 +221,7 @@ function UserMessage({ message, handleSourceClick }: { message: Message; handleS
         {/* { getDisplayMode('dataSource') === 'file' && message.src && message.src.length > 0 && ( */}
         { message.src && message.src.length > 0 && (
           <p className="text-xs text-muted-foreground mt-2" onClick={toggleSrc} style={{ cursor: 'pointer' }}>
-            查看来源
+            { showSrc ? '隐藏来源' : '查看来源' }
           </p>
         )}
         {showSrc && message.src && message.src.length > 0 && (
@@ -390,7 +390,7 @@ function App(): JSX.Element {
       setMessages(messages => [...messages, newQuery]);
 
       // socket - 发送消息
-      socket_sendMessage('chat_bot_query', { message: userInput, database_name: getConfig().database_name, display_settings: getDisplaySettings() });
+      socket_sendMessage('chat_bot_query', { message: userInput, database_name: getConfig().database_name, display_settings: null /*getDisplaySettings()*/ });
 
       //   axios.postForm(baseURL + '/queryAgent', {
       //     string: userInput.trim()
@@ -423,6 +423,10 @@ function App(): JSX.Element {
     })
   }
 
+  useEffect(() => {
+    updateChatHistory();
+  }, []);
+
   const handleClearChatHistory = async () => {
     const database_name = getConfig().database_name;
     const response = await axios.postForm(baseURL + '/clearChatHistory', { database_name });
@@ -434,9 +438,14 @@ function App(): JSX.Element {
     }
   }
 
-  useEffect(() => {
-    updateChatHistory();
-  }, []);
+  const saveNewMessages = async (messages) => {
+    const database_name = getConfig().database_name;
+    console.log("messages=", messages)
+    axios.post(`${baseURL}/addChatRecords`, {messages: messages, database_name: database_name }, { headers: { 'Content-Type': 'application/json' }})
+    .then((response) => {
+        if (response.data['status'] === 200) console.log("new messages saved");
+    })
+  }
 
   // 过程可视化
   const [processTitleVariant, setProcessTitleVariant] = useState("Variant1");
@@ -450,6 +459,7 @@ function App(): JSX.Element {
     const handleMessage = message => {
       console.log("Received message:", message);
       const progressData = message.message;
+      const newMessages = [];
 
       if (progressData.progress === 100) {
         console.log("100!")
@@ -462,11 +472,11 @@ function App(): JSX.Element {
           src_row: src.src_row,
           src_col: src.src_col
         }));
-        const newAnswer = { content: JSON.stringify(progressData.message.ans).replace(/"/g, ""), role: 'assistant', src: srcItems };
+        const newAnswer = { content: JSON.stringify(progressData.message.ans).replace(/"/g, ""), role: 'process', src: srcItems };
 
 
-
-        setMessages(messages => [...messages, newAnswer]);
+        newMessages.push(newAnswer);
+        // setMessages(messages => [...messages, newAnswer]);
         setSendingMessage(false);
       } else if (progressData.progress <= 100) {
         console.log("<100!");
@@ -479,36 +489,40 @@ function App(): JSX.Element {
         setPstage(progressData.message);
 
         // AI 理解可视化
-        console.log(progressData.understanding);
+        // console.log(progressData.understanding);
         if (progressData.understanding) {
-          console.log("understanding here");
           const understandingMessage = {
-            content: "xxxxx",
-            role: "assistant",
+            content: null,
+            role: "process",
             progress: progressData.progress,
             understanding: progressData.understanding,
           };
-          setMessages((messages) => [...messages, understandingMessage]);
+          newMessages.push(understandingMessage);
+          // setMessages((messages) => [...messages, understandingMessage]);
         }
 
         // 历史过程可视化
         const progressMessage = {
           content: progressData.message.ans || "Processing...",
-          role: "assistant",
+          role: "process",
           progress: progressData.progress,
           stage: progressData.message,
           variant: "Variant0", // 目前定义为psht无序列表点
           result: progressData.result,
         };
-
-        setMessages((messages) => [...messages, progressMessage]);
+        newMessages.push(progressMessage);
+        // setMessages((messages) => [...messages, progressMessage]);
 
       }
       else {
         console.log("else!")
-        const newAnswer = { content: JSON.stringify(progressData), role: 'assistant' };
-        setMessages(messages => [...messages, newAnswer]);
+        const newAnswer = { content: JSON.stringify(progressData), role: 'process' };
+        newMessages.push(newAnswer);
+        // setMessages(messages => [...messages, newAnswer]);
       }
+      saveNewMessages(newMessages);
+      setMessages(messages => [...messages, ...newMessages]);
+      
     };
 
     const token = 'chat_bot_answer_progress';

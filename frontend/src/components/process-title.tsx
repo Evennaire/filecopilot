@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Card,
   CardContent,
@@ -18,7 +18,7 @@ import f4 from "@/components/pics/4-finished.png";
 import psht from "@/components/pics/psht.png";
 
 function ProcessTitle({ stage,variant,show,result}) {
-  const [showMoreInfo, setShowMoreInfo] = useState(false);
+  
 
   const variants = {
     Variant0: { imageSrc: psht, title: "处理中..." },
@@ -36,6 +36,9 @@ function ProcessTitle({ stage,variant,show,result}) {
 
   const { getDisplayMode, checkCurrentDisplayMode } = useDisplayManager();
   let context_enabled = checkCurrentDisplayMode("calculationProcess", ['detailed']);
+
+  const [showMoreInfo, setShowMoreInfo] = useState(context_enabled);
+  useEffect(() => setShowMoreInfo(context_enabled), [context_enabled]);
 
   const toggleMoreInfo = () => {
     setShowMoreInfo(prevState => !prevState);
@@ -67,15 +70,16 @@ function ProcessTitle({ stage,variant,show,result}) {
           <CardTitle className="font-light text-sm text-muted-foreground" style={{ fontSize: '14px' }}>
             {stage}...
           </CardTitle>
-          { context_enabled &&
+          {/* { context_enabled && */}
             <CardDescription className="text-xs" onClick={toggleMoreInfo} style={{ cursor: 'pointer' }}>
               {showMoreInfo? ("Hide"):("Show More")}
             </CardDescription>
-          }
+          {/* } */}
         </div>
       </div>
       
-      { context_enabled && showMoreInfo && (
+      {/* { context_enabled && showMoreInfo && ( */}
+      { showMoreInfo && (
         <div className="more-info flex w-[160] justify-between px-4 light-scrollbar" style={{ maxHeight: '80px', overflowY: "auto", marginLeft: '30px' }}>
           <div className="w-[50] text-sm text-muted-foreground" style={{ width: "80%" }}>
             {result}
