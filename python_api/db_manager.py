@@ -335,6 +335,7 @@ class DBManager:
     @staticmethod
     def get_chat_history(database_name):
         DBManager.load(database_name, CHATS)
+        print("get chat history:", len(DBManager._data[CHATS]), "records")
         return DBManager._data[CHATS]
     
     @staticmethod
