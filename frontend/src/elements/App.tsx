@@ -1,5 +1,5 @@
 import * as React from "react"
-import { useState, useEffect,useRef } from "react"
+import { useState, useEffect, useRef, ChangeEvent } from "react"
 
 //pages
 import DatabasePage from "@/components/pages/database"
@@ -138,6 +138,7 @@ interface Message {
   stage?: any;
   variant?: string;
   result?: any;
+  understanding?: any;
 }
 
 //function UserMessage({ message }: { message: Message }) {
@@ -180,7 +181,7 @@ function UserMessage({ message, handleSourceClick }: { message: Message; handleS
     boxShadow: "0 0 0 0",
     padding: "10px 20px",
 
-    flexDirection: "row",
+    flexDirection: "row" as "row",
     alignItems: "center",
     /*  maxWidth: "75%", */
     width: "100%",
@@ -351,7 +352,8 @@ function App(): JSX.Element {
     }
   };
 
-  const handleDbChange = async (event: SelectChangeEvent) => {
+  // const handleDbChange = async (event: SelectChangeEvent) => { // 用于mui的Select
+  const handleDbChange = async (event: ChangeEvent<HTMLSelectElement>) => {
     await setCurDb(event.target.value);
     updateFileList();
     updateChatHistory();
@@ -359,7 +361,7 @@ function App(): JSX.Element {
 
   // Chatbot消息功能
   const initMessage = { content: 'What do you want me to do?', role: 'assistant' };
-  const [messages, setMessages] = useState([initMessage]);
+  const [messages, setMessages] = useState<Message[]>([initMessage]);
 
   // 显示过程
   const [progressData, setProgressData] = useState([{ stage: "stage0" }]);
@@ -1009,7 +1011,7 @@ function App(): JSX.Element {
                         stage={getDisplayMode("calculationProcess") !== "disabled" ? pstage : "小助手为您全力查询中"}
                         variant={processTitleVariant}
                         show={processTitleShow}
-                        
+                        result={null}
                       />
 
                       <div style={{ marginTop: "38px" }}></div>
@@ -1161,7 +1163,7 @@ function App(): JSX.Element {
                                   return <div></div>
                                 }
                               })}
-                              <div className="flex" variant="outline" style={{width:'100%',right:'0'}}>
+                              <div className="flex" style={{width:'100%',right:'0'}}>
                                 <Button onClick={handleUpload}>上传已选文件</Button>
                               </div>
                             </div>
