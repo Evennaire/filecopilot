@@ -472,7 +472,7 @@ function App(): JSX.Element {
           src_row: src.src_row,
           src_col: src.src_col
         }));
-        const newAnswer = { content: JSON.stringify(progressData.message.ans).replace(/"/g, ""), role: 'process', src: srcItems };
+        const newAnswer = { content: JSON.stringify(progressData.message.ans).replace(/"/g, ""), role: 'assistant', src: srcItems };
 
 
         newMessages.push(newAnswer);

@@ -106,13 +106,14 @@ template1_table = """一个组织的知识存储在一个图数据库中。同�
 三元组数量控制在5个以内，尽量简短。直接输出json，不要输出额外内容。
 """
 
-template1_keys = """你是一个非常优秀的数据分析师。我们从表格中提取一个组织的重要数据，为每个存在有效数据的单元格添加一系列标签（可能来自文件名、行标题、列标题、表格备注信息等），并把每个单元格数据的【标签列表】作为一条记录存入向量数据库中，以便语义检索。
+template1_keys = """你是一个非常优秀的数据分析师。我们从表格中提取了一个组织的重要数据，为每个存在有效数据的单元格添加一系列标签（可能来自文件名、行标题、列标题、表格备注信息等），并把每个单元格数据的【标签列表】作为一条记录存入向量数据库中，以便语义检索。
 现在有一个聊天机器人，它会在数据库中检索相关信息后，回答用户的问题。这是现在的数据库中所有的标签：
 
 {}
 
-我会给你用户和聊天机器人的一些历史对话记录，请你主要关注用户最新的问题，如果有需要，也可以结合历史记录理解用户的意图。
+请你理解用户最新的一条查询的意图。我会给你用户和聊天机器人的一些历史对话记录，如有需要，可以结合历史记录补全最新查询中的指代和模糊的部分。
 请你认真查看上面给出的标签库，然后{}回答查询哪些标签序列可能对回答用户问题有帮助，未知的元素用"..."代替。
+如果你发现为了完成用户查询，需要检索出所有相关的数据条目，例如“统计机构A的总员工数”、“查找X的所有论文”、“给出2001年到2024年资产变化趋势，计算方差和均值”等问题，你需要参考数据库中的标签，给出严格的查询条件，即数据的标签或value必须含有哪些已有标签，在bool字段中表示。列表第一个维度表示or，第二个维度表示and，如下面的例子中给出的就是：查询同时包含"label1"和"label2"，或包含"label3"的数据。如果不是该类型的查询，bool字段为空列表。
 
 用json给出你的答案，格式类似这样：
 
@@ -122,9 +123,14 @@ template1_keys = """你是一个非常优秀的数据分析师。我们从表格
         [ "label1-1", "label1-2", "label1-3", ... ],
         [ "label2-1", "label2-2", ... ],
         ...
+    ],
+    "bool": [
+        [ "label1", "label2", ...],
+        [ "label3" ]
     ]
 }}
 {}
+请注意，用户的查询意图只包括当前最新的查询，不包括历史查询。
 """
 
 template2 = """现在有一个组织知识库中的聊天机器人，它主要依靠语义在知识库中检索相关信息，回答用户的问题。这是现在的知识图数据库当前的ontology定义：
@@ -195,15 +201,51 @@ def get_answer2(query, database_name, display_settings=None, history_window_size
     start_time = log_step_time(start_time, "generate_query_keys")
 
     result = "查询的关键词序列有：" + str(strategy["queries"]) if "queries" in strategy else ""
+    result += "需要精确且完整查询的关键词：" + str(strategy["bool"]) if "bool" in strategy else ""
     understanding = strategy["understanding"] if "understanding" in strategy else ""
     # yield {'progress': 30, 'message': 'STEP 1 分析待查关键词 done', 'result': str(strategy)}
     yield {'progress': 30, 'message': 'STEP 1 分析待查关键词 done', 'result': result, 'understanding': understanding}
 
     
     # STEP 1.2: 查询向量数据库
-    contexts, context_contents, contexts_with_metadatas = get_contexts(query, strategy, 10, database_name)
-    print(context_contents)
-    start_time = log_step_time(start_time, "get_contexts")
+    if 'bool' in strategy and strategy['bool'] is not None and len(strategy['bool']) > 0:
+        # 精确查询
+        dataitems = []
+        srcs = []
+        DBManager.load(database_name)
+        all_data = DBManager.get_data(database_name)
+        for dataitem in all_data:
+            search_text = ", ".join(dataitem['content']['para']['keys'].values()) + str(dataitem['content']['para']['value'])
+            if any(all(key in search_text for key in key_list) for key_list in strategy['bool']):
+                dataitems.append(str(dataitem['content']['para']))
+                srcs.append(dataitem['content']['src'])
+    else:
+        # 语义匹配查询
+        contexts, context_contents, contexts_with_metadatas = get_contexts(query, strategy, 10, database_name)
+        print(context_contents)
+        
+        start_time = log_step_time(start_time, "get_contexts")
+
+        ids = []
+        for context_with_metadata in contexts_with_metadatas:
+            content = context_with_metadata['data']
+            metadata = context_with_metadata['metadata']
+            ids.append(metadata['id'])
+        
+        dataitems = []
+        srcs = []
+        DBManager.load(database_name)
+        for id in ids:
+            dataitem = DBManager.get_data_by_id(id, database_name, reload=False) # 避免重复加载
+            dataitems.append(str(dataitem['content']['para']))
+            srcs.append(dataitem['content']['src'])
+    
+    context_contents_full = "\n".join([f"[{i}] {para} (source: {src['src_file_name']})" for i, para, src in zip(range(len(dataitems)), dataitems, srcs)])
+
+    print(context_contents_full)
+
+    start_time = log_step_time(start_time, "get data details")
+
     # yield {'progress': 60, 'message': 'STEP 2 查询向量数据库 done', 'result': str(context_contents)}
 
     # # STEP 2.1: 生成CQL
@@ -226,67 +268,8 @@ def get_answer2(query, database_name, display_settings=None, history_window_size
     graph_answer = ""
     CQL = ""
 
-    # STEP 3: 总结得到最终答案
-    # context_contents_full = []
-    # entities_name = []
-    # metadata_srcs = []
-    # for context_with_metadata in contexts_with_metadatas:
-    #     content = context_with_metadata['data']
-    #     metadata = context_with_metadata['metadata']
-    #     try:
-    #         content_json = json.loads(content.replace("None", "\"None\"").replace("\'", "\""))
-    #         if isinstance(content_json, (list)) and len(content_json) == 3:
-    #             entity_name = content_json[0]
-    #             subject_name = content_json[2]
-    #             entities_name.append(entity_name)
-    #             entities_name.append(subject_name)
-    #         else:
-    #             context_contents_full.append(" - " + content +  " （来源：" +  metadata['src_file_name'] + "）")
-    #             metadata_srcs.append({'src_file_name': metadata['src_file_name'],
-    #                                   'src_file_path': metadata['src_file_path'],
-    #                                   'src_row': metadata['src_row'],
-    #                                   'src_page': metadata['src_page']
-    #                                   })
-    #     except Exception as e:
-    #         print(e)
-    #         print("content is not json: "+ content)
-    #         # 向量内容不是三元组，不含node
-    #         context_contents_full.append(" - " +content+ " （来源：" +  metadata['src_file_name'] + "）")
-    #         metadata_srcs.append({'src_file_name': metadata['src_file_name'],
-    #                             'src_file_path': metadata['src_file_path'],
-    #                             'src_row': metadata['src_row'],
-    #                             'src_page': metadata['src_page']
-    #                             })
-    #         pass
-
-    # nodes_info, srcs = get_entities_info(entities_name)
-    # context_contents_full.extend(nodes_info) # node所有信息
-    # metadata_srcs.extend(srcs)
-    # context_contents_full = "\n".join(context_contents_full)
-    # print(context_contents_full)
-    # for src in metadata_srcs:
-    #     print(src['src_file_name'])
-
-    ids = []
-    for context_with_metadata in contexts_with_metadatas:
-        content = context_with_metadata['data']
-        metadata = context_with_metadata['metadata']
-        ids.append(metadata['id'])
-    
-    dataitems = []
-    srcs = []
-    DBManager.load(database_name)
-    for id in ids:
-        dataitem = DBManager.get_data_by_id(id, database_name, reload=False) # 避免重复加载
-        dataitems.append(str(dataitem['content']['para']))
-        srcs.append(dataitem['content']['src'])
-    start_time = log_step_time(start_time, "get data details")
     yield {'progress': 70, 'message': 'STEP 2 查询向量数据库 done', 'result': "\n".join(dataitems)}
     
-
-    context_contents_full = "\n".join([f"[{i}] {para} (source: {src['src_file_name']})" for i, para, src in zip(range(len(dataitems)), dataitems, srcs)])
-
-    print(context_contents_full)
 
     # TODO 要不要给GPT source
     system_str = template3.format(context_contents_full, f"图数据库的检索语句为：{CQL}" if graph_answer != "" else "", f"图数据库的检索结果为：{graph_answer} "if graph_answer != "" else "")
