@@ -99,10 +99,11 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 //1.query过程可视化
 import QueryCompleted from "@/components/process-visualization";
 import Query1 from "@/components/process-2";
-import AuditPage from "@/components/audit-page";
+// import AuditPage from "@/components/audit-page";
 import ProcessTitle from "@/components/process-title"
 //2.rating
-import Rating from "@/components/rating";
+// import Rating from "@/components/rating";
+import RatingComponent from "@/components/answer-rating";
 //3.taskbox
 import TaskBox from "@/components/task-box";
 //4.parsing-task-box
@@ -112,10 +113,8 @@ import Daishangchuan from "@/components/daishangchuan"
 //
 import icon from "@/components/pics/icon-test.png";
 import ful from "@/components/pics/finish.png";
+
 import CollapsibleCard from "@/components/collapsible-card";
-
-
-
 
 // import io from 'socket.io-client';
 import axios from "axios"
@@ -123,15 +122,15 @@ import { set } from "date-fns"
 import { useWebSocket } from "@/components/SocketContext"
 import { setDatabaseName, getConfig, SrcInfo } from '@/components/utils';
 import { Select, SelectChangeEvent } from "@mui/material"
-
 import ExcelReader from "@/components/excel-reader"
 import useDisplayManager, { settingsConfig, DisplayOptions } from "@/components/display-manager"
-// import ExcelViewer from "@/components/excel-viewer"
-// import ExcelRenderer from "@/components/excel-renderer"
+import useBehaviorRecorder from "@/components/behavior-recorder";
+
+
 
 interface Message {
   content: string;
-  role: string;
+  role: "user" | "assistant" | "process" | "feedback";
   src?: SrcInfo[];
 
   progress?: number;
@@ -200,11 +199,14 @@ function UserMessage({ message, handleSourceClick }: { message: Message; handleS
   };
 
   const { getDisplayMode } = useDisplayManager();
+  const { incrementClick } = useBehaviorRecorder();
   // const [showSrc, setShowSrc] = useState(false);
   const [showSrc, setShowSrc] = useState(getDisplayMode('dataSource') === 'file');
   useEffect(() => setShowSrc(getDisplayMode('dataSource') === 'file'), [getDisplayMode('dataSource')]);
 
   const toggleSrc = () => {
+    if (!showSrc)
+      incrementClick('dataSource');
     setShowSrc(prevShowSrc => !prevShowSrc);
   };
 
@@ -264,6 +266,7 @@ function App(): JSX.Element {
   const [srcInfo, setSrcInfo] = React.useState<SrcInfo | null>(null);
 
   const { getDisplayMode, getDisplaySettings, checkCurrentDisplayMode, setDisplayMode, logDisplaySettings } = useDisplayManager();
+  const { startQA, endQA, incrementClick } = useBehaviorRecorder();
 
   // 点击表格中的 "accounting" 单元格时，显示新的界面
   const handleTableCellClick = (invoice: any) => {
@@ -360,7 +363,7 @@ function App(): JSX.Element {
   }
 
   // Chatbot消息功能
-  const initMessage = { content: 'What do you want me to do?', role: 'assistant' };
+  const initMessage = { content: 'What do you want me to do?', role: 'assistant' as const };
   const [messages, setMessages] = useState<Message[]>([initMessage]);
 
   // 显示过程
@@ -386,10 +389,12 @@ function App(): JSX.Element {
   // 处理用户发消息
   const sendMessage = () => {
     if (userInput.trim() !== "") {
-      const newQuery = { content: userInput, role: 'user'/* , timestamp: new Date().toISOString() */ };
+      const newQuery = { content: userInput, role: 'user' as const/* , timestamp: new Date().toISOString() */ };
       setUserInput("");
       setSendingMessage(true); // 发送消息时禁用发送按钮
       setMessages(messages => [...messages, newQuery]);
+
+      startQA(); // 开始计时
 
       // socket - 发送消息
       socket_sendMessage('chat_bot_query', { message: userInput, database_name: getConfig().database_name, display_settings: null /*getDisplaySettings()*/ });
@@ -443,7 +448,7 @@ function App(): JSX.Element {
   const saveNewMessages = async (messages) => {
     const database_name = getConfig().database_name;
     console.log("messages=", messages)
-    axios.post(`${baseURL}/addChatRecords`, {messages: messages, database_name: database_name }, { headers: { 'Content-Type': 'application/json' }})
+    axios.post(`${baseURL}/addChatRecords`, {records: messages, database_name: database_name }, { headers: { 'Content-Type': 'application/json' }})
     .then((response) => {
         if (response.data['status'] === 200) console.log("new messages saved");
     })
@@ -474,7 +479,7 @@ function App(): JSX.Element {
           src_row: src.src_row,
           src_col: src.src_col
         }));
-        const newAnswer = { content: JSON.stringify(progressData.message.ans).replace(/"/g, ""), role: 'process', src: srcItems };
+        const newAnswer = { content: JSON.stringify(progressData.message.ans).replace(/"/g, ""), role: 'assistant', src: srcItems };
 
 
         newMessages.push(newAnswer);
@@ -986,12 +991,20 @@ function App(): JSX.Element {
                         message.progress < 100 ? (
                           // getDisplayMode("calculationProcess") !== "disabled" &&
                           message.understanding ?
-                          <CollapsibleCard title="任务理解" defaultCollapsed={getDisplayMode("problemUnderstanding") === "disabled"} key={index}>
+                          <CollapsibleCard title="任务理解" 
+                            defaultCollapsed={getDisplayMode("problemUnderstanding") === "disabled"}
+                            onToggle={(isCollapsed) => { if (!isCollapsed) incrementClick("problemUnderstanding") }} // 只有用户展开时才记录点击
+                            key={index}
+                          >
                             <Card style={{padding: "0px 20px 20px", backgroundColor: "rgba(0,0,0,0)", border: "0px", boxShadow: "0 0 0 0"}}>
                               <p className="text-sm text-muted-foreground">{message.understanding}</p>
                             </Card>
                           </CollapsibleCard> : 
-                          <CollapsibleCard title="历史记录" defaultCollapsed={getDisplayMode("calculationProcess") === "disabled"} key={index}>
+                          <CollapsibleCard title="历史记录"
+                            defaultCollapsed={getDisplayMode("calculationProcess") === "disabled"}
+                            onToggle={(isCollapsed) => { if (!isCollapsed) incrementClick("calculationProcess") }}
+                            key={index}
+                          >
                             <ProcessTitle
                               stage={message.stage}
                               variant={message.variant}
@@ -1000,11 +1013,16 @@ function App(): JSX.Element {
                             />
                           </CollapsibleCard>
                         ) : (
-                          <UserMessage
-                            key={index}
-                            message={message}
-                            handleSourceClick={handleSourceClick}
-                          />
+                          <>
+                            <UserMessage
+                              key={index}
+                              message={message}
+                              handleSourceClick={handleSourceClick}
+                            />
+                            { "src" in message &&
+                             <RatingComponent />
+                            }
+                          </>
                         )
                       ))}
                       <ProcessTitle 

@@ -638,11 +638,11 @@ def download_file():
     return send_file(file_path, as_attachment=True, mimetype='application/octet-stream')
 
 
-def basic_route_handler(param_list, data_fetch_func, post_process=None, from_json=False):
+def basic_route_handler(param_list, data_op_func, post_process=None, from_json=False, force_return=False):
     """
     创建一个通用的路由处理器。
     :param param_list: 参数列表，每个元素是参数名称。
-    :param data_fetch_func: 用于获取数据的函数。
+    :param data_op_func: 用于操作数据的函数。
     :param post_process: 对数据库方法返回的结果进行后处理的可选函数。
     :return: 路由处理函数。
     """
@@ -659,8 +659,8 @@ def basic_route_handler(param_list, data_fetch_func, post_process=None, from_jso
                 return response_400(f"Bad request: {param_name} is required."), 400
             params[param_name] = param_value
         
-        result = data_fetch_func(**params)
-        if not result:
+        result = data_op_func(**params)
+        if force_return and not result:
             return response_404("Not found: No data found."), 404
         
         if post_process:
@@ -676,21 +676,24 @@ def basic_route_handler(param_list, data_fetch_func, post_process=None, from_jso
 app.route("/getAllDataByFilename", methods=['GET'], endpoint='get_all_data_by_filename')(
     basic_route_handler(
         ['filename', 'database_name'],
-        DBManager.get_all_data_by_filename
+        DBManager.get_all_data_by_filename,
+        force_return=True
     )
 )
 
 app.route("/getTableDataByFilename", methods=['GET'], endpoint='get_table_data_by_filename')(
     basic_route_handler(
         ['filename', 'database_name'], 
-        DBManager.get_table_data_by_filename
+        DBManager.get_table_data_by_filename,
+        force_return=True
     )
 )
 
 app.route("/getDataById", methods=['GET'], endpoint='get_data_by_id')(
     basic_route_handler(
         ['id', 'database_name'],
-        DBManager.get_data_by_id
+        DBManager.get_data_by_id,
+        force_return=True
     )
 )
 
@@ -698,7 +701,8 @@ app.route("/getDataBySrc", methods=['POST'], endpoint='get_data_by_src')(
     basic_route_handler(
         ['src', 'database_name'],
         DBManager.get_data_by_src,
-        from_json=True
+        from_json=True,
+        force_return=True
     )
 )
 
@@ -744,8 +748,16 @@ app.route("/clearChatHistory", methods=['POST'], endpoint='clear_chat_history')(
 
 app.route("/addChatRecords", methods=['POST'], endpoint='add_chat_records')(
     basic_route_handler(
-        ['database_name', 'messages'],
+        ['database_name', 'records'],
         DBManager.add_chat_records,
+        from_json=True
+    )
+)
+
+app.route("/addBehaviorRecord", methods=['POST'], endpoint='add_behavior_record')(
+    basic_route_handler(
+        ['database_name', 'record'],
+        DBManager.add_behavior_record,
         from_json=True
     )
 )

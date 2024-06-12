@@ -61,8 +61,8 @@ def process_embedding(text, mode: int, model: str ="text-embedding-ada-002") -> 
         #     triple_metadata = {**triple_metadata, **triple[3]}
         #     metadatas.append(triple_metadata)
         # contents = contents + [str(triple[0:3]) for triple in triples]
-        print(contents)
-        print(metadatas)
+        to_log_file(contents)
+        to_log_file(metadatas)
         try:
             embeddings_all = []
             chunk_size = 500
