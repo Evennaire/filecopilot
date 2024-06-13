@@ -68,9 +68,9 @@ function RatingComponent() {
     );
 
     const [correct, setCorrect] = React.useState<boolean | null>(null);
-    const [inputValue, setInputValue] = React.useState<string>('');
+    const [comment, setComment] = React.useState<string>('');
     const [isFinished, setIsFinished] = useState(true);
-
+    const { endQA } = useBehaviorRecorder();
 
 
     // submit事件
@@ -80,16 +80,17 @@ function RatingComponent() {
             alert('请先完成信任评估和正误判断！');
             return;
         }
+
         const userData = {
             trustValues: trustValues,
-            inputValue: inputValue,
+            comment: comment,
             timestamp: new Date().toISOString()
         };
 
-        const jsonData = JSON.stringify(userData);
+        // const jsonData = JSON.stringify(userData);
+        // console.log(jsonData);
+        endQA(correct, trustValues, comment);
 
-        // 输出数据
-        console.log(jsonData);
         setIsFinished(false);
     };
 
@@ -99,7 +100,7 @@ function RatingComponent() {
         <Card style={{ 
             transition: '0.3s ease-in-out', 
             width:'360px', 
-            marginTop: "10px", 
+            margin: "10px", 
             // border: "0px solid #CBD5E1",
             // boxShadow: "0 0 0 0",
             backgroundColor: "rgba(255, 255, 255, 0.6)", // 半透明白色背景
@@ -151,8 +152,8 @@ function RatingComponent() {
                     <Textarea
                         style={{ marginTop: '10px', marginBottom: '10px' }}
                         placeholder="Tell us more..."
-                        value={inputValue}
-                        onChange={(e) => setInputValue(e.target.value)}
+                        value={comment}
+                        onChange={(e) => setComment(e.target.value)}
                     />
                     <div className="flex gap-3" style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'auto' }} >
                         {/* <Button variant="ghost" style={{ cursor: 'pointer', height: '30px' }}>Cancel</Button> */}

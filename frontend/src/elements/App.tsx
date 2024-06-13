@@ -131,6 +131,7 @@ import useBehaviorRecorder from "@/components/behavior-recorder";
 interface Message {
   content: string;
   role: "user" | "assistant" | "process" | "feedback";
+  questionId: string;
   src?: SrcInfo[];
 
   progress?: number;
@@ -363,7 +364,16 @@ function App(): JSX.Element {
   }
 
   // Chatbot消息功能
-  const initMessage = { content: 'What do you want me to do?', role: 'assistant' as const };
+  
+  // const [questionId, setQuestionId] = useState<string>("");
+  const questionId = useRef<string>("");
+  function updateQuestionId() {
+    // setQuestionId(`${new Date().getTime()}_${Math.floor(Math.random() * 1000)}`);
+    // setQuestionId("test")
+    questionId.current = `${new Date().getTime()}_${Math.floor(Math.random() * 1000)}`;
+  }
+  
+  const initMessage = { content: 'What do you want me to do?', role: 'assistant' as const, questionId: questionId.current };
   const [messages, setMessages] = useState<Message[]>([initMessage]);
 
   // 显示过程
@@ -389,15 +399,17 @@ function App(): JSX.Element {
   // 处理用户发消息
   const sendMessage = () => {
     if (userInput.trim() !== "") {
-      const newQuery = { content: userInput, role: 'user' as const/* , timestamp: new Date().toISOString() */ };
+      updateQuestionId();
+      const newQuery = { content: userInput, role: 'user' as const, questionId: questionId.current/* , timestamp: new Date().toISOString() */ };
       setUserInput("");
       setSendingMessage(true); // 发送消息时禁用发送按钮
       setMessages(messages => [...messages, newQuery]);
 
-      startQA(); // 开始计时
+      
+      startQA(questionId.current); // 开始计时
 
       // socket - 发送消息
-      socket_sendMessage('chat_bot_query', { message: userInput, database_name: getConfig().database_name, display_settings: null /*getDisplaySettings()*/ });
+      socket_sendMessage('chat_bot_query', { message: userInput, database_name: getConfig().database_name, display_settings: null /*getDisplaySettings()*/, questionId: questionId.current });
 
       //   axios.postForm(baseURL + '/queryAgent', {
       //     string: userInput.trim()
@@ -479,11 +491,13 @@ function App(): JSX.Element {
           src_row: src.src_row,
           src_col: src.src_col
         }));
-        const newAnswer = { content: JSON.stringify(progressData.message.ans).replace(/"/g, ""), role: 'assistant', src: srcItems };
+        const newAnswer = { content: JSON.stringify(progressData.message.ans).replace(/"/g, ""), role: 'assistant' as const, questionId: questionId.current, src: srcItems };
+        const newFeedback = { content: null, role: 'feedback' as const, questionId: questionId.current };
+        
+        setMessages(messages => [...messages, newAnswer, newFeedback]);
+        // 只保存answer
+        saveNewMessages([newAnswer]);
 
-
-        newMessages.push(newAnswer);
-        // setMessages(messages => [...messages, newAnswer]);
         setSendingMessage(false);
       } else if (progressData.progress <= 100) {
         console.log("<100!");
@@ -501,6 +515,7 @@ function App(): JSX.Element {
           const understandingMessage = {
             content: null,
             role: "process",
+            questionId: questionId.current,
             progress: progressData.progress,
             understanding: progressData.understanding,
           };
@@ -512,6 +527,7 @@ function App(): JSX.Element {
         const progressMessage = {
           content: progressData.message.ans || "Processing...",
           role: "process",
+          questionId: questionId.current,
           progress: progressData.progress,
           stage: progressData.message,
           variant: "Variant0", // 目前定义为psht无序列表点
@@ -523,12 +539,14 @@ function App(): JSX.Element {
       }
       else {
         console.log("else!")
-        const newAnswer = { content: JSON.stringify(progressData), role: 'process' };
+        const newAnswer = { content: JSON.stringify(progressData), role: 'process', questionId };
         newMessages.push(newAnswer);
         // setMessages(messages => [...messages, newAnswer]);
       }
-      saveNewMessages(newMessages);
-      setMessages(messages => [...messages, ...newMessages]);
+      if (newMessages.length > 0) {
+        saveNewMessages(newMessages);
+        setMessages(messages => [...messages, ...newMessages]);
+      };
       
     };
 
@@ -1000,7 +1018,7 @@ function App(): JSX.Element {
                               <p className="text-sm text-muted-foreground">{message.understanding}</p>
                             </Card>
                           </CollapsibleCard> : 
-                          <CollapsibleCard title="历史记录"
+                          <CollapsibleCard title="查询步骤"
                             defaultCollapsed={getDisplayMode("calculationProcess") === "disabled"}
                             onToggle={(isCollapsed) => { if (!isCollapsed) incrementClick("calculationProcess") }}
                             key={index}
@@ -1013,16 +1031,13 @@ function App(): JSX.Element {
                             />
                           </CollapsibleCard>
                         ) : (
-                          <>
-                            <UserMessage
-                              key={index}
-                              message={message}
-                              handleSourceClick={handleSourceClick}
-                            />
-                            { "src" in message &&
-                             <RatingComponent />
-                            }
-                          </>
+                          message.role === 'feedback' ? <RatingComponent /> : 
+                          <UserMessage
+                            key={index}
+                            message={message}
+                            handleSourceClick={handleSourceClick}
+                          />
+                          // { "src" in message && <RatingComponent /> }
                         )
                       ))}
                       <ProcessTitle 
