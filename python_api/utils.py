@@ -11,69 +11,28 @@ import json
 import sys
 import concurrent.futures
 from uuid import uuid4
-# from openai import AzureOpenAI
+from handyllm import OpenAIClient as _OpenAIClient
+
+from dotenv import load_dotenv
+load_dotenv()
 
 log_dir = './logs/'
 if not os.path.exists(log_dir):
     os.mkdir(log_dir)
 
-global_api_key = "REMOVED_SECRET"
-global_api_key_azure = "REMOVED_SECRET"
-global_endpoint_azure = "https://pcg-east-us-2.openai.azure.com/"
+# openai.api_key = os.getenv("OPENAI_API_KEY")
+openai_client = _OpenAIClient()
 
-openai.api_key = global_api_key
-# client = AzureOpenAI(
-#     api_key=global_api_key_azure,
-#     api_version="2023-12-01-preview",
-#     azure_endpoint = global_endpoint_azure,
-# )
-# client = OpenAI(
-#     # This is the default and can be omitted
-#     api_key=global_api_key,
-# )
-
-
-#pinecone_api_key = "REMOVED_SECRET" # csx
-# pinecone_api_key = "REMOVED_SECRET" # 英诺yyw evenyin59@gmail.com
-pinecone_api_key = "REMOVED_SECRET" # Project yyw yin_yw0509@163.com
-# pinecone_api_key = "REMOVED_SECRET" # ywt
-# pinecone_api_key = "REMOVED_SECRET" # ywt2
-pinecone_index_name = "filecopilot"
-
-# By csx:
-# neo4j_uri = "bolt://localhost:7687"
-# neo4j_auth = ("neo4j", "REMOVED_SECRET")
-
-# 英诺yyw: yinyw21@tsinghua.edu.cn
-# neo4j_uri = "neo4j+s://c3fd6c18.databases.neo4j.io:7687"
-# neo4j_auth = ("neo4j", "REMOVED_SECRET")
-
-# By ywt:
-# neo4j_uri = "neo4j+s://27a69d31.databases.neo4j.io:7687"
-# neo4j_auth = ("neo4j", "REMOVED_SECRET")
-
-# # Project:
-# neo4j_uri = "neo4j+s://558ee9c4.databases.neo4j.io:7687"
-# neo4j_auth = ("neo4j", "REMOVED_SECRET")
-
-
-### 服务器上的数据库
-
+# neo4j图数据库只有一个，demo的话数据混在一起存储暂不影响，如果需要另开数据库需要在服务器上设置
 # local (download COMMUNITY from https://neo4j.com/deployment-center/ and deploy)
 # neo4j_uri = "neo4j://localhost:7687"
 # neo4j_auth = ("neo4j", "REMOVED_SECRET")
-
-# neo4j图数据库只有一个，demo的话数据混在一起存储暂不影响，如果需要另开数据库需要在服务器上设置
 neo4j_uri = "neo4j://175.27.154.12:7687"
 neo4j_auth = ("neo4j", "REMOVED_SECRET")
 
-# milvus向量数据库可以开多个
-# milvus_host = "127.0.0.1" # 本地
-milvus_host="101.6.41.93" # 实验室服务器
+milvus_host = "127.0.0.1" # 本地
+# milvus_host="101.6.41.93" # 实验室服务器
 milvus_port = "19530"
-# test: 富佳数据
-# 可以再开别的数据库，比如yn: 英诺数据
-# milvus_collection_name = "test"
 
 # milvus线上数据库
 milvus_endpoint = 'https://in03-39d04ab79f9ffc7.api.gcp-us-west1.zillizcloud.com'
@@ -168,18 +127,32 @@ def gpt4_parallel_api(system, history, parallel=1, model="gpt-4-1106-preview", t
     return response.json()['result'][0]
 
 
+def create_embbedding(input, model='text-embedding-ada-002'):
+    response = openai_client.embeddings(
+        engine=model,
+        input=input,
+    ).call()
+    return response
+
+
 def gpt4_api(system, history, model="gpt-4-1106-preview", temperature=0.2, top_p=0.1, response_format=None):
     """ 返回str，参数为str,List """
     try:  # gpt-4-1106-preview: Returns a maximum of 4,096 output tokens. CONTEXT WINDOW 128,000 tokens
         print("[GPT]: calling gpt4... prompt: " + str([construct_system(system), *history])[:100] + "...")
         to_log_file("[GPT]: calling gpt4... prompt: " + str([construct_system(system), *history]))
-        response = openai.ChatCompletion.create(
-            model=model, 
-            messages=[construct_system(system), *history],
+        prompt = [construct_system(system), *history]
+        response = openai_client.chat(
+            model=model,
+            messages=prompt,
             temperature=temperature,
+            max_tokens=4096,
             top_p=top_p,
+            frequency_penalty=0.0,
+            presence_penalty=0.0,
+            timeout=1200,
+            stream=False,
             response_format=response_format
-        )
+        ).call()
         # response_content = response.choices[0].message.content
         response_content = response["choices"][0]["message"]["content"]
         print("[GPT]: response from gpt4: " + str(response_content)[:100] + "...")
@@ -199,13 +172,19 @@ def gpt4_api_logprobs(system, history, model="gpt-4-1106-preview", temperature=0
     """ 返回str，参数为str,List """
     try:  # gpt-4-1106-preview: Returns a maximum of 4,096 output tokens. CONTEXT WINDOW 128,000 tokens
         print("[GPT]: calling gpt4... prompt: " + str([construct_system(system), *history])[:100] + "...")
-        response = openai.ChatCompletion.create(
-            model=model, 
-            messages=[construct_system(system), *history],
+        prompt = [construct_system(system), *history]
+        response = openai_client.chat(
+            model=model,
+            messages=prompt,
             temperature=temperature,
+            max_tokens=4096,
             top_p=top_p,
-            logprobs=True
-        )
+            frequency_penalty=0.0,
+            presence_penalty=0.0,
+            timeout=1200,
+            stream=False,
+            response_format=None
+        ).call()
         print("[GPT]: response from gpt4: " + str(response)[:100] + "...")
         tokens = []
         probs = []
@@ -229,11 +208,19 @@ def turbo_api(system, history, model="gpt-35-turbo", temperature=0,
     try:
         print("[GPT]: calling gpt3.5... " + str([construct_system(system), *history])[:50] + "...")
         to_log_file("[GPT]: calling gpt3.5... " + str([construct_system(system), *history])[:50] + "...")
-        response = openai.ChatCompletion.create(
-            model=model, 
-            messages=[construct_system(system), *history],
+        prompt = [construct_system(system), *history]
+        response = openai_client.chat(
+            model=model,
+            messages=prompt,
             temperature=temperature,
-            top_p=top_p,)
+            max_tokens=4096,
+            top_p=top_p,
+            frequency_penalty=0.0,
+            presence_penalty=0.0,
+            timeout=1200,
+            stream=False,
+            response_format=None
+        ).call()
         # response_content = response.choices[0].message.content
         response_content = response["choices"][0]["message"]["content"]
         print("[GPT]: response from gpt3.5: " + str(response_content)[:50] + "...")
