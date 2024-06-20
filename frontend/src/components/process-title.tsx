@@ -57,14 +57,14 @@ function ProcessTitle({ stage,variant,show,result}) {
     backgroundColor: "rgba(0,0,0,0)",
     /* backgroundColor: '#ffffff', */
     boxShadow: "0 0 0 0",
-    padding: "10px 20px",
+    padding: "10px 0px",
 
     flexDirection: "row",
     alignItems: "center",
    /*  maxWidth: "75%", */
     width: "100%",
  }}>
-      <div className='process-title flex gap-2' style={{ alignItems: "center" }}>
+      <div className='process-title flex gap-4 mt-2 mb-2' style={{ alignItems: "center" }}>
         <img src={imageSrc} className={variant==="Variant0" ? "w-2 h-2 m-2" : "w-6 h-6"} /* style={{ width: '30px', height: '30px' }} */ />
         <div style={{}}>
           <CardTitle className="font-light text-sm text-muted-foreground" style={{ fontSize: '14px' }}>

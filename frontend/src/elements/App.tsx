@@ -1,5 +1,5 @@
 import * as React from "react"
-import { useState, useEffect,useRef } from "react"
+import { useState, useEffect, useRef } from "react"
 
 //pages
 import DatabasePage from "@/components/pages/database"
@@ -80,6 +80,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from "@/components/ui/toggle-group"
+import { ClockIcon, Share1Icon, QuestionMarkIcon,FileTextIcon } from "@radix-ui/react-icons"
+import { QuestionMarkCircledIcon } from "@radix-ui/react-icons"
 
 import { Progress } from "@/components/ui/progress"
 
@@ -87,9 +93,10 @@ import { Progress } from "@/components/ui/progress"
 
 
 
+
 //radix-icon
-import { ChevronUpIcon, ChevronDownIcon, Pencil1Icon,PaperPlaneIcon,PlusIcon,  Link2Icon, TokensIcon, ShadowInnerIcon, HomeIcon, OpenInNewWindowIcon, CaretSortIcon } from "@radix-ui/react-icons"
-import { TrashIcon,GearIcon,DotsHorizontalIcon } from "@radix-ui/react-icons"
+import { ChevronUpIcon, ChevronDownIcon, Pencil1Icon, PaperPlaneIcon, PlusIcon, Link2Icon, TokensIcon, ShadowInnerIcon, HomeIcon, OpenInNewWindowIcon, CaretSortIcon } from "@radix-ui/react-icons"
+import { TrashIcon, GearIcon, DotsHorizontalIcon } from "@radix-ui/react-icons"
 
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
@@ -129,6 +136,18 @@ import useDisplayManager, { settingsConfig, DisplayOptions } from "@/components/
 // import ExcelViewer from "@/components/excel-viewer"
 // import ExcelRenderer from "@/components/excel-renderer"
 
+
+
+
+
+
+
+
+
+
+
+
+
 interface Message {
   content: string;
   role: string;
@@ -141,115 +160,197 @@ interface Message {
 }
 
 //function UserMessage({ message }: { message: Message }) {
-function UserMessage({ message, handleSourceClick }: { message: Message; handleSourceClick: (srcItem: SrcInfo) => void }) {
-  const style = {
-    container: {
-      display: 'flex',
-      borderRadius: '0.375rem',
-      border: '1px solid #CBD5E1',
-      padding: '6px',
-      backgroundColor: '#F1F5F9',
 
-      fontSize: '0.875rem',
-      boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-    },
-    invoiceNumber: {
-      fontWeight: '500',
-      width: '350px',
-
-      overflow: 'hidden',
-    },
-
-    auditBadge: {
-      cursor: 'pointer',
-      backgroundColor: '#ffffff',
-      fontWeight: '500',
-    },
-  };
-
-  const cardStyle = {
-    marginTop: "10px",
-    /* border: "1.8px solid #CBD5E1", */
-    border: "0px solid #CBD5E1",
-    /* borderRadius: "20px", */
-    /* borderBottomRightRadius: message.role === "user" ? "0px" : "20px", */
-
-    /* borderBottomLeftRadius: message.role === "assistant" ? "0px" : "20px", */
-    backgroundColor: message.role === "user" ? "#FFFFFF" : "rgba(0,0,0,0)",
-    /* backgroundColor: '#ffffff', */
-    boxShadow: "0 0 0 0",
-    padding: "10px 20px",
-
-    flexDirection: "row",
-    alignItems: "center",
-    /*  maxWidth: "75%", */
-    width: "100%",
-
-  };
-
-  const textStyle = {
-    flexGrow: 1,
-    textAlign: message.role === 'user' ? 'right' : 'left',
-  };
-  const timeStyle = {
-    fontSize: '0.75rem',
-    color: '#4A5568',
-    marginLeft: message.role === 'user' ? '0px' : '10px',
-    marginRight: message.role === 'user' ? '10px' : '0px'
-  };
-
-  const { getDisplayMode } = useDisplayManager();
-  // const [showSrc, setShowSrc] = useState(false);
-  const [showSrc, setShowSrc] = useState(getDisplayMode('dataSource') === 'file');
-  useEffect(() => setShowSrc(getDisplayMode('dataSource') === 'file'), [getDisplayMode('dataSource')]);
-
-  const toggleSrc = () => {
-    setShowSrc(prevShowSrc => !prevShowSrc);
-  };
-
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: message.role === 'user' ? 'flex-end' : 'flex-start' }}>
-      <Card style={cardStyle}>
-        <p className="font-semibold text-slate-400 text-sm">{message.role === 'user' ? 'user' : 'FileMind'}</p>
-        <p className="text-sm">{message.content}</p>
-        { getDisplayMode('historicalAccuracy') === 'enabled' && message.role === 'assistant' &&
-          <p className="text-xs text-muted-foreground mt-2">
-            <i>历史准确率：85% {/* TODO 获取实际值 */}</i>
-          </p>
-        }
-        {/* 只显示“查看来源”链接 */}
-        {/* { getDisplayMode('dataSource') === 'file' && message.src && message.src.length > 0 && ( */}
-        { message.src && message.src.length > 0 && (
-          <p className="text-xs text-muted-foreground mt-2" onClick={toggleSrc} style={{ cursor: 'pointer' }}>
-            { showSrc ? '隐藏来源' : '查看来源' }
-          </p>
-        )}
-        {showSrc && message.src && message.src.length > 0 && (
-          <div className="mt-1">
-            <ul>
-              {message.src.map((srcItem, index) => (
-                message.src.findIndex(item => item.src_file_name === srcItem.src_file_name) === index && (
-                  <div className="invoice-item items-center justify-between" style={style.container} key={index}>
-                    <div style={style.invoiceNumber}>{srcItem.src_file_name}</div>
-                    <div onClick={() => handleSourceClick(srcItem)}>
-                      <OpenInNewWindowIcon className="h-4 w-4" />
-                    </div>
-                  </div>
-
-                )/* , Page: {srcItem.src_page}, Row: {srcItem.src_row}, Col: {srcItem.src_col} */
-              ))}
-            </ul>
-          </div>
-        )}
-      </Card>
-
-
-    </div>
-  );
-}
 
 
 function App(): JSX.Element {
+  //responsible
+
+  const [windowWidth, setWindowWidth] = useState(window.innerWidth);
+  const [windowHeight, setWindowHeight] = useState(window.innerHeight);
+
+  useEffect(() => {
+    const handleResize = () => {
+      setWindowWidth(window.innerWidth);
+      setWindowHeight(window.innerHeight);
+    };
+
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+
+
+  const [collapsedState, setCollapsedState] = useState({
+    taskUnderstanding: true,
+    historicalRecords: true,
+    additionalInfo: true
+  });
+
+  const toggleCollapse = (key) => {
+    setCollapsedState((prevState) => ({
+      ...prevState,
+      [key]: !prevState[key]
+    }));
+  };
+
+
+  function UserMessage({ message, handleSourceClick }: { message: Message; handleSourceClick: (srcItem: SrcInfo) => void }) {
+    const style = {
+      container: {
+        display: 'flex',
+        borderRadius: '0.375rem',
+        border: '1px solid #CBD5E1',
+        padding: '6px',
+        backgroundColor: '#F1F5F9',
+
+        fontSize: '0.875rem',
+        boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+      },
+      invoiceNumber: {
+        fontWeight: '500',
+        width: '350px',
+
+        overflow: 'hidden',
+      },
+
+      auditBadge: {
+        cursor: 'pointer',
+        backgroundColor: '#ffffff',
+        fontWeight: '500',
+      },
+    };
+
+    const cardStyle = {
+      
+      /* border: "1.8px solid #CBD5E1", */
+      border:'0px solid #ffffff',
+      
+      /* borderRadius: "20px", */
+      /* borderBottomRightRadius: message.role === "user" ? "0px" : "20px", */
+
+      /* borderBottomLeftRadius: message.role === "assistant" ? "0px" : "20px", */
+      backgroundColor: message.role === "user" ? "#f1f5f9" : "rgba(0,0,0,0)",
+
+      //border: message.role === "user" ? "1px solid #f1f5f9" : "0px solid",
+
+      /* backgroundColor: '#ffffff', */
+      boxShadow: "0 0 0 0",
+      padding: "10px 20px",
+
+      
+      /*  maxWidth: "75%", */
+      
+
+    };
+
+    
+
+    const { getDisplayMode } = useDisplayManager();
+    // const [showSrc, setShowSrc] = useState(false);
+    const [showSrc, setShowSrc] = useState(getDisplayMode('dataSource') === 'file');
+    useEffect(() => setShowSrc(getDisplayMode('dataSource') === 'file'), [getDisplayMode('dataSource')]);
+
+    const toggleSrc = () => {
+      setShowSrc(prevShowSrc => !prevShowSrc);
+    };
+
+    return (
+      <div className='gap-2' style={{float:'left',width:windowWidth-260,
+      backgroundColor: message.role === 'user' ? '#f1f5f9' : 'inherit',
+borderRadius:'10px'
+      }} >
+
+  <div className=" mt-5" style={{ width:'20px',height:'20px',float:'left' }}>
+    {message.role === 'assistant' && <img src={icon} style={{ width: '100%' }} />}
+  </div>
+
+  <div style={{width:windowWidth-280,float:'left'}}>
+    
+    <Card style={cardStyle}>
+      <p className="font-semibold text-slate-400 text-sm">{message.role === 'user' ? 'user' : 'Copilot'}</p>
+      <p className="text-sm">{message.content}</p>
+      {getDisplayMode('historicalAccuracy') === 'enabled' && message.role === 'assistant' &&
+        <p className="text-xs text-muted-foreground mt-2">
+          <i>历史准确率：85% {/* TODO 获取实际值 */}</i>
+        </p>
+      }
+      {/* 只显示“查看来源”链接 */}
+      {/* { getDisplayMode('dataSource') === 'file' && message.src && message.src.length > 0 && ( */}
+      {message.src && message.src.length > 0 && (
+        <p className="text-xs text-muted-foreground mt-2" onClick={toggleSrc} style={{ cursor: 'pointer' }}>
+          {showSrc ? '隐藏来源' : '查看来源'}
+        </p>
+      )}
+      {showSrc && message.src && message.src.length > 0 && (
+        <div className="mt-1">
+          <ul>
+            {message.src.map((srcItem, index) => (
+              message.src.findIndex(item => item.src_file_name === srcItem.src_file_name) === index && (
+                <div className="invoice-item items-center justify-between" style={style.container} key={index}>
+                  <div style={style.invoiceNumber}>{srcItem.src_file_name}</div>
+                  <div onClick={() => handleSourceClick(srcItem)}>
+                    <OpenInNewWindowIcon className="h-4 w-4" />
+                  </div>
+                </div>
+
+              )/* , Page: {srcItem.src_page}, Row: {srcItem.src_row}, Col: {srcItem.src_col} */
+            ))}
+          </ul>
+        </div>
+
+      )}
+      {message.progress < 100 && message.understanding &&
+            <CollapsibleCard
+              key={index}
+              title="任务理解"
+              isCollapsed={collapsedState.taskUnderstanding}
+              toggleCollapse={() => toggleCollapse('taskUnderstanding')}
+          />}
+      {message.role === 'assistant' &&
+        <div className="flex mt-2" style={{ width: windowWidth }}>
+          <ToggleGroup size={"sm"} type="multiple" variant="outline" className="flex mt-2">
+            <ToggleGroupItem
+              value="taskUnderstanding"
+              aria-label="Task Understanding"
+              className=""
+              onClick={() => toggleCollapse('taskUnderstanding')}
+              style={{ borderRadius: '20px' }}
+            >
+              <QuestionMarkIcon className="h-4 w-4" />
+            </ToggleGroupItem>
+            <ToggleGroupItem
+              value="historicalRecords"
+              aria-label="Historical Records"
+              className=""
+              onClick={() => toggleCollapse('additionalInfo')}
+              style={{ borderRadius: '20px' }}
+            >
+              <FileTextIcon className="h-4 w-4" />
+            </ToggleGroupItem>
+            <ToggleGroupItem
+              value="additionalInfo"
+              aria-label="Additional Info"
+              className=""
+              onClick={() => toggleCollapse('historicalRecords')}
+              style={{ borderRadius: '20px' }}
+            >
+              <ClockIcon className="h-4 w-4" />
+            </ToggleGroupItem>
+          </ToggleGroup>
+        </div>
+      }
+
+    </Card>
+  </div>
+
+  
+</div>
+
+    );
+  }
+
+
   const baseURL = getConfig().baseURL;
   const [userInput, setUserInput] = useState("");
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -407,20 +508,20 @@ function App(): JSX.Element {
   };
 
   const updateChatHistory = () => {
-    axios.get(baseURL + '/getChatHistory', { 
+    axios.get(baseURL + '/getChatHistory', {
       params: { database_name: getConfig().database_name }
     })
-    .then((response) => {
-      if (response.status === 200) {
-        const history = response.data['payload'];
-        console.log('聊天历史:', history);
-        // 用 initMessage
-        setMessages([initMessage, ...history]);
+      .then((response) => {
+        if (response.status === 200) {
+          const history = response.data['payload'];
+          console.log('聊天历史:', history);
+          // 用 initMessage
+          setMessages([initMessage, ...history]);
 
-      } else {
-        console.error('获取聊天历史失败:', response.data['message']);
-      }
-    })
+        } else {
+          console.error('获取聊天历史失败:', response.data['message']);
+        }
+      })
   }
 
   useEffect(() => {
@@ -441,10 +542,10 @@ function App(): JSX.Element {
   const saveNewMessages = async (messages) => {
     const database_name = getConfig().database_name;
     console.log("messages=", messages)
-    axios.post(`${baseURL}/addChatRecords`, {messages: messages, database_name: database_name }, { headers: { 'Content-Type': 'application/json' }})
-    .then((response) => {
+    axios.post(`${baseURL}/addChatRecords`, { messages: messages, database_name: database_name }, { headers: { 'Content-Type': 'application/json' } })
+      .then((response) => {
         if (response.data['status'] === 200) console.log("new messages saved");
-    })
+      })
   }
 
   // 过程可视化
@@ -522,7 +623,7 @@ function App(): JSX.Element {
       }
       saveNewMessages(newMessages);
       setMessages(messages => [...messages, ...newMessages]);
-      
+
     };
 
     const token = 'chat_bot_answer_progress';
@@ -690,20 +791,7 @@ function App(): JSX.Element {
 
 
 
-  //responsible
 
-  const [windowWidth, setWindowWidth] = useState(window.innerWidth);
-  const [windowHeight, setWindowHeight] = useState(window.innerHeight);
-
-  useEffect(() => {
-    const handleResize = () => {
-      setWindowWidth(window.innerWidth);
-      setWindowHeight(window.innerHeight);
-    };
-
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
 
   const panelGroupStyle = {
     width: windowWidth - 250, // For example, subtract 250px for a sidebar or other UI elements
@@ -762,18 +850,18 @@ function App(): JSX.Element {
     scrollToBottom();
   }, [messages]);
 
-  
+
 
 
   return (
     <main className="flex justify-between" style={{ backgroundColor: "", margin: 0, padding: 0 }}>
-      <div>
+      <div className="">
         <div className="flex justify-between items-center" style={{}}>
           <div className="flex px-4 py-4 items-center gap-2">
             <div >
               <img src={icon} className="h-3"></img>
             </div>
-            <h4 className="font-semibold tracking-tight">FileMind.ai</h4></div>
+            <h4 className="font-semibold tracking-tight ">Trust RAG</h4></div>
           <Tabs defaultValue="cn" className="mr-2" onValueChange={handleLanguageChange} style={{ padding: '2px', margin: 0 }}>
             <TabsList className="mr-2" style={{ padding: '4px', height: '70%' }}>
               <TabsTrigger className="text-xs" value="cn" style={{ margin: 0, padding: '4px' }}>CN</TabsTrigger>
@@ -785,13 +873,13 @@ function App(): JSX.Element {
         <Separator />
 
 
-        <Card className="m-2" style={{ float: 'left', width: '210px', border: '0px', borderLeft: '0px', borderRadius: '0', boxShadow: '0 0 0 0',position:'relative',top:'20px'}} >
-          <div className='container p-6'>
+        <Card className="m-2" style={{ float: 'left', width: '210px', border: '0px', borderLeft: '0px', borderRadius: '0', boxShadow: '0 0 0 0', position: 'relative', top: '20px', backgroundColor: 'rgba(255,255,255,0)' }} >
+          <div className='container p-6 '>
             <NavigationMenu orientation='vertical' className='p-2 h-5 py-6' style={{ width: '100%' }}>
               <NavigationMenuList className='flex-col gap-2 p-0 m-0 space-x-0' >
-              
+
                 <NavigationMenuItem >
-                  <NavigationMenuTrigger className="gap-2 justify-start" style={{ width: '200px' }} onClick={handleNavigateToHome}>
+                  <NavigationMenuTrigger className="gap-2 justify-start text-slate-50 bg-slate-900" style={{ width: '200px', backgroundColor: '#0f172a', color: '#ffffff' }} onClick={handleNavigateToHome}>
                     <HomeIcon className="w-4 h-4" />
                     {language === 'en' ? 'Home' : ' 主页'}</NavigationMenuTrigger>
                 </NavigationMenuItem>
@@ -800,56 +888,56 @@ function App(): JSX.Element {
                     <TokensIcon className="w-4 h-4" />
                     {language === 'en' ? 'Database' : '数据库'}</NavigationMenuTrigger>
                 </NavigationMenuItem>
-                
+
                 <AlertDialog>
-        <AlertDialogTrigger asChild>
-        <NavigationMenuItem >
-                  <NavigationMenuTrigger className="gap-2 justify-start" style={{ width: '200px' }}>
-                    <GearIcon className="w-4 h-4" />
-                    {language === 'en' ? 'Settings' : ' 设置'}</NavigationMenuTrigger>
-                </NavigationMenuItem>
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>显示模式设置</AlertDialogTitle>
-            <Separator />
-            <AlertDialogDescription>
-            <div className="my-10">
-            
-            
-            {Object.entries(settingsConfig).map(([key, { label, options }]) => (
-              <div key={key} className="m-2">
-                <label>{label}:</label>
-                <RadioGroup
-                  orientation="vertical"
-                  defaultValue={getDisplayMode(key as keyof DisplayOptions)}
-                  onValueChange={(value) => {
-                    setDisplayMode(key as keyof DisplayOptions, value as DisplayOptions[keyof DisplayOptions]);
-                    logDisplaySettings();
-                  }}
-                >
-                  {options.map(option => (
-                    <div key={option.value} className="flex items-center space-x-2 mx-4">
-                      <RadioGroupItem value={option.value} id={`${key}-${option}`} />
-                      <Label htmlFor={`${key}-${option}`}>{option.label}</Label>
-                    </div>
-                  ))}
-                </RadioGroup>
-              </div>
-            ))}
-          </div>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogAction>确定</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <NavigationMenuItem >
+                      <NavigationMenuTrigger className="gap-2 justify-start" style={{ width: '200px' }}>
+                        <GearIcon className="w-4 h-4" />
+                        {language === 'en' ? 'Settings' : ' 设置'}</NavigationMenuTrigger>
+                    </NavigationMenuItem>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>显示模式设置</AlertDialogTitle>
+                      <Separator />
+                      <AlertDialogDescription>
+                        <div className="my-10">
+
+
+                          {Object.entries(settingsConfig).map(([key, { label, options }]) => (
+                            <div key={key} className="m-2">
+                              <label>{label}:</label>
+                              <RadioGroup
+                                orientation="vertical"
+                                defaultValue={getDisplayMode(key as keyof DisplayOptions)}
+                                onValueChange={(value) => {
+                                  setDisplayMode(key as keyof DisplayOptions, value as DisplayOptions[keyof DisplayOptions]);
+                                  logDisplaySettings();
+                                }}
+                              >
+                                {options.map(option => (
+                                  <div key={option.value} className="flex items-center space-x-2 mx-4">
+                                    <RadioGroupItem value={option.value} id={`${key}-${option}`} />
+                                    <Label htmlFor={`${key}-${option}`}>{option.label}</Label>
+                                  </div>
+                                ))}
+                              </RadioGroup>
+                            </div>
+                          ))}
+                        </div>
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogAction>确定</AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
               </NavigationMenuList>
             </NavigationMenu>
           </div>
 
-          
+
           {/* <div className="my-10">
             <b>显示模式设置</b>
             {Object.entries(settingsConfig).map(([key, { label, options }]) => (
@@ -873,7 +961,7 @@ function App(): JSX.Element {
               </div>
             ))}
           </div> */}
-          
+
 
         </Card>
         <div>
@@ -881,13 +969,13 @@ function App(): JSX.Element {
             className="container justify-between items-center flex-box"
             style={{ position: "fixed", bottom: 0, left: 0, borderRadius: "4px" }}
           >
-            <div
+            <Card
               className="container py-2 px-2 m-4 gap-2 items-center flex"
               style={{
                 position: "fixed",
                 bottom: 0,
                 left: 0,
-                border: "1px solid #e3e8ef",
+
                 borderRadius: "8px",
                 width: "194px",
               }}
@@ -917,7 +1005,7 @@ function App(): JSX.Element {
                   </option>
                 ))}
               </select>
-            </div>
+            </Card>
           </div>
         </div>
 
@@ -933,15 +1021,14 @@ function App(): JSX.Element {
           {!showDB ? (
 
 
-            <div className="justify-between items-center bg-slate-50" style={{ width: windowWidth - 210, height: windowHeight, margin: 0, padding: 0, float: 'left', }}>
+            <div className="justify-between items-center" style={{ width: windowWidth - 210, height: windowHeight, margin: 0, padding: 0, float: 'left', }}>
 
 
               <div className="" style={{}}>
                 <div className="justify-between items-center">
                   {/* header */}
-                  <div className="flex justify-between items-center px-4 py-4" style={{ backgroundColor: '#ffffff' }}>
-
-                    <h4 className="scroll-m-20 text-base font-normal tracking-tight px-4">{language === 'en' ? 'My Copilot' : '我的文件助手'}</h4>
+                  <div className="flex justify-between items-center px-4 py-4 text-slate-700 sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/30" style={{position:'fixed',width:windowWidth - 210 }}>
+                    <h4 className="scroll-m-20 text-base font-semibold tracking-tight px-4 text-s">{language === 'en' ? 'My Copilot' : '我的文件助手'}</h4>
                     {/* 原数据库选择UI */}
 
                     {/* <div className="flex round-md justify-between items-center " style={{ backgroundColor: "#e3e8ef", borderRadius: '10px', paddingLeft: '10px', paddingRight: '10px', marginRight: '10px' }}>
@@ -954,69 +1041,83 @@ function App(): JSX.Element {
                         ))}
                       </select>
                     </div> */}
-                    
-                    
+
+
                     <DropdownMenu>
                       <DropdownMenuTrigger>
-                        <DotsHorizontalIcon className="mx-4 h-4 w-4" style={{cursor:'pointer'}}/>
+                        <DotsHorizontalIcon className="mx-4 h-4 w-4" style={{ cursor: 'pointer' }} />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent className="mx-2">
-                        <DropdownMenuLabel>{language==="en"?'Actions':'操作'}</DropdownMenuLabel>
+                        <DropdownMenuLabel>{language === "en" ? 'Actions' : '操作'}</DropdownMenuLabel>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={handleClearChatHistory} style={{color:'red'}}>
-                        
-                          <TrashIcon style={{color:'red'}} />
-                          {language==="en"?'Delete Chat History':'清空聊天记录'}</DropdownMenuItem>
+                        <DropdownMenuItem onClick={handleClearChatHistory} style={{ color: 'red' }}>
+
+                          <TrashIcon style={{ color: 'red' }} />
+                          {language === "en" ? 'Delete Chat History' : '清空聊天记录'}</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
-
+                  
                   </div>
-                  <Separator />
+                  
 
                   <ScrollArea
                     key={refreshFlag}
-                    className="rounded-md px-4 items-center justify-center"
-                    style={{ height: windowHeight * 0.76, width: windowWidth - 220 }}
+                    className="rounded-md px-4 items-center justify-center mt-4"
+                    style={{ height: windowHeight*0.86, width: windowWidth - 220 }}
                     ref={chatAreaRef}
                   >
                     <div className="chat-area">
-                      {messages.map((message, index) => (
-                        message.progress < 100 ? (
-                          // getDisplayMode("calculationProcess") !== "disabled" &&
-                          message.understanding ?
-                          <CollapsibleCard title="任务理解" defaultCollapsed={getDisplayMode("problemUnderstanding") === "disabled"} key={index}>
-                            <Card style={{padding: "0px 20px 20px", backgroundColor: "rgba(0,0,0,0)", border: "0px", boxShadow: "0 0 0 0"}}>
-                              <p className="text-sm text-muted-foreground">{message.understanding}</p>
-                            </Card>
-                          </CollapsibleCard> : 
-                          <CollapsibleCard title="历史记录" defaultCollapsed={getDisplayMode("calculationProcess") === "disabled"} key={index}>
-                            <ProcessTitle
-                              stage={message.stage}
-                              variant={message.variant}
-                              show={"block"}
-                              result={message.result}
-                            />
-                          </CollapsibleCard>
-                        ) : (
-                          <UserMessage
-                            key={index}
-                            message={message}
-                            handleSourceClick={handleSourceClick}
-                          />
-                        )
-                      ))}
-                      <ProcessTitle 
+                    {messages.map((message, index) => (
+        message.progress < 100 ? (
+          message.understanding ?
+          <div className="" style={{float:'left',width:windowWidth-210}}>
+            <CollapsibleCard
+              key={index}
+              title="任务理解"
+              isCollapsed={collapsedState.taskUnderstanding}
+              toggleCollapse={() => toggleCollapse('taskUnderstanding')}
+            >
+            <div className='process-title flex gap-4 mt-2 mb-2' style={{ alignItems: "center" }}>
+        <QuestionMarkCircledIcon className="w-3 h-3" /* style={{ width: '30px', height: '30px' }} */ />
+           <p className="text-sm text-muted-foreground">{message.understanding}</p>
+            </div>
+            </CollapsibleCard>
+            </div> :
+             <div className="" style={{float:'left',width:windowWidth-210}}>
+            <CollapsibleCard
+              key={index}
+              title="历史记录"
+              isCollapsed={collapsedState.historicalRecords}
+              toggleCollapse={() => toggleCollapse('historicalRecords')}
+            >
+              <ProcessTitle
+                stage={message.stage}
+                variant={message.variant}
+                show={"block"}
+                result={message.result}
+              />
+            </CollapsibleCard>
+            </div>
+        ) : (
+          <UserMessage
+            key={index}
+            message={message}
+            handleSourceClick={handleSourceClick}
+          />
+        )
+      ))}
+                      <ProcessTitle
                         stage={getDisplayMode("calculationProcess") !== "disabled" ? pstage : "小助手为您全力查询中"}
                         variant={processTitleVariant}
                         show={processTitleShow}
-                        
+
                       />
 
                       <div style={{ marginTop: "38px" }}></div>
                     </div>
                   </ScrollArea>
 
-                  <div className="send-area flex gap-2" style={{ position: 'fixed', bottom: 0, right: 0, width: windowWidth - 220, padding: '10px' }}>
+                  <div className="send-area flex gap-2 " style={{ position: 'fixed', bottom: 0, right: 0, width: windowWidth - 228, padding: '10px' ,backgroundColor:'#ffffff'}}>
                     <Button variant="ghost" size="icon" disabled={sendingMessage} onClick={() => sendMessage()}>
                       <Link2Icon className="h-4 w-4" />
                     </Button>
@@ -1075,13 +1176,13 @@ function App(): JSX.Element {
                   <div className="space-y-2 mt-2">
                     <div className="flex gap-3">
                     </div>
-                    <Button variant="outline" style={{boxShadow: '0 2px 4px rgba(0,0,0,0.1)',borderRadius:'18px'}}
-              onClick={handleUploadClick}
-              >
-                <PlusIcon className="h-4 w-4" />
-              {language==='en'?"Choose Files":"选择新文件"}
-            </Button>
-                    <Input type="file" id="choose_file"  multiple onChange={handleFileChange} style={{ marginBottom: '10px', cursor: 'pointer',display:'none' }} />
+                    <Button variant="outline" style={{ boxShadow: '0 2px 4px rgba(0,0,0,0.1)', borderRadius: '18px' }}
+                      onClick={handleUploadClick}
+                    >
+                      <PlusIcon className="h-4 w-4" />
+                      {language === 'en' ? "Choose Files" : "选择新文件"}
+                    </Button>
+                    <Input type="file" id="choose_file" multiple onChange={handleFileChange} style={{ marginBottom: '10px', cursor: 'pointer', display: 'none' }} />
 
                   </div>
                   <ScrollArea style={{ height: windowHeight * 0.3 }} className="space-y-2">
@@ -1104,7 +1205,7 @@ function App(): JSX.Element {
                             width: '300px',
                             backgroundColor: '',
                             color: '',
-                            transition:'2s ease-in-out'
+                            transition: '2s ease-in-out'
                           }}
                         >
                           <CardHeader className="text-slate-900 py-2 font-medium" style={{ alignItems: 'center' }}>
@@ -1118,56 +1219,56 @@ function App(): JSX.Element {
                           <Separator />
                           {/* {isExpanded && ( */}
                           <div className={`transition-height duration-100 ease-in-out ${isExpanded ? 'max-h-screen' : 'max-h-0'}`} style={{ overflow: 'hidden' }}>
-    
+
                             <div>
-                            <div className="m-2">
-                              <ScrollArea className="max-h-32" style={{ width: '100%', overflowY: 'scroll' }}>
-                                {files.map((file, index) => (
-                                  <Daishangchuan key={index} index={index} filename={file.name} filesize={file.size} />
-                                ))}
-                              </ScrollArea>
-                            </div>
-                            <div className="m-2">
-                              {progress.map((msg, index) => {
-                                //尝试解析
-                                let progressData;
-                                try {
-                                  progressData = JSON.parse(msg);
-                                } catch (error) {
-                                  console.error('无法解析消息字符串为 JSON 对象:', error);
-                                  return null;
-                                }
+                              <div className="m-2">
+                                <ScrollArea className="max-h-32" style={{ width: '100%', overflowY: 'scroll' }}>
+                                  {files.map((file, index) => (
+                                    <Daishangchuan key={index} index={index} filename={file.name} filesize={file.size} />
+                                  ))}
+                                </ScrollArea>
+                              </div>
+                              <div className="m-2">
+                                {progress.map((msg, index) => {
+                                  //尝试解析
+                                  let progressData;
+                                  try {
+                                    progressData = JSON.parse(msg);
+                                  } catch (error) {
+                                    console.error('无法解析消息字符串为 JSON 对象:', error);
+                                    return null;
+                                  }
 
-                                //从json获取progress值
-                                const progressValue = progressData.progress;
-                                const progressInfo = progressData.message;
+                                  //从json获取progress值
+                                  const progressValue = progressData.progress;
+                                  const progressInfo = progressData.message;
 
-                                //渲染ui
-                                if (progressValue < 100) {
-                                  return (
-                                    <div key={index} className="m-2">
-                                      <CardDescription className="text-slate-900">{progressInfo}</CardDescription>
-                                      <Progress value={progressValue} style={{ height: '10px', marginTop: '6px' }} />
-                                    </div>
-                                  );
-                                } else if (progressValue >= 100) {
-                                  return (
-                                    <div key={index} className="m-2 gap-2" style={{ display: 'flex', justifyItems: 'right',marginLeft: 'auto'}}>
-                                      <CardDescription className="text-slate-900">上传完成</CardDescription>
-                                      <img src={ful} className="w-4 h-4" />
-                                    </div>
-                                  )
-                                } else {
-                                  return <div></div>
-                                }
-                              })}
-                              <div className="flex" variant="outline" style={{width:'100%',right:'0'}}>
-                                <Button onClick={handleUpload}>上传已选文件</Button>
+                                  //渲染ui
+                                  if (progressValue < 100) {
+                                    return (
+                                      <div key={index} className="m-2">
+                                        <CardDescription className="text-slate-900">{progressInfo}</CardDescription>
+                                        <Progress value={progressValue} style={{ height: '10px', marginTop: '6px' }} />
+                                      </div>
+                                    );
+                                  } else if (progressValue >= 100) {
+                                    return (
+                                      <div key={index} className="m-2 gap-2" style={{ display: 'flex', justifyItems: 'right', marginLeft: 'auto' }}>
+                                        <CardDescription className="text-slate-900">上传完成</CardDescription>
+                                        <img src={ful} className="w-4 h-4" />
+                                      </div>
+                                    )
+                                  } else {
+                                    return <div></div>
+                                  }
+                                })}
+                                <div className="flex" variant="outline" style={{ width: '100%', right: '0' }}>
+                                  <Button onClick={handleUpload}>上传已选文件</Button>
+                                </div>
                               </div>
                             </div>
-                            </div>
-                            </div>
-                          
+                          </div>
+
 
                         </Card>
                       ) : (

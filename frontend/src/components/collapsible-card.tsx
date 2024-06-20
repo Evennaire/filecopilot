@@ -2,29 +2,23 @@ import React, { useState, useEffect, ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { ChevronDownIcon, ChevronUpIcon } from '@radix-ui/react-icons';
 
+
+
 interface CollapsibleCardProps {
   children: ReactNode;
   title: string;
-  defaultCollapsed?: boolean;
+  isCollapsed: boolean;
+  toggleCollapse: () => void;
 }
 
-const CollapsibleCard: React.FC<CollapsibleCardProps> = ({ children, title, defaultCollapsed=true }) => {
-  const [isCollapsed, setIsCollapsed] = useState(defaultCollapsed);
-  useEffect(() => {
-    setIsCollapsed(defaultCollapsed);
-  }, [defaultCollapsed]);
-
-  const toggleCollapse = () => setIsCollapsed(!isCollapsed);
-
+const CollapsibleCard: React.FC<CollapsibleCardProps> = ({ children, title, isCollapsed, toggleCollapse }) => {
   return (
-    <div className="gap-1" style={{marginBottom:'-20px'}}>
-      <Button variant="ghost" size="sm" onClick={toggleCollapse} className="flex items-center ml-2 mt-2 p-2" style={{ flexDirection: "row", alignItems: "center" }}>
+    <div className="gap-1" style={{ marginBottom: '-20px' }}>
+      {/* <div className="flex items-center ml-2 mt-2 p-2" onClick={toggleCollapse} style={{ cursor: 'pointer' }}>
         {isCollapsed ? <ChevronDownIcon className="w-4 h-4" /> : <ChevronUpIcon className="w-4 h-4" />}
-        {/* <p>历史记录</p> */}
         <p>{title}</p>
-      </Button>
+      </div> */}
       {!isCollapsed && (
-        // <div style={{ padding: '10px' }}>
         <div>
           {children}
         </div>
