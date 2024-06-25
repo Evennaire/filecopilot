@@ -203,7 +203,7 @@ def get_answer2(query, database_name, question_id, display_settings=None, histor
     start_time = log_step_time(start_time, "generate_query_keys")
 
     result = "查询的关键词序列有：" + str(strategy["queries"]) if "queries" in strategy else ""
-    result += "需要精确且完整查询的关键词：" + str(strategy["bool"]) if "bool" in strategy else ""
+    result += "\n需要精确且完整查询的关键词：" + str(strategy["bool"]) if "bool" in strategy else ""
     understanding = strategy["understanding"] if "understanding" in strategy else ""
     # yield {'progress': 30, 'message': 'STEP 1 分析待查关键词 done', 'result': str(strategy)}
     yield {'progress': 30, 'message': 'STEP 1 分析待查关键词 done', 'result': result, 'understanding': understanding}

@@ -81,7 +81,7 @@ function ProcessTitle({ stage,variant,show,result}) {
       {/* { context_enabled && showMoreInfo && ( */}
       { showMoreInfo && (
         <div className="more-info flex w-[160] justify-between px-4 light-scrollbar" style={{ maxHeight: '80px', overflowY: "auto", marginLeft: '30px' }}>
-          <div className="w-[50] text-sm text-muted-foreground" style={{ width: "80%" }}>
+          <div className="w-[50] text-sm text-muted-foreground" style={{ width: "80%", whiteSpace: 'pre-wrap' }}>
             {result}
           </div>
           {/* <p className="text-sm text-muted-foreground">13:21</p> */}
