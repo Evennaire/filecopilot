@@ -2,7 +2,7 @@
 from utils import *
 from db_manager import DBManager
 import numpy as np
-openai.api_key = global_api_key
+# openai.api_key = global_api_key
 
 # 原测试用
 # standard = {
@@ -245,10 +245,7 @@ test_keys["YKY"] = ['商誉', '筹资活动现金流入小计', '预付款项', 
 
 
 def generate_embeddings(input_list):
-    response = openai.Embedding.create(
-                model="text-embedding-ada-002",
-                input=input_list
-            )
+    response = create_embbedding(input_list)
     if response and 'data' in response and len(response['data']):
         vectors = [item['embedding'] for item in response['data']]
         assert len(vectors) == len(input_list)
@@ -399,6 +396,8 @@ def filter_by_similarity(embeddings, keys, database_name):
     standard_left = DBManager.get_standard_keys_list(database_name).copy()
 
     for key0 in keys:
+        if not key0:
+            continue
         embed0 = embeddings[key0]
 
         similarities = []

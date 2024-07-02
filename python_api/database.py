@@ -14,10 +14,11 @@ def hash(content) -> str:
     return hash_obj.hexdigest()
 
 def init_db() -> pinecone.index.Index:
-    openai.api_key = global_api_key
-    pinecone.init(api_key=pinecone_api_key, environment="gcp-starter")
-    index = pinecone.Index(pinecone_index_name)
-    return index
+    # openai.api_key = global_api_key
+    # pinecone.init(api_key=pinecone_api_key, environment="gcp-starter")
+    # index = pinecone.Index(pinecone_index_name)
+    # return index
+    pass
 
 def store_to_db(embeddings: Dict[str, List]) -> int:
     # 初始化 Pinecone

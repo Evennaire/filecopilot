@@ -19,7 +19,9 @@ from flask_sockets import Sockets, Rule
 from flask_cors import CORS
 from readpdf_scanned import readpdf_scanned
 from milvus import clear_db, get_index_from_milvus, set_milvus_index, delete_existing_vectors_by_metadata_id, init_db
+from db_manager import DBManager
 from graph_database import clear_graphdb
+import datetime
 
 from gevent import monkey
 monkey.patch_all()
@@ -71,6 +73,8 @@ def echo_socket(ws):
                 handle_upload(message_body, response_method)
             elif message_token == 'ping':
                 response_method('pong', '')
+            elif message_token == 'log':
+                frontend_log(message_body['content'])
     except Exception as e:
         print(e)
     finally:
@@ -79,6 +83,11 @@ def echo_socket(ws):
 
 sockets.url_map.add(Rule('/echo', endpoint=echo_socket, websocket=True))
 
+def frontend_log(log_content):
+    timestamp = datetime.datetime.fromtimestamp(time.time()).strftime("%Y-%m-%d %H:%M:%S")
+    log_line = f"[{timestamp}] {log_content}\n"
+    with open(os.path.join(record_dir, 'record.txt'), mode='a', encoding='utf-8') as f:
+        f.write(log_line)
 
 # @socketio.on('chat_bot_query')
 def chat_bot_query(data, response_method):
@@ -86,9 +95,11 @@ def chat_bot_query(data, response_method):
     content = data['message']
     database_name = data['database_name']
     display_settings = data['display_settings']
+    question_id = data['questionId']
     print(content, database_name)
+    frontend_log("QUESTION, " + content)
     start_time = time.time()
-    for progress_update in get_answer2(content, database_name, display_settings):
+    for progress_update in get_answer2(content, database_name, question_id, display_settings):
         print("sent: " + str(progress_update))
         response_method('chat_bot_answer_progress', progress_update)
     print(f"Query time: {time.time() - start_time} s")
@@ -330,6 +341,30 @@ def add_file_into_db(json_contents, all_formulas_with_src, all_sheets_info, data
 
 # =============== HTTP ================
 
+def response_success(payload={}, print_response=False):
+    response = {
+        'status': 200,
+        'message': "success",
+        'payload': payload
+    }
+    if print_response:
+        print(response)
+    return response
+
+def response_error(status, message):
+    return {
+        'status': status,
+        'message': message,
+        'payload': {}
+    }
+
+def response_400(message):
+    return response_error(400, message)
+
+def response_404(message):
+    return response_error(404, message)
+
+
 @app.route("/")
 def hello_world():
     return "<p>Hello, World!</p>"
@@ -343,16 +378,12 @@ def report_http():
     }
 
     if 'file' not in request.files:
-        response['status'] = 400
-        response['message'] = "No file part"
-        return response
+        return response_400("No file part")
 
     file = request.files['file']
 
     if file.filename == '':
-        response['status'] = 400
-        response['message'] = "No selected file"
-        return response
+        return response_400("No selected file")
     
     file_path = os.path.join(app.config['UPLOAD_FOLDER'], file.filename)
     file.save(file_path)
@@ -375,9 +406,7 @@ def report_http():
             try:
                 readpdf_scanned(file_path, tmpDir, excel_path)
             except:
-                response['status'] = 400
-                response['message'] = "Reading pdf failed"
-                return response
+                return response_400("Reading pdf failed")
     elif file_path.endswith(".xlsx"):
         # 0. 清空数据库
         clear_db()
@@ -388,9 +417,7 @@ def report_http():
         json_path = os.path.splitext(file_path)[0] + ".json"
     
     else:
-        response['status'] = 400
-        response['message'] = "Invalid file type. Currently we only support xlsx, xls, docx and pdf"
-        return response
+        return response_400("Invalid file type. Currently we only support xlsx, xls, docx and pdf")
 
 
     # 1.2 excel转json
@@ -434,33 +461,20 @@ def report_http():
 
 @app.route("/processFile", methods=['POST'])
 def processFile_http():
-    response = {
-        'status': 200,
-        'message': "success",
-        'payload': {}
-    }
-
     if 'file' not in request.files:
-        response['status'] = 400
-        response['message'] = "No file part"
-        return response
+        return response_400("No file part")
 
     file = request.files['file']
 
     if file.filename == '':
-        response['status'] = 400
-        response['message'] = "No selected file"
-        return response
+        return response_400("No selected file")
 
     local_path = request.form.get("filepath")
     if not local_path:
-        response['status'] = 400
-        response['message'] = "No local filepath"
-        return response
+        return response_400("No local filepath")
     
     file_path = os.path.join(app.config['UPLOAD_FOLDER'], file.filename)
     file.save(file_path)
-    
 
     for progress_message in process_file(file.filename, file_path, local_path):
         if progress_message['progress'] == 100:
@@ -471,49 +485,28 @@ def processFile_http():
             pass
 
     if res:
-        response['payload'] = res
+        return response_success(res)
     else:
-        response['status'] = 400
-        response['message'] = "Invalid file type. Currently we only support xlsx, xls, docx and pdf"
-    
-    return response
+        return response_400("Invalid file type. Currently we only support xlsx, xls, docx and pdf")
 
 
 
 @app.route("/createEmbedding", methods=['POST'])
 def create_embedding_http():
-    response = {
-        'status': 200,
-        'message': "success",
-        'payload': {}
-    }
-
     contents = request.form.get("stringList")
     if not contents:
-        response['status'] = 400
-        response['message'] = "No content"
-        return response
+        return response_400("No content")
 
     json_contents = json.loads(contents)
     res = create_embedding(json_contents)
-    response['payload'] = res
-    return response
+    return response_success(res)
 
 
 @app.route("/queryAgent", methods=['POST'])
 def query_agent():
-    response = {
-        'status': 200,
-        'message': "success",
-        'payload': {}
-    }
-
     content = request.form.get("string")
     if not content:
-        response['status'] = 400
-        response['message'] = "No content"
-        return response
-
+        return response_400("No content")
 
     # answer = answer_query(content)
 
@@ -521,160 +514,90 @@ def query_agent():
     answer = get_answer2(content)
     print(f"Query time: {time.time() - start_time} s")
 
-
-    response['payload'] = {
-        "answer": answer
-    }
-    print(response)
-    return response
+    return response_success({"answer": answer}, print_response=True)
 
 # 获取数据库 index
 @app.route("/getDatabase", methods=['POST'])
-def get_db_index():
-    response = {
-        'status': 200,
-        'message': "success",
-        'payload': {}
-    }
-    
+def get_db_index():    
     indexes = get_index_from_milvus()
-    response['payload'] = {
-        "indexes": indexes
-    }
-    return response
+    return response_success({"indexes": indexes})
 
 # 设置当前数据库 index
 @app.route("/setDatabase", methods=['POST'])
 def set_db_index():
-    response = {
-        'status': 200,
-        'message': "success",
-        'payload': {}
-    }
-    
     index = request.form.get("index")
     if not index:
-        response['status'] = 400
-        response['message'] = "No index"
-        return response
+        return response_400("No index")
     
     # set_milvus_index(index)
     init_db(index)
     DBManager.load(index)
     print("created or loaded database ", index)
 
-    response['payload'] = {
-        "index": index,
-    }
-    return response
+    return response_success({"index": index})
 
 
 # 清空数据库
 @app.route("/clearDatabase", methods=['POST'])
 def clear_database():
-    response = {
-        'status': 200,
-        'message': "success",
-        'payload': {}
-    }
-
     database_name = request.form.get("database_name")
     if not database_name:
-        response['status'] = 400
-        response['message'] = "No database_name"
-        return response
+        return response_400("No database_name")
 
     clear_db(database_name)
     # clear_graphdb()
     DBManager.clear(database_name)
     # DBManager.drop(database_name) # TODO: 区分清空和删除？
 
-    response['payload'] = {
-    }
-    return response
+    return response_success()
 
 # 获取源文件列表
 @app.route("/getFileList", methods=['POST'])
 def get_file_list():
-    response = {
-        'status': 200,
-        'message': "success",
-        'payload': {}
-    }
-
     database_name = request.form.get("database_name")
     if not database_name:
-        response['status'] = 400
-        response['message'] = "No database_name"
-        return response
+        return response_400("No database_name")
     
     try:
         file_list = DBManager.get_all_file_list(database_name)
     except Exception as e:
         print(e)
-        response['status'] = 400
-        response['message'] = "与数据库的连接断开"
-        return response
-    response['payload'] = {
-        "list": file_list
-    }
-    print(response)
-    return response
+        return response_400("与数据库的连接断开")
+    
+    print(file_list)
+    return response_success({"list": file_list})
 
 @app.route("/uploadFile", methods=['POST'])
 def upload_file():
-    response = {
-        'status': 200,
-        'message': "success",
-        'payload': {}
-    }
-
     if 'file' not in request.files:
-        response['status'] = 400
-        response['message'] = "No file part"
-        return response
+        return response_400("No file part")
 
     file = request.files['file']
 
     if file.filename == '':
-        response['status'] = 400
-        response['message'] = "No selected file"
-        return response
+        return response_400("No selected file")
     
     # if file.filename.endswith(".xlsx") or file.filename.endswith(".xls"):
     file_path = os.path.join(app.config['UPLOAD_FOLDER'], file.filename)
     file.save(file_path)
     print(file_path + " uploaded!")
     # 只保存文件，不进行别的操作，后续可先处理文件，优化体验
-    return response
-    
+    return response_success()
     # else:
-    #     response['status'] = 400
-    #     response['message'] = "Invalid file type. Currently we only support xlsx, xls filling"
-    #     return response
+    #     return response_400("Invalid file type. Currently we only support xlsx, xls filling")
 
 
 @app.route("/fillFile", methods=['POST'])
 def fill_table():
-    response = {
-        'status': 200,
-        'message': "success",
-        'payload': {}
-    }
-
     local_filepath = request.form.get("filepath")
     if not local_filepath:
-        response['status'] = 400
-        response['message'] = "No file path"
-        return response
+        return response_400("No file path")
     
     filename = os.path.basename(local_filepath.replace("\\", "/"))
 
     file_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
     if not os.path.exists(file_path):
-        response['status'] = 400
-        response['message'] = "File not exists. might be deleted"
-        return response
+        return response_400("File not exists. might be deleted")
 
     if filename.endswith(".xlsx") or file_path.endswith(".xls"):
         # 处理xls格式为xlsx
@@ -707,256 +630,147 @@ def fill_table():
         return send_file(output_path, as_attachment=True, mimetype='application/octet-stream')
     
     else:
-        response['status'] = 400
-        response['message'] = "Invalid file type. Currently we only support xlsx, xls filling"
-        return response
+        return response_400("Invalid file type. Currently we only support xlsx, xls filling")
 
 
 @app.route("/downloadFile", methods=['POST'])
 def download_file():
-    response = {
-        'status': 200,
-        'message': "success",
-        'payload': {}
-    }
-
     local_filepath = request.form.get("filepath")
     if not local_filepath:
-        response['status'] = 400
-        response['message'] = "No file path"
-        return response
+        return response_400("No file path")
     
     filename = os.path.basename(local_filepath.replace("\\", "/"))
 
     file_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
     if not os.path.exists(file_path):
-        response['status'] = 400
-        response['message'] = "File not exists. might be deleted"
-        return response
+        return response_400("File not exists. might be deleted")
 
     return send_file(file_path, as_attachment=True, mimetype='application/octet-stream')
 
-# 若不带后缀，默认后缀为xlsx
-from db_manager import DBManager
-@app.route("/getAllDataByFilename", methods=['GET'])
-def get_all_data_by_filename():
-    # 从请求中获取文件名
-    filename = request.args.get('filename')
-    database_name = request.args.get("database_name")
 
-    # 检查文件名是否提供
-    if not filename:
-        return {
-            'status': 400,
-            'message': 'Bad request: File name is required.',
-            'payload': {}
-        }, 400
-    res = DBManager.get_all_data_by_filename(filename, database_name)
-    if not res:
-        return {
-            'status': 404,
-            'message': 'Not found: File not found.',
-            'payload': {}
-        }, 404
-    response = {
-        'status': 200,
-        'message': "success",
-        'payload': res
-    }
-    return response
+def basic_route_handler(param_list, data_op_func, post_process=None, from_json=False, force_return=False):
+    """
+    创建一个通用的路由处理器。
+    :param param_list: 参数列表，每个元素是参数名称。
+    :param data_op_func: 用于操作数据的函数。
+    :param post_process: 对数据库方法返回的结果进行后处理的可选函数。
+    :return: 路由处理函数。
+    """
+    def route_handler():
+        params = {}
+        for param_name in param_list:
+            if request.method == 'GET':
+                data_field = request.args
+            else:
+                data_field = request.json if from_json else request.form
+            param_value = data_field.get(param_name)
+            
+            if not param_value:
+                return response_400(f"Bad request: {param_name} is required."), 400
+            params[param_name] = param_value
+        
+        result = data_op_func(**params)
+        if force_return and not result:
+            return response_404("Not found: No data found."), 404
+        
+        if post_process:
+            result = post_process(result)
 
-@app.route("/getTableDataByFilename", methods=['GET'])
-def get_table_data_by_filename():
-    # 从请求中获取文件名
-    filename = request.args.get('filename') 
-    database_name = request.args.get("database_name")
-    # 检查文件名是否提供
-    if not filename:
-        return {
-            'status': 400,
-            'message': 'Bad request: File name is required.',
-            'payload': {}
-        }, 400
-    res = DBManager.get_table_data_by_filename(filename, database_name)
-    if not res:
-        return {
-            'status': 404,
-            'message': 'Not found: File not found.',
-            'payload': {}
-        }, 404
-    response = {
-        'status': 200,
-        'message': "success",
-        'payload': res
-    }
-    return response
-
-@app.route("/getDataById", methods=['GET'])
-def get_data_by_id():
-    id = request.args.get('id') 
-    database_name = request.args.get("database_name")
-    if not id:
-        return {
-            'status': 400,
-            'message': 'Bad request: ID is required.',
-            'payload': {}
-        }, 400
-    res = DBManager.get_data_by_id(id, database_name)
-    if not res:
-        return {
-            'status': 404,
-            'message': 'Not found: Invalid ID.',
-            'payload': {}
-        }, 404
-    response = {
-        'status': 200,
-        'message': "success",
-        'payload': res
-    }
-    return response
-
-@app.route("/getDataBySrc", methods=['POST'])
-def get_data_by_src():
-    print("src json:", request.json)
-    json_data = request.json
-
-    # 检查是否存在 src 字段
-    if 'src' not in json_data:
-        return {
-            'status': 400,
-            'message': 'Bad request: json of src is required.',
-            'payload': {}
-        }, 400
-
-    # 检查是否存在 database_name 字段
-    if 'database_name' not in json_data:
-        return {
-            'status': 400,
-            'message': 'Bad request: database_name is required.',
-            'payload': {}
-        }, 400
-
-    res = DBManager.get_data_by_src(json_data['src'], json_data['database_name'])
-    if not res:
-        return {
-            'status': 404,
-            'message': 'Not found: Invalid.',
-            'payload': {}
-        }, 404
-    response = {
-        'status': 200,
-        'message': "success",
-        'payload': res
-    }
-    return response
-
-# 若要以其他方式获取数据，可以参考上方，调用DBManager的函数
-
-@app.route("/getTableQuick", methods=['GET'])
-def get_table_quick():
-    filename = request.args.get('filename')
-    database_name = request.args.get("database_name")
-    if not filename:
-        return {
-            'status': 400,
-            'message': 'Bad request: File name is required.',
-            'payload': {}
-        }, 400
+        return response_success(result) if result else response_success()
     
-    if len(filename.split(".")) == 1: # 如果没有后缀
-        filename += ".xlsx" # 默认后缀为xlsx
-    res = DBManager.get_quick_data_by_filename(filename, database_name)
-    response = {
-        'status': 200,
-        'message': "success",
-        'payload': res
-    }
-    return response
+    return route_handler
+
+
+# 若不带后缀，默认后缀为xlsx
+
+app.route("/getAllDataByFilename", methods=['GET'], endpoint='get_all_data_by_filename')(
+    basic_route_handler(
+        ['filename', 'database_name'],
+        DBManager.get_all_data_by_filename,
+        force_return=True
+    )
+)
+
+app.route("/getTableDataByFilename", methods=['GET'], endpoint='get_table_data_by_filename')(
+    basic_route_handler(
+        ['filename', 'database_name'], 
+        DBManager.get_table_data_by_filename,
+        force_return=True
+    )
+)
+
+app.route("/getDataById", methods=['GET'], endpoint='get_data_by_id')(
+    basic_route_handler(
+        ['id', 'database_name'],
+        DBManager.get_data_by_id,
+        force_return=True
+    )
+)
+
+app.route("/getDataBySrc", methods=['POST'], endpoint='get_data_by_src')(
+    basic_route_handler(
+        ['src', 'database_name'],
+        DBManager.get_data_by_src,
+        from_json=True,
+        force_return=True
+    )
+)
+
+app.route("/getTableQuick", methods=['GET'], endpoint='get_table_quick')(
+    basic_route_handler(
+        ['filename', 'database_name'],
+        lambda filename, database_name:
+            DBManager.get_quick_data_by_filename(
+                filename if "." in filename else filename + ".xlsx", database_name
+        )
+    )
+)
 
 @app.route("/getSrcFile", methods=['GET'])
 def get_src_files_in_db():
     filename = request.args.get('filename')
     if not filename:
-        return {
-            'status': 400,
-            'message': 'Bad request: File name is required.',
-            'payload': {}
-        }, 400
+        return response_400("Bad request: File name is required.")
     
-    if len(filename.split(".")) == 1: # 如果没有后缀
+    if not "." in filename: # 如果没有后缀
         filename += ".xlsx" # 默认后缀为xlsx
     # 直接从files/文件夹中获取文件
     file_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
     if not os.path.exists(file_path):
-        return {
-            'status': 404,
-            'message': 'Not found: File not found.',
-            'payload': {}
-        }, 404
+        return response_404("Not found: File not found."), 404
+    
     return send_file(file_path, as_attachment=True, mimetype='application/octet-stream')
 
-@app.route("/getChatHistory", methods=['GET'])
-def get_chat_history():
-    database_name = request.args.get("database_name")
-    if not database_name:
-        return {
-            'status': 400,
-            'message': 'Bad request: database_name is required.',
-            'payload': {}
-        }, 400
-    res = DBManager.get_chat_history(database_name)
-    print("get chat history:", len(res), "records")
-    response = {
-        'status': 200,
-        'message': "success",
-        'payload': res
-    }
-    return response
+app.route("/getChatHistory", methods=['GET'], endpoint='get_chat_history')(
+    basic_route_handler(
+        ['database_name'],
+        DBManager.get_chat_history
+    )
+)
 
 # 清空聊天历史
-@app.route("/clearChatHistory", methods=['POST'])
-def clear_chat_history():
-    response = {
-        'status': 200,
-        'message': "success",
-        'payload': {}
-    }
-    database_name = request.form.get("database_name")
-    if not database_name:
-        response['status'] = 400
-        response['message'] = "No database_name"
-    else:
-        DBManager.clear_chat_history(database_name)
-    return response
+app.route("/clearChatHistory", methods=['POST'], endpoint='clear_chat_history')(
+    basic_route_handler(
+        ['database_name'],
+        DBManager.clear_chat_history
+    )
+)
 
-@app.route("/addChatRecords", methods=['POST'])
-def add_chat_records():
-    # print("src json:", request.json)
-    json_data = request.json
+app.route("/addChatRecords", methods=['POST'], endpoint='add_chat_records')(
+    basic_route_handler(
+        ['database_name', 'records'],
+        DBManager.add_chat_records,
+        from_json=True
+    )
+)
 
-    # 检查是否存在 messages 字段
-    if 'messages' not in json_data:
-        return {
-            'status': 400,
-            'message': 'Bad request: messages is required.',
-            'payload': {}
-        }, 400
-
-    # 检查是否存在 database_name 字段
-    if 'database_name' not in json_data:
-        return {
-            'status': 400,
-            'message': 'Bad request: database_name is required.',
-            'payload': {}
-        }, 400
-
-    DBManager.add_chat_records(json_data['database_name'], json_data['messages'])
-    response = {
-        'status': 200,
-        'message': "success",
-        'payload': {}
-    }
-    return response
+app.route("/addBehaviorRecord", methods=['POST'], endpoint='add_behavior_record')(
+    basic_route_handler(
+        ['database_name', 'record'],
+        DBManager.add_behavior_record,
+        from_json=True
+    )
+)
 
 if __name__ == "__main__":
     # app.run(host='127.0.0.1', port=5000)

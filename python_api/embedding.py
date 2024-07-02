@@ -5,7 +5,7 @@ from utils import *
 
 LOG_FILE = 'api.log'
 
-def process_embedding(text, mode: int, model: str ="text-embedding-ada-002") -> Dict[str, List]:
+def process_embedding(text, mode: int) -> Dict[str, List]:
 
     #* Excel or Word Mode
     #* Output:
@@ -61,20 +61,17 @@ def process_embedding(text, mode: int, model: str ="text-embedding-ada-002") -> 
         #     triple_metadata = {**triple_metadata, **triple[3]}
         #     metadatas.append(triple_metadata)
         # contents = contents + [str(triple[0:3]) for triple in triples]
-        print(contents)
-        print(metadatas)
+        to_log_file(contents)
+        to_log_file(metadatas)
         try:
             embeddings_all = []
             chunk_size = 500
             for i in range(0, len(contents)//chunk_size + 1):
                 contents_chunk = contents[i*chunk_size : min(len(contents), (i+1)*chunk_size)]
                 metadatas_chunk = metadatas[i*chunk_size : min(len(metadatas), (i+1)*chunk_size)]
-                response = openai.Embedding.create(
-                    model=model,
-                    input=contents_chunk
-                )
+                response = create_embbedding(contents_chunk)
                 if response and "data" in response and len(response["data"]):
-                    vectors = [item.embedding for item in response["data"]]
+                    vectors = [item['embedding'] for item in response["data"]]
                     assert len(vectors) == len(contents_chunk)
                     embeddings = list(zip(contents_chunk, vectors, metadatas_chunk))
                 else:
@@ -94,12 +91,9 @@ def process_embedding(text, mode: int, model: str ="text-embedding-ada-002") -> 
     #*     vectors = [vector1, vector2, ... vectorN]
     if mode == 2:
         try:
-            response = openai.Embedding.create(
-                model=model,
-                input=text
-            )
+            response = create_embbedding(text)
             if response and "data" in response and len(response["data"]):
-                vectors = [item.embedding for item in response["data"]]
+                vectors = [item['embedding'] for item in response["data"]]
                 return vectors
             else:
                 raise ValueError("No data returned")

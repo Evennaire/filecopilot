@@ -164,11 +164,24 @@ def convert_to_number_if_possible(s):
 def read_sheet(ws, keep_format=False):
     sheet_data = []
     last_non_empty_row_index = -1  # 记录最后一个非空行的索引
+
+    # 创建一个字典来存储合并单元格的信息
+    merged_cells = {}
+    for merged_cell in ws.merged_cells.ranges:
+        merged_value = ws[merged_cell.min_row][merged_cell.min_col-1].value
+        for row in range(merged_cell.min_row, merged_cell.max_row + 1):
+            for col in range(merged_cell.min_col, merged_cell.max_col + 1):
+                merged_cells[(row, col)] = merged_value
+
     for index, row in enumerate(ws.iter_rows()):
         row_data = []
         is_empty_row = True
         for cell in row:
-            cell_value = cell.value
+            # 检查当前单元格是否在合并单元格字典中
+            if (cell.row, cell.column) in merged_cells:
+                cell_value = merged_cells[(cell.row, cell.column)]
+            else:
+                cell_value = cell.value
             # if isinstance(cell_value, (int, float)):  # Check if cell value is a number
             cell_value = excel_date_to_formatted_string(cell_value)
             if not keep_format:
@@ -668,12 +681,11 @@ def get_entity_from_title(table_title, predefined_labels=[]):
     else:
         ontology = []
 
-    prompt = """
-    你是一个拥有优秀语义理解能力的实体提取AI，请从Excel文件的标题中提取可能包含的实体（entity）（非文档、表格等概念）和类型（label），以及相关的属性键值对，以json形式返回，如：{{"entity":"高一二班", "label":"班级", "年份":"2023"}}
-    以下是一些预定义的实体类型和数据库中已有的实体类型，可从中挑选，也可以新建一个类型：
-    {}
-    {}
-    如果标题中存在非文档、表格等概念的实体名称和类型，则属性中也不应该含文档、表格等概念。如果标题中不存在这样的实体，请用原标题作为实体，"_"作为实体类型。
+    prompt = """你是一个拥有优秀语义理解能力的实体提取AI，请从Excel文件的标题中提取可能包含的实体（entity）（非文档、表格等概念）和类型（label），以json形式返回，如：{{"entity":"高一二班", "label":"班级"}}
+以下是一些预定义的实体类型和数据库中已有的实体类型，可从中挑选，也可以新建一个类型：
+{}
+{}
+如果标题中不存在这样的实体，请用原标题作为实体，"_"作为实体类型。
     """.format(predefined_labels, ontology)
     res = gpt4_api(prompt, [construct_user(table_title)], response_format={ "type": "json_object" })
 
@@ -1036,13 +1048,16 @@ def get_table_from_quick(file_path, sheet_name, df, df_origin, table_json_quick,
     
     # grounding
     all_keys = list(set(all_keys))
-    print(all_keys)
+    if '' in all_keys:
+        all_keys.remove('')
+    print("all keys in table:", all_keys)
     groundings = grounding(all_keys, database_name)
     for item in results:
         # for i in range(len(item["para"])-1):
         #     item["para"][i] = groundings[item["para"][i]]
         for k, v in item["para"]["keys"].items():
-            item["para"]["keys"][k] = groundings[v]
+            if v in groundings.keys():
+                item["para"]["keys"][k] = groundings[v]
 
     start_time = log_step_time(start_time, "grounding in get_table_from_quick")
 

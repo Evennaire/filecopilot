@@ -177,10 +177,10 @@ interface DisplayState {
 
 const useDisplayManager = create<DisplayState>((set, get) => ({
   settings: { // default settings
-    problemUnderstanding: 'enabled',
+    problemUnderstanding: 'disabled',
     historicalAccuracy: 'disabled',
-    calculationProcess: 'detailed',
-    dataSource: 'file',
+    calculationProcess: 'disabled',
+    dataSource: 'disabled',
   },
   setDisplayMode: (option, value) => set(state => ({ settings: { ...state.settings, [option]: value } })),
   getDisplayMode: (option) => get().settings[option],

@@ -17,7 +17,7 @@ import o4 from "@/components/pics/4-on.png";
 import f4 from "@/components/pics/4-finished.png";
 import psht from "@/components/pics/psht.png";
 
-function ProcessTitle({ stage,variant,show,result}) {
+function ProcessTitle({ process_title, stage,variant,show,result, handleCollapsed}) {
   
 
   const variants = {
@@ -42,6 +42,7 @@ function ProcessTitle({ stage,variant,show,result}) {
 
   const toggleMoreInfo = () => {
     setShowMoreInfo(prevState => !prevState);
+    handleCollapsed(process_title+"MoreINFO", !showMoreInfo, (!showMoreInfo)?3:2)
   };
 
   return (
@@ -68,7 +69,7 @@ function ProcessTitle({ stage,variant,show,result}) {
         <img src={imageSrc} className={variant==="Variant0" ? "w-2 h-2 m-2" : "w-6 h-6"} /* style={{ width: '30px', height: '30px' }} */ />
         <div style={{}}>
           <CardTitle className="font-light text-sm text-muted-foreground" style={{ fontSize: '14px' }}>
-            {stage}...
+            {stage}
           </CardTitle>
           {/* { context_enabled && */}
             <CardDescription className="text-xs" onClick={toggleMoreInfo} style={{ cursor: 'pointer' }}>
@@ -81,7 +82,7 @@ function ProcessTitle({ stage,variant,show,result}) {
       {/* { context_enabled && showMoreInfo && ( */}
       { showMoreInfo && (
         <div className="more-info flex w-[160] justify-between px-4 light-scrollbar" style={{ maxHeight: '80px', overflowY: "auto", marginLeft: '30px' }}>
-          <div className="w-[50] text-sm text-muted-foreground" style={{ width: "80%" }}>
+          <div className="w-[50] text-sm text-muted-foreground" style={{ width: "80%", whiteSpace: 'pre-wrap' }}>
             {result}
           </div>
           {/* <p className="text-sm text-muted-foreground">13:21</p> */}

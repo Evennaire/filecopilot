@@ -4,6 +4,7 @@ python_api/files/*
 python_api/api.log
 python_api/ontology.json
 python_api/logs/*
+python_api/records/*
 python_api/test.py
 python_api/test_*
 python_api/tmp/*

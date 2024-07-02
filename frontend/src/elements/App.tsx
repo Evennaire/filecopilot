@@ -1,5 +1,5 @@
 import * as React from "react"
-import { useState, useEffect, useRef } from "react"
+import { useState, useEffect, useRef, ChangeEvent } from "react"
 
 //pages
 import DatabasePage from "@/components/pages/database"
@@ -111,10 +111,11 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 //1.query过程可视化
 import QueryCompleted from "@/components/process-visualization";
 import Query1 from "@/components/process-2";
-import AuditPage from "@/components/audit-page";
+// import AuditPage from "@/components/audit-page";
 import ProcessTitle from "@/components/process-title"
 //2.rating
-import Rating from "@/components/rating";
+// import Rating from "@/components/rating";
+import RatingComponent from "@/components/answer-rating";
 //3.taskbox
 import TaskBox from "@/components/task-box";
 //4.parsing-task-box
@@ -124,49 +125,51 @@ import Daishangchuan from "@/components/daishangchuan"
 //
 import icon from "@/components/pics/icon-test.png";
 import ful from "@/components/pics/finish.png";
+
 import CollapsibleCard from "@/components/collapsible-card";
-
-
-
 
 // import io from 'socket.io-client';
 import axios from "axios"
-import { set } from "date-fns"
+import { getTime, set } from "date-fns"
 import { useWebSocket } from "@/components/SocketContext"
 import { setDatabaseName, getConfig, SrcInfo } from '@/components/utils';
 import { Select, SelectChangeEvent } from "@mui/material"
-
 import ExcelReader from "@/components/excel-reader"
 import useDisplayManager, { settingsConfig, DisplayOptions } from "@/components/display-manager"
+import { Target } from "lucide-react";
+import { timeStamp } from "console";
 // import ExcelViewer from "@/components/excel-viewer"
 // import ExcelRenderer from "@/components/excel-renderer"
 
-
-
-
-
-
-
-
-
-
+import useBehaviorRecorder from "@/components/behavior-recorder";
 
 
 
 interface Message {
   content: string;
-  role: string;
+  role: "user" | "assistant" | "process" | "feedback";
+  questionId: string;
   src?: SrcInfo[];
 
   progress?: number;
   stage?: any;
   variant?: string;
   result?: any;
+  understanding?: any;
 }
 
-//function UserMessage({ message }: { message: Message }) {
-
-
+function DisplayList({contents}) {
+  return contents !== undefined ? (
+    <ul>
+      {contents.map((item) => (
+        // contents.length === 1 ?
+        // <li key={item}>{item}</li>
+        // :
+        <li key={item}><span> ▪ </span>{item}</li>
+      ))}
+    </ul>
+  ) : null;
+}
 
 function App(): JSX.Element {
   //responsible
@@ -179,11 +182,15 @@ function App(): JSX.Element {
       setWindowWidth(window.innerWidth);
       setWindowHeight(window.innerHeight);
     };
+    // flexDirection: "row" as "row",
+    // alignItems: "center",
+    // /*  maxWidth: "75%", */
+    // width: "100%",
+    // ???TODO
 
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
-
 
 
   const [collapsedState, setCollapsedState] = useState({
@@ -197,10 +204,11 @@ function App(): JSX.Element {
       ...prevState,
       [key]: !prevState[key]
     }));
+    console.log("toggle")
   };
 
 
-  function UserMessage({ message, handleSourceClick }: { message: Message; handleSourceClick: (srcItem: SrcInfo) => void }) {
+  function UserMessage({ message, handleSourceClick, handleRecord }: { message: Message; handleSourceClick: (srcItem: SrcInfo) => void, handleRecord: any }) {
     const style = {
       container: {
         display: 'flex',
@@ -252,106 +260,112 @@ function App(): JSX.Element {
     
 
     const { getDisplayMode } = useDisplayManager();
+    const { incrementClick } = useBehaviorRecorder();
     // const [showSrc, setShowSrc] = useState(false);
-    const [showSrc, setShowSrc] = useState(getDisplayMode('dataSource') === 'file');
-    useEffect(() => setShowSrc(getDisplayMode('dataSource') === 'file'), [getDisplayMode('dataSource')]);
+    const [showSrc, setShowSrc] = useState(getDisplayMode('dataSource') === 'context');
 
     const toggleSrc = () => {
+      if (!showSrc)
+      incrementClick('dataSource');
       setShowSrc(prevShowSrc => !prevShowSrc);
+      handleRecord("Source", !showSrc, (!showSrc) === true ? 2:1);
     };
 
     return (
-      <div className='gap-2' style={{float:'left',width:windowWidth-260,
-      backgroundColor: message.role === 'user' ? '#f1f5f9' : 'inherit',
-borderRadius:'10px'
+      <div className='gap-2' style={{
+        float:'left',
+        width:windowWidth-260,
+        backgroundColor: message.role === 'user' ? '#f1f5f9' : 'inherit',
+        borderRadius:'10px'
       }} >
 
-  <div className="mt-5" style={{ width:'20px',height:'20px',float:'left' }}>
-    {message.role === 'assistant' && <img src={icon} style={{ width: '100%' }} />}
-  </div>
+      <div className="mt-5" style={{ width:'20px',height:'20px',float:'left' }}>
+        {message.role === 'assistant' && <img src={icon} style={{ width: '100%' }} />}
+      </div>
 
-  <div style={{width:windowWidth-280,float:'left'}}>
-    
-    <Card style={cardStyle}>
-      <p className="font-semibold text-slate-400 text-sm">{message.role === 'user' ? 'user' : 'Copilot'}</p>
-      <p className="text-sm">{message.content}</p>
-      {getDisplayMode('historicalAccuracy') === 'enabled' && message.role === 'assistant' &&
-        <p className="text-xs text-muted-foreground mt-2">
-          <i>历史准确率：85% {/* TODO 获取实际值 */}</i>
-        </p>
-      }
-      {/* 只显示“查看来源”链接 */}
-      {/* { getDisplayMode('dataSource') === 'file' && message.src && message.src.length > 0 && ( */}
-      {message.src && message.src.length > 0 && (
-        <p className="text-xs text-muted-foreground mt-2" onClick={toggleSrc} style={{ cursor: 'pointer' }}>
-          {showSrc ? '隐藏来源' : '查看来源'}
-        </p>
-      )}
-      {showSrc && message.src && message.src.length > 0 && (
-        <div className="mt-1">
-          <ul>
-            {message.src.map((srcItem, index) => (
-              message.src.findIndex(item => item.src_file_name === srcItem.src_file_name) === index && (
-                <div className="invoice-item items-center justify-between" style={style.container} key={index}>
-                  <div style={style.invoiceNumber}>{srcItem.src_file_name}</div>
-                  <div onClick={() => handleSourceClick(srcItem)}>
-                    <OpenInNewWindowIcon className="h-4 w-4" />
-                  </div>
-                </div>
+      <div style={{width:windowWidth-280,float:'left'}}>
+        
+        <Card style={cardStyle}>
+          <p className="font-semibold text-slate-400 text-sm">{message.role === 'user' ? 'user' : 'Copilot'}</p>
+          <p className="text-sm">{message.content}</p>
+          {getDisplayMode('historicalAccuracy') === 'enabled' && message.role === 'assistant' &&
+            <p className="text-xs text-muted-foreground mt-2">
+              <i>历史准确率：85% {/* TODO 获取实际值 */}</i>
+            </p>
+          }
+          {/* 只显示“查看来源”链接 */}
+          {/* { getDisplayMode('dataSource') === 'file' && message.src && message.src.length > 0 && ( */}
+          {message.src && message.src.length > 0 && (
+            <p className="text-xs text-muted-foreground mt-2" onClick={toggleSrc} style={{ cursor: 'pointer' }}>
+              {showSrc ? '隐藏来源' : '查看来源'}
+            </p>
+          )}
+          {showSrc && message.src && message.src.length > 0 && (
+            <div className="mt-1">
+              <DisplayList contents={message.context}/>
+              <ul>
+                {message.src.map((srcItem, index) => (
+                  message.src.findIndex(item => item.src_file_name === srcItem.src_file_name) === index && (
+                    <div className="invoice-item items-center justify-between" style={style.container} key={index}>
+                      <div style={style.invoiceNumber}>{srcItem.src_file_name}</div>
+                      <div onClick={() => handleSourceClick(srcItem)}>
+                        <OpenInNewWindowIcon className="h-4 w-4" />
+                      </div>
+                    </div>
 
-              )/* , Page: {srcItem.src_page}, Row: {srcItem.src_row}, Col: {srcItem.src_col} */
-            ))}
-          </ul>
-        </div>
+                  )/* , Page: {srcItem.src_page}, Row: {srcItem.src_row}, Col: {srcItem.src_col} */
+                ))}
+              </ul>
+            </div>
 
-      )}
-      {message.progress < 100 && message.understanding &&
-            <CollapsibleCard
-              key={index}
-              title="任务理解"
-              isCollapsed={collapsedState.taskUnderstanding}
-              toggleCollapse={() => toggleCollapse('taskUnderstanding')}
-          />}
-      {message.role === 'assistant' &&
-        <div className="flex mt-2" style={{ width: windowWidth }}>
-          <ToggleGroup size={"sm"} type="multiple" variant="outline" className="flex mt-2">
-            <ToggleGroupItem
-              value="taskUnderstanding"
-              aria-label="Task Understanding"
-              className=""
-              onClick={() => toggleCollapse('taskUnderstanding')}
-              style={{ borderRadius: '20px' }}
-            >
-              <QuestionMarkIcon className="h-4 w-4" />
-            </ToggleGroupItem>
-            <ToggleGroupItem
-              value="historicalRecords"
-              aria-label="Historical Records"
-              className=""
-              onClick={() => toggleCollapse('additionalInfo')}
-              style={{ borderRadius: '20px' }}
-            >
-              <FileTextIcon className="h-4 w-4" />
-            </ToggleGroupItem>
-            <ToggleGroupItem
-              value="additionalInfo"
-              aria-label="Additional Info"
-              className=""
-              onClick={() => toggleCollapse('historicalRecords')}
-              style={{ borderRadius: '20px' }}
-            >
-              <ClockIcon className="h-4 w-4" />
-            </ToggleGroupItem>
-          </ToggleGroup>
-          <Button className="flex mt-3 ml-2" onClick={handleAdopt} variant='default' style={{float:'right',backgroundColor:'#5bb55d',border:'0px solid #5bb55d',height:'28px' }}>采用</Button>
-        </div>
-      }
+          )}
+          {message.progress < 100 && message.understanding &&
+              <CollapsibleCard
+                key={index}
+                title="任务理解"
+                isCollapsed={collapsedState.taskUnderstanding}
+                toggleCollapse={() => toggleCollapse('taskUnderstanding')}
+            />}
+          {message.role === 'assistant' &&
+            <div className="flex mt-2" style={{ width: windowWidth }}>
+              <ToggleGroup size={"sm"} type="multiple" variant="outline" className="flex mt-2">
+                <ToggleGroupItem
+                  value="taskUnderstanding"
+                  aria-label="Task Understanding"
+                  className=""
+                  onClick={() => toggleCollapse('taskUnderstanding')}
+                  style={{ borderRadius: '20px' }}
+                >
+                  <QuestionMarkIcon className="h-4 w-4" />
+                </ToggleGroupItem>
+                <ToggleGroupItem
+                  value="historicalRecords"
+                  aria-label="Historical Records"
+                  className=""
+                  onClick={() => toggleCollapse('additionalInfo')}
+                  style={{ borderRadius: '20px' }}
+                >
+                  <FileTextIcon className="h-4 w-4" />
+                </ToggleGroupItem>
+                <ToggleGroupItem
+                  value="additionalInfo"
+                  aria-label="Additional Info"
+                  className=""
+                  onClick={() => toggleCollapse('historicalRecords')}
+                  style={{ borderRadius: '20px' }}
+                >
+                  <ClockIcon className="h-4 w-4" />
+                </ToggleGroupItem>
+              </ToggleGroup>
+              <Button className="flex mt-3 ml-2" onClick={handleAdopt} variant='default' style={{float:'right',backgroundColor:'#5bb55d',border:'0px solid #5bb55d',height:'28px' }}>采用</Button>
+            </div>
+          }
 
-    </Card>
-  </div>
+        </Card>
+      </div>
 
-  
-</div>
+      
+    </div>
 
     );
   }
@@ -370,6 +384,7 @@ borderRadius:'10px'
   const [srcInfo, setSrcInfo] = React.useState<SrcInfo | null>(null);
 
   const { getDisplayMode, getDisplaySettings, checkCurrentDisplayMode, setDisplayMode, logDisplaySettings } = useDisplayManager();
+  const { startQA, endQA, incrementClick } = useBehaviorRecorder();
 
   // 点击表格中的 "accounting" 单元格时，显示新的界面
   const handleTableCellClick = (invoice: any) => {
@@ -458,22 +473,32 @@ borderRadius:'10px'
     }
   };
 
-  const handleDbChange = async (event: SelectChangeEvent) => {
+  // const handleDbChange = async (event: SelectChangeEvent) => { // 用于mui的Select
+  const handleDbChange = async (event: ChangeEvent<HTMLSelectElement>) => {
     await setCurDb(event.target.value);
     updateFileList();
     updateChatHistory();
   }
 
   // Chatbot消息功能
-  const initMessage = { content: 'What do you want me to do?', role: 'assistant' };
-  const [messages, setMessages] = useState([initMessage]);
+  
+  // const [questionId, setQuestionId] = useState<string>("");
+  const questionId = useRef<string>("");
+  function updateQuestionId() {
+    // setQuestionId(`${new Date().getTime()}_${Math.floor(Math.random() * 1000)}`);
+    // setQuestionId("test")
+    questionId.current = `${new Date().getTime()}_${Math.floor(Math.random() * 1000)}`;
+  }
+  
+  const initMessage = { content: 'What do you want me to do?', role: 'assistant' as const, questionId: questionId.current };
+  const [messages, setMessages] = useState<Message[]>([initMessage]);
 
   // 显示过程
   const [progressData, setProgressData] = useState([{ stage: "stage0" }]);
 
-  const renderProgressTitle = (stage, variant, result) => {
+  const renderProgressTitle = (title, stage, variant, result) => {
     return (
-      <ProcessTitle stage={stage} variant={variant} show={"true"} result={result} />
+      <ProcessTitle process_title={title} stage={stage} variant={variant} show={"true"} result={result} handleCollapsed={recordClick}/>
     );
   };
 
@@ -488,16 +513,33 @@ borderRadius:'10px'
   // socket
   const { socket_addMessageHandler, socket_removeMessageHandler, socket_sendMessage } = useWebSocket();
 
+  // log click
+  const recordClick = (target, status, level) => {
+    // target: understanding, process, source
+    // level: 1 2 3
+    const log_string = `CLICK, ${level}, ${target}, ${status}`
+    console.log(log_string);
+    socket_sendMessage('log', { content: log_string });
+  }
+
+  const recordRating = (ratings) => {
+    socket_sendMessage('log', { content: ratings });
+  }
+
   // 处理用户发消息
   const sendMessage = () => {
     if (userInput.trim() !== "") {
-      const newQuery = { content: userInput, role: 'user'/* , timestamp: new Date().toISOString() */ };
+      updateQuestionId();
+      const newQuery = { content: userInput, role: 'user' as const, questionId: questionId.current/* , timestamp: new Date().toISOString() */ };
       setUserInput("");
       setSendingMessage(true); // 发送消息时禁用发送按钮
       setMessages(messages => [...messages, newQuery]);
 
+      
+      startQA(questionId.current); // 开始计时
+
       // socket - 发送消息
-      socket_sendMessage('chat_bot_query', { message: userInput, database_name: getConfig().database_name, display_settings: null /*getDisplaySettings()*/ });
+      socket_sendMessage('chat_bot_query', { message: userInput, database_name: getConfig().database_name, display_settings: null /*getDisplaySettings()*/, questionId: questionId.current });
 
       //   axios.postForm(baseURL + '/queryAgent', {
       //     string: userInput.trim()
@@ -554,7 +596,7 @@ borderRadius:'10px'
   const saveNewMessages = async (messages) => {
     const database_name = getConfig().database_name;
     console.log("messages=", messages)
-    axios.post(`${baseURL}/addChatRecords`, { messages: messages, database_name: database_name }, { headers: { 'Content-Type': 'application/json' } })
+    axios.post(`${baseURL}/addChatRecords`, { records: messages, database_name: database_name }, { headers: { 'Content-Type': 'application/json' } })
       .then((response) => {
         if (response.data['status'] === 200) console.log("new messages saved");
       })
@@ -585,12 +627,16 @@ borderRadius:'10px'
           src_row: src.src_row,
           src_col: src.src_col
         }));
-        const newAnswer = { content: JSON.stringify(progressData.message.ans).replace(/"/g, ""), role: 'assistant', src: srcItems };
+        
+        const newAnswer = { content: JSON.stringify(progressData.message.ans).replace(/"/g, ""), role: 'assistant', context: progressData.message.context, questionId: questionId.current, src: srcItems } ;
+        const newFeedback = { content: null, role: 'feedback' as const, questionId: questionId.current };
+        socket_sendMessage('log', { content: `ANSWER DISPLAY, ${JSON.stringify(getDisplaySettings())}` });
 
-
-        newMessages.push(newAnswer);
+        setMessages(messages => [...messages, newAnswer, newFeedback]);
         // setMessages(messages => [...messages, newAnswer]);
+        saveNewMessages([newAnswer]);
         setSendingMessage(false);
+
       } else if (progressData.progress <= 100) {
         console.log("<100!");
         console.log("progressData.progress=", progressData.progress);
@@ -607,6 +653,7 @@ borderRadius:'10px'
           const understandingMessage = {
             content: null,
             role: "process",
+            questionId: questionId.current,
             progress: progressData.progress,
             understanding: progressData.understanding,
           };
@@ -616,11 +663,14 @@ borderRadius:'10px'
 
         // 历史过程可视化
         const progressMessage = {
-          content: progressData.message.ans || "Processing...",
+          content: "Processing...",
           role: "process",
+          questionId: questionId.current,
           progress: progressData.progress,
-          stage: progressData.message,
+          stage_cn: progressData.message[0],
+          stage_en: progressData.message[1],
           variant: "Variant0", // 目前定义为psht无序列表点
+          result_summary: progressData.result_summary,
           result: progressData.result,
         };
         newMessages.push(progressMessage);
@@ -629,13 +679,15 @@ borderRadius:'10px'
       }
       else {
         console.log("else!")
-        const newAnswer = { content: JSON.stringify(progressData), role: 'process' };
+        const newAnswer = { content: JSON.stringify(progressData), role: 'process', questionId };
         newMessages.push(newAnswer);
         // setMessages(messages => [...messages, newAnswer]);
       }
-      saveNewMessages(newMessages);
-      setMessages(messages => [...messages, ...newMessages]);
-
+      if (newMessages.length > 0) {
+        saveNewMessages(newMessages);
+        setMessages(messages => [...messages, ...newMessages]);
+      };
+      
     };
 
     const token = 'chat_bot_answer_progress';
@@ -823,7 +875,7 @@ borderRadius:'10px'
 
   const handleSourceClick = (srcItem: SrcInfo) => {
     const filename = srcItem.src_file_name;
-    console.log('Clicked source file:', filename); // 示例中的处理逻辑
+    recordClick("Source", true, 3)
     setFilename(filename);
     setSrcInfo(srcItem);
     setShowReview(true);
@@ -1115,52 +1167,68 @@ borderRadius:'10px'
                   >
                     <div className="chat-area">
                     {messages.map((message, index) => (
-        message.progress < 100 ? (
-          message.understanding ?
-          <div className="mt-2 mb-2 gap-2" style={{display:'none',float:'left',width:windowWidth-210}}>
-            <CollapsibleCard
-              key={index}
-              title="任务理解"
-              isCollapsed={collapsedState.taskUnderstanding}
-              toggleCollapse={() => toggleCollapse('taskUnderstanding')}
-            >
-            <div className='flex gap-4 mt-2 mb-2' style={{ alignItems: "center" }}>
-        <QuestionMarkCircledIcon className="w-4 h-4" style={{  }} />
-        <Card><p className="text-sm text-muted-foreground m-2">{message.understanding}</p>
-           </Card>
-            </div>
-            </CollapsibleCard>
-            </div>
-             :
-             <div className="" style={{float:'left',width:windowWidth-210}}>
-            <CollapsibleCard
-              key={index}
-              title="历史记录"
-              isCollapsed={collapsedState.historicalRecords}
-              toggleCollapse={() => toggleCollapse('historicalRecords')}
-            >
-              <ProcessTitle
-                stage={message.stage}
-                variant={message.variant}
-                show={"block"}
-                result={message.result}
-              />
-            </CollapsibleCard>
-            </div>
-        ) : (
-          <UserMessage
-            key={index}
-            message={message}
-            handleSourceClick={handleSourceClick}
-          />
-        )
-      ))}
-      <div style={{display:'none'}}>
+                      message.progress < 100 ? (
+                        message.understanding ?
+                        <div className="mt-2 mb-2 gap-2" style={{display:'none',float:'left',width:windowWidth-210}}>
+                          <CollapsibleCard
+                            key={index}
+                            title={language === 'en' ? "Task Understanding" : "任务理解"} 
+                            handleCollapsed={recordClick}
+                            onToggle={(isCollapsed) => { if (!isCollapsed) incrementClick("problemUnderstanding") }} // 只有用户展开时才记录点击
+                            isCollapsed={collapsedState.taskUnderstanding}
+                            toggleCollapse={() => toggleCollapse('taskUnderstanding')}
+                            defaultCollapsed={getDisplayMode("problemUnderstanding") === "disabled"} 
+                          >
+                          <div className='flex gap-4 mt-2 mb-2' style={{ alignItems: "center" }}>
+                      <QuestionMarkCircledIcon className="w-4 h-4" style={{  }} />
+                      <Card><p className="text-sm text-muted-foreground m-2">{message.understanding}</p>
+                        </Card>
+                          </div>
+                          </CollapsibleCard>
+                          </div>
+                          :
+                          <div className="" style={{float:'left',width:windowWidth-210}}>
+                          <CollapsibleCard
+                            key={index}
+                            title={language === 'en' ? message.stage_en : message.stage_cn} 
+                            handleCollapsed={recordClick} 
+                            defaultCollapsed={getDisplayMode("calculationProcess") === "disabled"} 
+                            onToggle={(isCollapsed) => { if (!isCollapsed) incrementClick("calculationProcess") }} 
+                            isCollapsed={collapsedState.historicalRecords}
+                            toggleCollapse={() => toggleCollapse('historicalRecords')}
+                          >
+                            <ProcessTitle
+                              process_title={language === 'en' ? message.stage_en : message.stage_cn}
+                              stage={message.result_summary}
+                              variant={message.variant}
+                              show={"block"}
+                              result={<DisplayList contents={message.result}/>} // list
+                              handleCollapsed={recordClick}
+                            />
+                          </CollapsibleCard>
+                          </div>
+                      ) : (
+                        message.role === 'feedback' ? <RatingComponent record_rating={recordRating} /> : 
+                        <UserMessage
+                          key={index}
+                          message={message}
+                          handleSourceClick={handleSourceClick}
+                          handleRecord={recordClick}
+                        />
+                      )
+                    ))}
+                    <div style={{display:'none'}}>
                       <ProcessTitle
-                        stage={getDisplayMode("calculationProcess") !== "disabled" ? pstage : "小助手为您全力查询中"}
+                        process_title="unknown"
+                        stage={
+                          getDisplayMode("calculationProcess") !== "disabled" ? 
+                          pstage : 
+                          (language === 'en' ? "Processing and searching hard..." : "小助手为您全力查询中")
+                        }
                         variant={processTitleVariant}
                         show={processTitleShow}
-
+                        handleCollapsed={recordClick}
+                        result={null}
                       />
                       </div>
 
@@ -1316,6 +1384,7 @@ borderRadius:'10px'
                                 <div className="flex" variant="outline" style={{ width: '100%', right: '0' }}>
                                   <Button onClick={handleUpload}>上传已选文件</Button>
                                 </div>
+
                               </div>
                             </div>
                           </div>
