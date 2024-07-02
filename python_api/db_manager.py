@@ -20,6 +20,7 @@ TABLES = "tables"
 FORMULAS = "formulas"
 KEYS = "keys"
 CHATS = "chats"
+BEHAVIORS = "behaviors"
 
 # TODO 最好改为可实例化的类，每个数据库都有一个全局DBManager对象，以在并发情况下更可靠
 class DBManager:
@@ -29,6 +30,7 @@ class DBManager:
         FORMULAS: [],
         KEYS: {"standard": {}, "cur_index": 0},
         CHATS: [],
+        BEHAVIORS: []
     }
     _data = copy.deepcopy(_data_default)
 
@@ -40,6 +42,7 @@ class DBManager:
             FORMULAS: "_db_formulas.json",
             KEYS: "_db_keys.json",
             CHATS: "_db_chats.json",
+            BEHAVIORS: "_db_behaviors.json"
         }
         return os.path.join(db_folder, database_name + db_suffixes[db_type])
 
@@ -335,6 +338,7 @@ class DBManager:
     @staticmethod
     def get_chat_history(database_name):
         DBManager.load(database_name, CHATS)
+        print("get chat history:", len(DBManager._data[CHATS]), "records")
         return DBManager._data[CHATS]
     
     @staticmethod
@@ -348,6 +352,12 @@ class DBManager:
     def clear_chat_history(database_name):
         DBManager.clear(database_name, CHATS)
 
+    # ================== BEHAVIORS ==================
+    @staticmethod
+    def add_behavior_record(database_name, record):
+        DBManager.load(database_name, BEHAVIORS)
+        DBManager._data[BEHAVIORS].append(record)
+        DBManager.save(database_name, BEHAVIORS)
 
 if __name__ == "__main__":
     import json

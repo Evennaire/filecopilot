@@ -396,6 +396,8 @@ def filter_by_similarity(embeddings, keys, database_name):
     standard_left = DBManager.get_standard_keys_list(database_name).copy()
 
     for key0 in keys:
+        if not key0:
+            continue
         embed0 = embeddings[key0]
 
         similarities = []

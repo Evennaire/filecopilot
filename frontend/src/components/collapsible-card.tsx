@@ -6,16 +6,18 @@ interface CollapsibleCardProps {
   children: ReactNode;
   title: string;
   defaultCollapsed?: boolean;
+  onToggle?: (isCollapsedAfterToggle: boolean) => void;
   handleCollapsed: (target: string, collapsed: boolean, level: any) => void;
 }
 
-const CollapsibleCard: React.FC<CollapsibleCardProps> = ({ children, title, handleCollapsed, defaultCollapsed=true }) => {
+const CollapsibleCard: React.FC<CollapsibleCardProps> = ({ children, title, handleCollapsed, defaultCollapsed=true, onToggle=null }) => {
   const [isCollapsed, setIsCollapsed] = useState(defaultCollapsed);
   useEffect(() => {
     setIsCollapsed(defaultCollapsed);
   }, [defaultCollapsed]);
 
   function toggleCollapse() {
+    onToggle && onToggle(!isCollapsed);
     setIsCollapsed(!isCollapsed);
     handleCollapsed(title, isCollapsed, isCollapsed? 2:1);
   } 

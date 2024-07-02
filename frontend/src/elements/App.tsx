@@ -1,5 +1,5 @@
 import * as React from "react"
-import { useState, useEffect,useRef } from "react"
+import { useState, useEffect, useRef, ChangeEvent } from "react"
 
 //pages
 import DatabasePage from "@/components/pages/database"
@@ -99,10 +99,11 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 //1.query过程可视化
 import QueryCompleted from "@/components/process-visualization";
 import Query1 from "@/components/process-2";
-import AuditPage from "@/components/audit-page";
+// import AuditPage from "@/components/audit-page";
 import ProcessTitle from "@/components/process-title"
 //2.rating
-import Rating from "@/components/rating";
+// import Rating from "@/components/rating";
+import RatingComponent from "@/components/answer-rating";
 //3.taskbox
 import TaskBox from "@/components/task-box";
 //4.parsing-task-box
@@ -112,10 +113,8 @@ import Daishangchuan from "@/components/daishangchuan"
 //
 import icon from "@/components/pics/icon-test.png";
 import ful from "@/components/pics/finish.png";
+
 import CollapsibleCard from "@/components/collapsible-card";
-
-
-
 
 // import io from 'socket.io-client';
 import axios from "axios"
@@ -123,7 +122,6 @@ import { getTime, set } from "date-fns"
 import { useWebSocket } from "@/components/SocketContext"
 import { setDatabaseName, getConfig, SrcInfo } from '@/components/utils';
 import { Select, SelectChangeEvent } from "@mui/material"
-
 import ExcelReader from "@/components/excel-reader"
 import useDisplayManager, { settingsConfig, DisplayOptions } from "@/components/display-manager"
 import { Target } from "lucide-react";
@@ -131,16 +129,21 @@ import { timeStamp } from "console";
 // import ExcelViewer from "@/components/excel-viewer"
 // import ExcelRenderer from "@/components/excel-renderer"
 
+import useBehaviorRecorder from "@/components/behavior-recorder";
+
+
 
 interface Message {
   content: string;
-  role: string;
+  role: "user" | "assistant" | "process" | "feedback";
+  questionId: string;
   src?: SrcInfo[];
 
   progress?: number;
   stage?: any;
   variant?: string;
   result?: any;
+  understanding?: any;
 }
 
 function DisplayList({contents}) {
@@ -197,7 +200,7 @@ function UserMessage({ message, handleSourceClick, handleRecord }: { message: Me
     boxShadow: "0 0 0 0",
     padding: "10px 20px",
 
-    flexDirection: "row",
+    flexDirection: "row" as "row",
     alignItems: "center",
     /*  maxWidth: "75%", */
     width: "100%",
@@ -216,11 +219,14 @@ function UserMessage({ message, handleSourceClick, handleRecord }: { message: Me
   };
 
   const { getDisplayMode } = useDisplayManager();
+  const { incrementClick } = useBehaviorRecorder();
   // const [showSrc, setShowSrc] = useState(false);
   const [showSrc, setShowSrc] = useState(getDisplayMode('dataSource') === 'context');
   // useEffect(() => setShowSrc(getDisplayMode('dataSource') === 'file'), [getDisplayMode('dataSource')]);
 
   const toggleSrc = () => {
+    if (!showSrc)
+      incrementClick('dataSource');
     setShowSrc(prevShowSrc => !prevShowSrc);
     handleRecord("Source", !showSrc, (!showSrc) === true ? 2:1);
   };
@@ -282,6 +288,7 @@ function App(): JSX.Element {
   const [srcInfo, setSrcInfo] = React.useState<SrcInfo | null>(null);
 
   const { getDisplayMode, getDisplaySettings, checkCurrentDisplayMode, setDisplayMode, logDisplaySettings } = useDisplayManager();
+  const { startQA, endQA, incrementClick } = useBehaviorRecorder();
 
   // 点击表格中的 "accounting" 单元格时，显示新的界面
   const handleTableCellClick = (invoice: any) => {
@@ -370,15 +377,25 @@ function App(): JSX.Element {
     }
   };
 
-  const handleDbChange = async (event: SelectChangeEvent) => {
+  // const handleDbChange = async (event: SelectChangeEvent) => { // 用于mui的Select
+  const handleDbChange = async (event: ChangeEvent<HTMLSelectElement>) => {
     await setCurDb(event.target.value);
     updateFileList();
     updateChatHistory();
   }
 
   // Chatbot消息功能
-  const initMessage = { content: 'What do you want me to do?', role: 'assistant' };
-  const [messages, setMessages] = useState([initMessage]);
+  
+  // const [questionId, setQuestionId] = useState<string>("");
+  const questionId = useRef<string>("");
+  function updateQuestionId() {
+    // setQuestionId(`${new Date().getTime()}_${Math.floor(Math.random() * 1000)}`);
+    // setQuestionId("test")
+    questionId.current = `${new Date().getTime()}_${Math.floor(Math.random() * 1000)}`;
+  }
+  
+  const initMessage = { content: 'What do you want me to do?', role: 'assistant' as const, questionId: questionId.current };
+  const [messages, setMessages] = useState<Message[]>([initMessage]);
 
   // 显示过程
   const [progressData, setProgressData] = useState([{ stage: "stage0" }]);
@@ -409,16 +426,24 @@ function App(): JSX.Element {
     socket_sendMessage('log', { content: log_string });
   }
 
+  const recordRating = (ratings) => {
+    socket_sendMessage('log', { content: ratings });
+  }
+
   // 处理用户发消息
   const sendMessage = () => {
     if (userInput.trim() !== "") {
-      const newQuery = { content: userInput, role: 'user'/* , timestamp: new Date().toISOString() */ };
+      updateQuestionId();
+      const newQuery = { content: userInput, role: 'user' as const, questionId: questionId.current/* , timestamp: new Date().toISOString() */ };
       setUserInput("");
       setSendingMessage(true); // 发送消息时禁用发送按钮
       setMessages(messages => [...messages, newQuery]);
 
+      
+      startQA(questionId.current); // 开始计时
+
       // socket - 发送消息
-      socket_sendMessage('chat_bot_query', { message: userInput, database_name: getConfig().database_name, display_settings: null /*getDisplaySettings()*/ });
+      socket_sendMessage('chat_bot_query', { message: userInput, database_name: getConfig().database_name, display_settings: null /*getDisplaySettings()*/, questionId: questionId.current });
 
       //   axios.postForm(baseURL + '/queryAgent', {
       //     string: userInput.trim()
@@ -469,7 +494,7 @@ function App(): JSX.Element {
   const saveNewMessages = async (messages) => {
     const database_name = getConfig().database_name;
     console.log("messages=", messages)
-    axios.post(`${baseURL}/addChatRecords`, {messages: messages, database_name: database_name }, { headers: { 'Content-Type': 'application/json' }})
+    axios.post(`${baseURL}/addChatRecords`, {records: messages, database_name: database_name }, { headers: { 'Content-Type': 'application/json' }})
     .then((response) => {
         if (response.data['status'] === 200) console.log("new messages saved");
     })
@@ -500,13 +525,16 @@ function App(): JSX.Element {
           src_row: src.src_row,
           src_col: src.src_col
         }));
-        const newAnswer = { content: JSON.stringify(progressData.message.ans).replace(/"/g, ""), role: 'assistant', context: progressData.message.context, src: srcItems } ;
-        console.log(newAnswer);
+        
+        const newAnswer = { content: JSON.stringify(progressData.message.ans).replace(/"/g, ""), role: 'assistant', context: progressData.message.context, questionId: questionId.current, src: srcItems } ;
+        const newFeedback = { content: null, role: 'feedback' as const, questionId: questionId.current };
         socket_sendMessage('log', { content: `ANSWER DISPLAY, ${JSON.stringify(getDisplaySettings())}` });
 
-        newMessages.push(newAnswer);
+        setMessages(messages => [...messages, newAnswer, newFeedback]);
         // setMessages(messages => [...messages, newAnswer]);
+        saveNewMessages([newAnswer]);
         setSendingMessage(false);
+
       } else if (progressData.progress <= 100) {
         console.log("<100!");
         console.log("progressData.progress=", progressData.progress);
@@ -523,6 +551,7 @@ function App(): JSX.Element {
           const understandingMessage = {
             content: null,
             role: "process",
+            questionId: questionId.current,
             progress: progressData.progress,
             understanding: progressData.understanding,
           };
@@ -534,6 +563,7 @@ function App(): JSX.Element {
         const progressMessage = {
           content: "Processing...",
           role: "process",
+          questionId: questionId.current,
           progress: progressData.progress,
           stage_cn: progressData.message[0],
           stage_en: progressData.message[1],
@@ -547,12 +577,14 @@ function App(): JSX.Element {
       }
       else {
         console.log("else!")
-        const newAnswer = { content: JSON.stringify(progressData), role: 'process' };
+        const newAnswer = { content: JSON.stringify(progressData), role: 'process', questionId };
         newMessages.push(newAnswer);
         // setMessages(messages => [...messages, newAnswer]);
       }
-      saveNewMessages(newMessages);
-      setMessages(messages => [...messages, ...newMessages]);
+      if (newMessages.length > 0) {
+        saveNewMessages(newMessages);
+        setMessages(messages => [...messages, ...newMessages]);
+      };
       
     };
 
@@ -1015,12 +1047,21 @@ function App(): JSX.Element {
                         message.progress < 100 ? (
                           // getDisplayMode("calculationProcess") !== "disabled" &&
                           message.understanding ?
-                          <CollapsibleCard title={language === 'en' ? "Task Understandin" : "任务理解"} handleCollapsed={recordClick} defaultCollapsed={getDisplayMode("problemUnderstanding") === "disabled"} key={index}>
+                          <CollapsibleCard 
+                            title={language === 'en' ? "Task Understanding" : "任务理解"} 
+                            handleCollapsed={recordClick}
+                            onToggle={(isCollapsed) => { if (!isCollapsed) incrementClick("problemUnderstanding") }} // 只有用户展开时才记录点击
+                            defaultCollapsed={getDisplayMode("problemUnderstanding") === "disabled"} 
+                            key={index}>
                             <Card style={{padding: "0px 20px 20px", backgroundColor: "rgba(0,0,0,0)", border: "0px", boxShadow: "0 0 0 0"}}>
                               <p className="text-sm text-muted-foreground">{message.understanding}</p>
                             </Card>
                           </CollapsibleCard> : 
-                          <CollapsibleCard title={language === 'en' ? message.stage_en : message.stage_cn} handleCollapsed={recordClick} defaultCollapsed={getDisplayMode("calculationProcess") === "disabled"} key={index}>
+                          <CollapsibleCard 
+                           title={language === 'en' ? message.stage_en : message.stage_cn} handleCollapsed={recordClick} 
+                            defaultCollapsed={getDisplayMode("calculationProcess") === "disabled"} 
+                            onToggle={(isCollapsed) => { if (!isCollapsed) incrementClick("calculationProcess") }} 
+                            key={index}>
                             <ProcessTitle
                               process_title={language === 'en' ? message.stage_en : message.stage_cn}
                               stage={message.result_summary}
@@ -1031,12 +1072,14 @@ function App(): JSX.Element {
                             />
                           </CollapsibleCard>
                         ) : (
+                          message.role === 'feedback' ? <RatingComponent record_rating={recordRating} /> : 
                           <UserMessage
                             key={index}
                             message={message}
                             handleSourceClick={handleSourceClick}
                             handleRecord={recordClick}
                           />
+                          // { "src" in message && <RatingComponent /> }
                         )
                       ))}
                       <ProcessTitle 
@@ -1049,7 +1092,7 @@ function App(): JSX.Element {
                         variant={processTitleVariant}
                         show={processTitleShow}
                         handleCollapsed={recordClick}
-                        
+                        result={null}
                       />
 
                       <div style={{ marginTop: "38px" }}></div>
@@ -1201,7 +1244,7 @@ function App(): JSX.Element {
                                   return <div></div>
                                 }
                               })}
-                              <div className="flex" variant="outline" style={{width:'100%',right:'0'}}>
+                              <div className="flex" style={{width:'100%',right:'0'}}>
                                 <Button onClick={handleUpload}>上传已选文件</Button>
                               </div>
                             </div>

@@ -168,12 +168,14 @@ template_fill_table = """
 """
 
 
-def get_answer2(query, database_name, display_settings=None, history_window_size=5):
+def get_answer2(query, database_name, question_id, display_settings=None, history_window_size=5):
     '''
     对外 API（问答）
     '''
-    DBManager.add_chat_record(database_name, construct_user(query))
-    # 筛去 role 为 'process'的
+    query_record = {"content": query, "role": "user", "questionId": question_id} # 需要question_id
+    # DBManager.add_chat_record(database_name, construct_user(query))
+    DBManager.add_chat_record(database_name, query_record)
+    # 筛去 role 为 'process'等的
     history = DBManager.get_chat_history_by_roles(database_name, ['user', 'assistant'])[-history_window_size:]
     # history = DBManager.get_chat_history(database_name)[-history_window_size:]
     start_time = time.time()
@@ -207,8 +209,6 @@ def get_answer2(query, database_name, display_settings=None, history_window_size
     else:
         result_summary = f"查询和一组关键词语义相近的条目，共{len(strategy['queries'])}组"
         result = [' '.join(keywords) for keywords in strategy["queries"]] if "queries" in strategy else ""
-
-
     understanding = strategy["understanding"] if "understanding" in strategy else ""
     # yield {'progress': 30, 'message': 'STEP 1 分析待查关键词 done', 'result': str(strategy)}
     yield {

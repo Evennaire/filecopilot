@@ -20,7 +20,7 @@ function FinishedDownload()
         <Card className="flex justify-between gap-2" style={{ margin: '6px', padding: '10px', borderRadius: '6px', backgroundColor: '#F1F5F9', border: '1px solid #CBD5E1' ,maxWidth:'220px' }}>
           <CardDescription>Today's report
           </CardDescription>
-          <Badge variant="outline justify-between" style={{ cursor: 'pointer' ,backgroundColor:'#ffffff' }}>download</Badge>
+          <Badge variant="outline" className="justify-between" style={{ cursor: 'pointer' ,backgroundColor:'#ffffff' }}>download</Badge>
           <div className='flex gap-1'>
           </div>
 
