@@ -59,6 +59,11 @@ import {
   CommandSeparator,
   CommandShortcut,
 } from "@/components/ui/command"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
 
 import {
   NavigationMenu,
@@ -261,7 +266,7 @@ function App(): JSX.Element {
 borderRadius:'10px'
       }} >
 
-  <div className=" mt-5" style={{ width:'20px',height:'20px',float:'left' }}>
+  <div className="mt-5" style={{ width:'20px',height:'20px',float:'left' }}>
     {message.role === 'assistant' && <img src={icon} style={{ width: '100%' }} />}
   </div>
 
@@ -338,6 +343,7 @@ borderRadius:'10px'
               <ClockIcon className="h-4 w-4" />
             </ToggleGroupItem>
           </ToggleGroup>
+          <Button className="flex mt-3 ml-2" onClick={handleAdopt} variant='default' style={{float:'right',backgroundColor:'#5bb55d',border:'0px solid #5bb55d',height:'28px' }}>采用</Button>
         </div>
       }
 
@@ -536,7 +542,13 @@ borderRadius:'10px'
       // updateChatHistory()
       alert('聊天历史已清空！');
       // forceRefresh(); // 强制刷新界面
+
+
     }
+
+    const newStartTime = new Date();
+    setStartTime(newStartTime);
+    setEndTime(null);
   }
 
   const saveNewMessages = async (messages) => {
@@ -838,17 +850,28 @@ borderRadius:'10px'
 
   const chatAreaRef = useRef(null);
 
-  // Function to scroll to bottom
   const scrollToBottom = () => {
     if (chatAreaRef.current) {
       chatAreaRef.current.scrollTop = chatAreaRef.current.scrollHeight;
     }
   };
 
-  // Use effect to scroll to bottom when messages change
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
+
+  // 计时工具
+  const [startTime, setStartTime] = useState(null);
+  const [endTime, setEndTime] = useState(null);
+  const handleAdopt = () => {
+    if (startTime) {
+      const newEndTime = new Date();
+      setEndTime(newEndTime);
+      console.log('计时结束:', newEndTime.toLocaleString());
+      const duration = (newEndTime - startTime) / 1000;
+      console.log('任务持续时间:', duration, '秒');
+    }
+  };
 
 
 
@@ -925,6 +948,26 @@ borderRadius:'10px'
                               </RadioGroup>
                             </div>
                           ))}
+                          {/* {Object.entries(settingsConfig).map(([key, { label, options }]) => (
+                            <div key={key} className="m-2">
+                              <label>{label}:</label>
+                              <RadioGroup
+                                orientation="vertical"
+                                defaultValue={getDisplayMode(key as keyof DisplayOptions)}
+                                onValueChange={(value) => {
+                                  setDisplayMode(key as keyof DisplayOptions, value as DisplayOptions[keyof DisplayOptions]);
+                                  logDisplaySettings();
+                                }}
+                              >
+                                {options.map(option => (
+                                  <div key={option.value} className="flex items-center space-x-2 mx-4">
+                                    <RadioGroupItem value={option.value} id={`${key}-${option}`} />
+                                    <Label htmlFor={`${key}-${option}`}>{option.label}</Label>
+                                  </div>
+                                ))}
+                              </RadioGroup>
+                            </div>
+                          ))} */}
                         </div>
                       </AlertDialogDescription>
                     </AlertDialogHeader>
@@ -965,7 +1008,7 @@ borderRadius:'10px'
 
         </Card>
         <div>
-          <div
+          <Card
             className="container justify-between items-center flex-box"
             style={{ position: "fixed", bottom: 0, left: 0, borderRadius: "4px" }}
           >
@@ -976,7 +1019,7 @@ borderRadius:'10px'
                 bottom: 0,
                 left: 0,
 
-                borderRadius: "8px",
+  
                 width: "194px",
               }}
             >
@@ -1006,7 +1049,7 @@ borderRadius:'10px'
                 ))}
               </select>
             </Card>
-          </div>
+          </Card>
         </div>
 
       </div>
@@ -1042,6 +1085,8 @@ borderRadius:'10px'
                       </select>
                     </div> */}
 
+                    <div>
+          <Button className="m-0" variant='default' onClick={handleClearChatHistory} style={{backgroundColor:'#5bb55d',border:'0px solid #5bb55d',height:'28px',margin:'-20px',marginRight:"2px" }}>新任务</Button>
 
                     <DropdownMenu>
                       <DropdownMenuTrigger>
@@ -1056,6 +1101,8 @@ borderRadius:'10px'
                           {language === "en" ? 'Delete Chat History' : '清空聊天记录'}</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
+                    </div>
+                    
                   
                   </div>
                   
@@ -1070,19 +1117,21 @@ borderRadius:'10px'
                     {messages.map((message, index) => (
         message.progress < 100 ? (
           message.understanding ?
-          <div className="" style={{float:'left',width:windowWidth-210}}>
+          <div className="mt-2 mb-2 gap-2" style={{display:'none',float:'left',width:windowWidth-210}}>
             <CollapsibleCard
               key={index}
               title="任务理解"
               isCollapsed={collapsedState.taskUnderstanding}
               toggleCollapse={() => toggleCollapse('taskUnderstanding')}
             >
-            <div className='process-title flex gap-4 mt-2 mb-2' style={{ alignItems: "center" }}>
-        <QuestionMarkCircledIcon className="w-3 h-3" /* style={{ width: '30px', height: '30px' }} */ />
-           <p className="text-sm text-muted-foreground">{message.understanding}</p>
+            <div className='flex gap-4 mt-2 mb-2' style={{ alignItems: "center" }}>
+        <QuestionMarkCircledIcon className="w-4 h-4" style={{  }} />
+        <Card><p className="text-sm text-muted-foreground m-2">{message.understanding}</p>
+           </Card>
             </div>
             </CollapsibleCard>
-            </div> :
+            </div>
+             :
              <div className="" style={{float:'left',width:windowWidth-210}}>
             <CollapsibleCard
               key={index}
@@ -1106,12 +1155,14 @@ borderRadius:'10px'
           />
         )
       ))}
+      <div style={{display:'none'}}>
                       <ProcessTitle
                         stage={getDisplayMode("calculationProcess") !== "disabled" ? pstage : "小助手为您全力查询中"}
                         variant={processTitleVariant}
                         show={processTitleShow}
 
                       />
+                      </div>
 
                       <div style={{ marginTop: "38px" }}></div>
                     </div>
