@@ -20,6 +20,7 @@ from flask_cors import CORS
 from readpdf_scanned import readpdf_scanned
 from milvus import clear_db, get_index_from_milvus, set_milvus_index, delete_existing_vectors_by_metadata_id, init_db
 from graph_database import clear_graphdb
+import datetime
 
 from gevent import monkey
 monkey.patch_all()
@@ -71,6 +72,8 @@ def echo_socket(ws):
                 handle_upload(message_body, response_method)
             elif message_token == 'ping':
                 response_method('pong', '')
+            elif message_token == 'log':
+                frontend_log(message_body['content'])
     except Exception as e:
         print(e)
     finally:
@@ -79,6 +82,11 @@ def echo_socket(ws):
 
 sockets.url_map.add(Rule('/echo', endpoint=echo_socket, websocket=True))
 
+def frontend_log(log_content):
+    timestamp = datetime.datetime.fromtimestamp(time.time()).strftime("%Y-%m-%d %H:%M:%S")
+    log_line = f"[{timestamp}] {log_content}\n"
+    with open(os.path.join(record_dir, 'record.txt'), mode='a', encoding='utf-8') as f:
+        f.write(log_line)
 
 # @socketio.on('chat_bot_query')
 def chat_bot_query(data, response_method):
@@ -87,6 +95,7 @@ def chat_bot_query(data, response_method):
     database_name = data['database_name']
     display_settings = data['display_settings']
     print(content, database_name)
+    frontend_log("QUESTION, " + content)
     start_time = time.time()
     for progress_update in get_answer2(content, database_name, display_settings):
         print("sent: " + str(progress_update))

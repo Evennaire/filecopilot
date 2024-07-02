@@ -17,8 +17,11 @@ from dotenv import load_dotenv
 load_dotenv()
 
 log_dir = './logs/'
+record_dir = './records/'
 if not os.path.exists(log_dir):
     os.mkdir(log_dir)
+if not os.path.exists(record_dir):
+    os.mkdir(record_dir)
 
 # openai.api_key = os.getenv("OPENAI_API_KEY")
 openai_client = _OpenAIClient()

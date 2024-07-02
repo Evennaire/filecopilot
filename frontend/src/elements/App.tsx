@@ -119,15 +119,18 @@ import CollapsibleCard from "@/components/collapsible-card";
 
 // import io from 'socket.io-client';
 import axios from "axios"
-import { set } from "date-fns"
+import { getTime, set } from "date-fns"
 import { useWebSocket } from "@/components/SocketContext"
 import { setDatabaseName, getConfig, SrcInfo } from '@/components/utils';
 import { Select, SelectChangeEvent } from "@mui/material"
 
 import ExcelReader from "@/components/excel-reader"
 import useDisplayManager, { settingsConfig, DisplayOptions } from "@/components/display-manager"
+import { Target } from "lucide-react";
+import { timeStamp } from "console";
 // import ExcelViewer from "@/components/excel-viewer"
 // import ExcelRenderer from "@/components/excel-renderer"
+
 
 interface Message {
   content: string;
@@ -140,8 +143,22 @@ interface Message {
   result?: any;
 }
 
+function DisplayList({contents}) {
+  return contents !== undefined ? (
+    <ul>
+      {contents.map((item) => (
+        // contents.length === 1 ?
+        // <li key={item}>{item}</li>
+        // :
+        <li key={item}><span> ▪ </span>{item}</li>
+      ))}
+    </ul>
+  ) : null;
+}
+
+
 //function UserMessage({ message }: { message: Message }) {
-function UserMessage({ message, handleSourceClick }: { message: Message; handleSourceClick: (srcItem: SrcInfo) => void }) {
+function UserMessage({ message, handleSourceClick, handleRecord }: { message: Message; handleSourceClick: (srcItem: SrcInfo) => void, handleRecord: any }) {
   const style = {
     container: {
       display: 'flex',
@@ -200,11 +217,12 @@ function UserMessage({ message, handleSourceClick }: { message: Message; handleS
 
   const { getDisplayMode } = useDisplayManager();
   // const [showSrc, setShowSrc] = useState(false);
-  const [showSrc, setShowSrc] = useState(getDisplayMode('dataSource') === 'file');
-  useEffect(() => setShowSrc(getDisplayMode('dataSource') === 'file'), [getDisplayMode('dataSource')]);
+  const [showSrc, setShowSrc] = useState(getDisplayMode('dataSource') === 'context');
+  // useEffect(() => setShowSrc(getDisplayMode('dataSource') === 'file'), [getDisplayMode('dataSource')]);
 
   const toggleSrc = () => {
     setShowSrc(prevShowSrc => !prevShowSrc);
+    handleRecord("Source", !showSrc, (!showSrc) === true ? 2:1);
   };
 
   return (
@@ -226,6 +244,7 @@ function UserMessage({ message, handleSourceClick }: { message: Message; handleS
         )}
         {showSrc && message.src && message.src.length > 0 && (
           <div className="mt-1">
+            <DisplayList contents={message.context}/>
             <ul>
               {message.src.map((srcItem, index) => (
                 message.src.findIndex(item => item.src_file_name === srcItem.src_file_name) === index && (
@@ -364,9 +383,9 @@ function App(): JSX.Element {
   // 显示过程
   const [progressData, setProgressData] = useState([{ stage: "stage0" }]);
 
-  const renderProgressTitle = (stage, variant, result) => {
+  const renderProgressTitle = (title, stage, variant, result) => {
     return (
-      <ProcessTitle stage={stage} variant={variant} show={"true"} result={result} />
+      <ProcessTitle process_title={title} stage={stage} variant={variant} show={"true"} result={result} handleCollapsed={recordClick}/>
     );
   };
 
@@ -380,6 +399,15 @@ function App(): JSX.Element {
 
   // socket
   const { socket_addMessageHandler, socket_removeMessageHandler, socket_sendMessage } = useWebSocket();
+
+  // log click
+  const recordClick = (target, status, level) => {
+    // target: understanding, process, source
+    // level: 1 2 3
+    const log_string = `CLICK, ${level}, ${target}, ${status}`
+    console.log(log_string);
+    socket_sendMessage('log', { content: log_string });
+  }
 
   // 处理用户发消息
   const sendMessage = () => {
@@ -472,8 +500,9 @@ function App(): JSX.Element {
           src_row: src.src_row,
           src_col: src.src_col
         }));
-        const newAnswer = { content: JSON.stringify(progressData.message.ans).replace(/"/g, ""), role: 'assistant', src: srcItems };
-
+        const newAnswer = { content: JSON.stringify(progressData.message.ans).replace(/"/g, ""), role: 'assistant', context: progressData.message.context, src: srcItems } ;
+        console.log(newAnswer);
+        socket_sendMessage('log', { content: `ANSWER DISPLAY, ${JSON.stringify(getDisplaySettings())}` });
 
         newMessages.push(newAnswer);
         // setMessages(messages => [...messages, newAnswer]);
@@ -503,11 +532,13 @@ function App(): JSX.Element {
 
         // 历史过程可视化
         const progressMessage = {
-          content: progressData.message.ans || "Processing...",
+          content: "Processing...",
           role: "process",
           progress: progressData.progress,
-          stage: progressData.message,
+          stage_cn: progressData.message[0],
+          stage_en: progressData.message[1],
           variant: "Variant0", // 目前定义为psht无序列表点
+          result_summary: progressData.result_summary,
           result: progressData.result,
         };
         newMessages.push(progressMessage);
@@ -723,7 +754,7 @@ function App(): JSX.Element {
 
   const handleSourceClick = (srcItem: SrcInfo) => {
     const filename = srcItem.src_file_name;
-    console.log('Clicked source file:', filename); // 示例中的处理逻辑
+    recordClick("Source", true, 3)
     setFilename(filename);
     setSrcInfo(srcItem);
     setShowReview(true);
@@ -984,17 +1015,19 @@ function App(): JSX.Element {
                         message.progress < 100 ? (
                           // getDisplayMode("calculationProcess") !== "disabled" &&
                           message.understanding ?
-                          <CollapsibleCard title="任务理解" defaultCollapsed={getDisplayMode("problemUnderstanding") === "disabled"} key={index}>
+                          <CollapsibleCard title={language === 'en' ? "Task Understandin" : "任务理解"} handleCollapsed={recordClick} defaultCollapsed={getDisplayMode("problemUnderstanding") === "disabled"} key={index}>
                             <Card style={{padding: "0px 20px 20px", backgroundColor: "rgba(0,0,0,0)", border: "0px", boxShadow: "0 0 0 0"}}>
                               <p className="text-sm text-muted-foreground">{message.understanding}</p>
                             </Card>
                           </CollapsibleCard> : 
-                          <CollapsibleCard title="历史记录" defaultCollapsed={getDisplayMode("calculationProcess") === "disabled"} key={index}>
+                          <CollapsibleCard title={language === 'en' ? message.stage_en : message.stage_cn} handleCollapsed={recordClick} defaultCollapsed={getDisplayMode("calculationProcess") === "disabled"} key={index}>
                             <ProcessTitle
-                              stage={message.stage}
+                              process_title={language === 'en' ? message.stage_en : message.stage_cn}
+                              stage={message.result_summary}
                               variant={message.variant}
                               show={"block"}
-                              result={message.result}
+                              result={<DisplayList contents={message.result}/>} // list
+                              handleCollapsed={recordClick}
                             />
                           </CollapsibleCard>
                         ) : (
@@ -1002,13 +1035,20 @@ function App(): JSX.Element {
                             key={index}
                             message={message}
                             handleSourceClick={handleSourceClick}
+                            handleRecord={recordClick}
                           />
                         )
                       ))}
                       <ProcessTitle 
-                        stage={getDisplayMode("calculationProcess") !== "disabled" ? pstage : "小助手为您全力查询中"}
+                        process_title="unknown"
+                        stage={
+                          getDisplayMode("calculationProcess") !== "disabled" ? 
+                          pstage : 
+                          (language === 'en' ? "Processing and searching hard..." : "小助手为您全力查询中")
+                        }
                         variant={processTitleVariant}
                         show={processTitleShow}
+                        handleCollapsed={recordClick}
                         
                       />
 

@@ -113,7 +113,7 @@ template1_keys = """你是一个非常优秀的数据分析师。我们从表格
 
 请你理解用户最新的一条查询的意图。我会给你用户和聊天机器人的一些历史对话记录，如有需要，可以结合历史记录补全最新查询中的指代和模糊的部分。
 请你认真查看上面给出的标签库，然后{}回答查询哪些标签序列可能对回答用户问题有帮助，未知的元素用"..."代替。
-如果你发现为了完成用户查询，需要检索出所有相关的数据条目，例如“统计机构A的总员工数”、“查找X的所有论文”、“给出2001年到2024年资产变化趋势，计算方差和均值”等问题，你需要参考数据库中的标签，给出严格的查询条件，即数据的标签或value必须含有哪些已有标签，在bool字段中表示。列表第一个维度表示or，第二个维度表示and，如下面的例子中给出的就是：查询同时包含"label1"和"label2"，或包含"label3"的数据。如果不是该类型的查询，bool字段为空列表。
+如果你发现为了完成用户查询，需要检索出所有相关的数据条目，那么你需要参考数据库中的标签，给出严格的查询条件，即数据的标签或value必须含有哪些已有标签，在bool字段中表示。列表第一个维度表示or，第二个维度表示and，如下面的例子中给出的就是：查询同时包含"label1"和"label2"，或包含"label3"的数据。给出的标签必须在数据库的标签里有对应。这种情况包括且仅包括“铁厂报表里有哪些项是负数？”、”LS公司今年1月至6月的资产总计分别是多少？“、“LS公司今年1月至6月的营业利润的平均值和方差是多少？”、“LS公司营业利润的变化趋势？”，除此之外的都不算。不是该类型的查询，bool字段为空列表。
 
 用json给出你的答案，格式类似这样：
 
@@ -132,6 +132,7 @@ template1_keys = """你是一个非常优秀的数据分析师。我们从表格
 {}
 请注意，用户的查询意图只包括当前最新的查询，不包括历史查询。
 """
+#例如“统计机构A的总员工数”、“查找X的所有论文”、“给出2001年到2024年资产变化趋势，计算方差和均值”等问题，
 
 template2 = """现在有一个组织知识库中的聊天机器人，它主要依靠语义在知识库中检索相关信息，回答用户的问题。这是现在的知识图数据库当前的ontology定义：
 
@@ -156,7 +157,7 @@ template3 = """请你扮演一个知识管理系统中的聊天机器人，根�
 {}
 {}
 {}
-请你用json格式返回答案和对应的来源条目的序号（可能有多个），格式为：{{"ans": <string>, "src": [<int>, <int>, ...]}}
+请你用json格式返回具体但语言简洁的推理分析过程（第一句话先用10个字总结得到答案的方法，然后给出具体推理分析过程，如涉及计算则列出公式和数字计算过程）、答案和对应的来源条目的序号（可能有多个），格式为：{{"reason": <string>, "ans": <string>, "src": [<int>, <int>, ...]}}
 """
 
 template_fill_table = """
@@ -200,13 +201,27 @@ def get_answer2(query, database_name, display_settings=None, history_window_size
     strategy = generarate_query_keys(history, key_list, reasoning)
     start_time = log_step_time(start_time, "generate_query_keys")
 
-    result = "查询的关键词序列有：" + str(strategy["queries"]) if "queries" in strategy else ""
-    result += "需要精确且完整查询的关键词：" + str(strategy["bool"]) if "bool" in strategy else ""
+    if "bool" in strategy and strategy["bool"]:
+        result_summary = f"查询所有包含一组关键词的条目，共{len(strategy['bool'])}组"
+        result = [' '.join(keywords) for keywords in strategy['bool']]
+    else:
+        result_summary = f"查询和一组关键词语义相近的条目，共{len(strategy['queries'])}组"
+        result = [' '.join(keywords) for keywords in strategy["queries"]] if "queries" in strategy else ""
+
+
     understanding = strategy["understanding"] if "understanding" in strategy else ""
     # yield {'progress': 30, 'message': 'STEP 1 分析待查关键词 done', 'result': str(strategy)}
-    yield {'progress': 30, 'message': 'STEP 1 分析待查关键词 done', 'result': result, 'understanding': understanding}
+    yield {
+        'progress': 30,
+        'message': [
+            'STEP 1 生成查询关键词 完成',
+            'STEP 1 Generating searching keywords DONE'
+        ],
+        'result_summary': result_summary,
+        'result': result, # list
+        'understanding': understanding
+    }
 
-    
     # STEP 1.2: 查询向量数据库
     if 'bool' in strategy and strategy['bool'] is not None and len(strategy['bool']) > 0:
         # 精确查询
@@ -214,10 +229,15 @@ def get_answer2(query, database_name, display_settings=None, history_window_size
         srcs = []
         DBManager.load(database_name)
         all_data = DBManager.get_data(database_name)
+        all_keys = DBManager.get_standard_keys_list(database_name)
         for dataitem in all_data:
             search_text = ", ".join(dataitem['content']['para']['keys'].values()) + str(dataitem['content']['para']['value'])
-            if any(all(key in search_text for key in key_list) for key_list in strategy['bool']):
-                dataitems.append(str(dataitem['content']['para']))
+            searching_keys = strategy['bool']
+            # 强制删除在keylist里没有的
+            searching_keys = [[key for key in key_list if key in str(all_keys)] for key_list in searching_keys]
+            searching_keys = [key_list for key_list in searching_keys if len(key_list) > 0]
+            if any(all(key in search_text for key in key_list) for key_list in searching_keys):
+                dataitems.append(dataitem['content']['para'])
                 srcs.append(dataitem['content']['src'])
     else:
         # 语义匹配查询
@@ -237,14 +257,15 @@ def get_answer2(query, database_name, display_settings=None, history_window_size
         DBManager.load(database_name)
         for id in ids:
             dataitem = DBManager.get_data_by_id(id, database_name, reload=False) # 避免重复加载
-            dataitems.append(str(dataitem['content']['para']))
+            dataitems.append(dataitem['content']['para'])
             srcs.append(dataitem['content']['src'])
     
-    context_contents_full = "\n".join([f"[{i}] {para} (source: {src['src_file_name']})" for i, para, src in zip(range(len(dataitems)), dataitems, srcs)])
+    dataitems_summary = f"共搜索到{len(dataitems)}条数据"
+    context_contents_full = "\n".join([f"[{i}] {str(para)} (source: {src['src_file_name']})" for i, para, src in zip(range(len(dataitems)), dataitems, srcs)])
 
     print(context_contents_full)
 
-    start_time = log_step_time(start_time, "get data details")
+    start_time = log_step_time(start_time, "get context data details")
 
     # yield {'progress': 60, 'message': 'STEP 2 查询向量数据库 done', 'result': str(context_contents)}
 
@@ -268,7 +289,19 @@ def get_answer2(query, database_name, display_settings=None, history_window_size
     graph_answer = ""
     CQL = ""
 
-    yield {'progress': 70, 'message': 'STEP 2 查询向量数据库 done', 'result': "\n".join(dataitems)}
+    for dataitem in dataitems:
+        print(dataitem)
+    
+
+    yield {
+        'progress': 70, 
+        'message': [
+            'STEP 2 查询数据库 完成',
+            'STEP 2 Retrieving from database DONE'
+        ], 
+        'result_summary': dataitems_summary,
+        'result': [', '.join(dataitem['keys'].values()) + ": " + str(dataitem['value']) for dataitem in dataitems]
+    }
     
 
     # TODO 要不要给GPT source
@@ -283,14 +316,34 @@ def get_answer2(query, database_name, display_settings=None, history_window_size
     src = []
     if answer_json != None:
         answer_json = json.loads(answer_json)
-        if 'ans' in answer_json.keys() and 'src' in answer_json.keys():
+        if 'ans' in answer_json.keys() and 'src' in answer_json.keys() and 'reason' in answer_json.keys():
             answer = answer_json['ans']
-            src_ids = answer_json['src']
+            src_ids = answer_json['src'] # 在给出的context的第几个
+            reason = answer_json['reason']
+            # data_ids = [ids[src_id] for src_id in src_ids if src_id < len(ids)] # 在数据库里的id
+            contexts_items = [dataitems[src_id] for src_id in src_ids if src_id < len(dataitems)]
+            contexts = [', '.join(dataitem['keys'].values()) + ": " + str(dataitem['value']) for dataitem in contexts_items]
             if src_ids != None and isinstance(src_ids, list):
                 src = [srcs[src_id] for src_id in src_ids if src_id < len(srcs)]
 
     # DBManager.add_chat_record(database_name, construct_assistant(answer))
-    yield {'progress': 100, 'message': {'ans': answer, 'src': src}}
+    yield {
+        'progress': 99, 
+        'message': [
+            'STEP 3 AI智能分析 完成',
+            'STEP 3 AI reasoning DONE'
+        ], 
+        'result_summary': reason[:10],
+        'result': [reason]
+    }
+    yield {
+        'progress': 100, 
+        'message': {
+            'ans': answer, 
+            'context': contexts, 
+            'src': src
+        }
+    }
     # return "图数据库检索结果：" + str(graph_answer)
 
 
