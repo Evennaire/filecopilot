@@ -1260,13 +1260,18 @@ function App(): JSX.Element {
                           </CollapsibleCard>
                           </div>
                       ) : (
-                        message.role === 'feedback' ? <RatingComponent record_rating={recordRating} /> : 
-                        <UserMessage
+                        message.role === 'feedback' ? <RatingComponent record_rating={recordRating} /> :
+                        
+                          <UserMessage
                           key={index}
                           message={message}
                           handleSourceClick={handleSourceClick}
                           handleRecord={recordClick}
-                        />
+                        /> 
+                         
+                        
+                        
+                        
                       )
                     ))}
                     <div style={{display:'none'}}>

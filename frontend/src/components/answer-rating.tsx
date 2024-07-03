@@ -114,10 +114,8 @@ function RatingComponent({record_rating=(ratings) => {}}) {
             transition: '0.3s ease-in-out', 
             width:'360px', 
             margin: "10px", 
-            // border: "0px solid #CBD5E1",
-            // boxShadow: "0 0 0 0",
             backgroundColor: "rgba(255, 255, 255, 0.6)", // 半透明白色背景
-        }}>
+        }} className="flex">
             <div style={{ display: isFinished ? 'block' : 'none' }}>
                 <CardHeader style={{ marginLeft: '5px'}} className="text-sm">
                     针对当前答案和解释，给出对以下陈述的认同程度：（请不要点击展开被折叠的解释）
