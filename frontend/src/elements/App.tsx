@@ -365,7 +365,10 @@ function App(): JSX.Element {
                           value="historicalRecords"
                           aria-label="Source"
                           className=""
-                          onClick={() => toggleCollapse('additionalInfo')}
+                          
+                          onClick={toggleSrc} 
+                          // onClick={() => toggleCollapse('additionalInfo')}
+
                           style={{ borderRadius: '20px' }}
                         >
                           <FileTextIcon className="h-4 w-4" />
