@@ -143,7 +143,7 @@ import { setDatabaseName, getConfig, SrcInfo } from '@/components/utils';
 import { Select, SelectChangeEvent } from "@mui/material"
 import ExcelReader from "@/components/excel-reader"
 import useDisplayManager, { settingsConfig, DisplayOptions } from "@/components/display-manager"
-import { Target } from "lucide-react";
+import { ChevronsLeft, Target } from "lucide-react";
 import { timeStamp } from "console";
 // import ExcelViewer from "@/components/excel-viewer"
 // import ExcelRenderer from "@/components/excel-renderer"
@@ -172,7 +172,7 @@ function DisplayList({contents}) {
         // contents.length === 1 ?
         // <li key={item}>{item}</li>
         // :
-        <li key={item}><span> ▪ </span>{item}</li>
+        <li key={item} className="text-slate-400 text-sm" ><span> ▪ </span>{item}</li>
       ))}
     </ul>
   ) : null;
@@ -199,19 +199,34 @@ function App(): JSX.Element {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
+  const { getDisplayMode, getDisplaySettings, checkCurrentDisplayMode, setDisplayMode, logDisplaySettings } = useDisplayManager();
 
   const [collapsedState, setCollapsedState] = useState({
-    taskUnderstanding: true,
-    historicalRecords: true,
-    additionalInfo: true
+    understanding: getDisplayMode('understanding'),
+    process: getDisplayMode('process'),
+    source: getDisplayMode('source'),
   });
 
-  const toggleCollapse = (key) => {
-    setCollapsedState((prevState) => ({
-      ...prevState,
-      [key]: !prevState[key]
+  const [is_rated, set_isRated] = useState(true)
+
+  const reset_collapsedState = () => {
+    setCollapsedState(()=> ({
+      understanding: getDisplayMode('understanding'),
+      process: getDisplayMode('process'),
+      source: getDisplayMode('source'),
     }));
-    console.log("toggle")
+    console.log('resest collapsed state', JSON.stringify(collapsedState))
+  }
+
+  const toggleCollapse = (key) => {
+    setCollapsedState((prevState) => {
+      const newState = {
+          ...prevState,
+          [key]: prevState[key] === 1 ? 0 : 1,
+      };
+      recordClick(key, newState[key] === 1, newState[key]);
+      return newState;
+    });
   };
 
 
@@ -265,18 +280,7 @@ function App(): JSX.Element {
     };
 
     
-
-    const { getDisplayMode } = useDisplayManager();
     const { incrementClick } = useBehaviorRecorder();
-    // const [showSrc, setShowSrc] = useState(false);
-    const [showSrc, setShowSrc] = useState(getDisplayMode('dataSource') === 'context');
-
-    const toggleSrc = () => {
-      if (!showSrc)
-      incrementClick('dataSource');
-      setShowSrc(prevShowSrc => !prevShowSrc);
-      handleRecord("Source", !showSrc, (!showSrc) === true ? 2:1);
-    };
 
     return (
       <div className='gap-2' style={{
@@ -295,20 +299,23 @@ function App(): JSX.Element {
         <Card style={cardStyle}>
           <p className="font-semibold text-slate-400 text-sm">{message.role === 'user' ? 'user' : 'Copilot'}</p>
           <p className="text-sm">{message.content}</p>
-          {getDisplayMode('historicalAccuracy') === 'enabled' && message.role === 'assistant' &&
+          {/* {getDisplayMode('accuracy') === 1 && message.role === 'assistant' &&
             <p className="text-xs text-muted-foreground mt-2">
-              <i>历史准确率：85% {/* TODO 获取实际值 */}</i>
+              <i>历史准确率：85% </i>
             </p>
-          }
+          } */}
           {/* 只显示“查看来源”链接 */}
           {/* { getDisplayMode('dataSource') === 'file' && message.src && message.src.length > 0 && ( */}
-          {message.src && message.src.length > 0 && (
-            <p className="text-xs text-muted-foreground mt-2" onClick={toggleSrc} style={{ cursor: 'pointer' }}>
-              {showSrc ? '隐藏来源' : '查看来源'}
+          {/* {message.src && message.src.length > 0 && (
+            <p className="text-xs text-muted-foreground mt-2" onClick={() => toggleCollapse('additionalInfo')} style={{ cursor: 'pointer' }}>
+              {collapsedState.additionalInfo ? '隐藏来源' : '查看来源'}
             </p>
-          )}
-          {showSrc && message.src && message.src.length > 0 && (
+          )} */}
+          {collapsedState.source !== 0 && message.src && message.src.length > 0 && (
             <div className="mt-1">
+              <p className="text-xs text-muted-foreground mt-2" style={{ cursor: 'pointer' }}>
+                {language === 'en' ? 'Source': '数据来源'}
+              </p>
               <DisplayList contents={message.context}/>
               <ul>
                 {message.src.map((srcItem, index) => (
@@ -326,14 +333,7 @@ function App(): JSX.Element {
             </div>
 
           )}
-          {message.progress < 100 && message.understanding &&
-              <CollapsibleCard
-                key={index}
-                title="任务理解"
-                isCollapsed={collapsedState.taskUnderstanding}
-                toggleCollapse={() => toggleCollapse('taskUnderstanding')}
-            />}
-          {message.role === 'assistant' &&
+          { is_rated && (message.role === 'assistant' &&
             <div className="flex mt-2" style={{ width: windowWidth }}>
               
               <ToggleGroup size={"sm"} type="multiple" variant="outline" className="flex mt-2">
@@ -342,10 +342,10 @@ function App(): JSX.Element {
                     <Tooltip>
                       <TooltipTrigger>
                         <ToggleGroupItem
-                          value="taskUnderstanding"
+                          value="understanding"
                           aria-label="Task Understanding"
                           className=""
-                          onClick={() => toggleCollapse('taskUnderstanding')}
+                          onClick={() => toggleCollapse('understanding')}
                           style={{ borderRadius: '20px' }}
                         >
                           <QuestionMarkIcon className="h-4 w-4" />
@@ -357,17 +357,37 @@ function App(): JSX.Element {
                     </Tooltip>
                   </TooltipProvider>
 
+                  
+                  {/* 历史记录 圆形按钮 */}
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger>
+                        <ToggleGroupItem
+                          value="process"
+                          aria-label="process"
+                          className=""
+                          onClick={() => toggleCollapse('process')}
+                          style={{ borderRadius: '20px' }}
+                        >
+                          <ClockIcon className="h-4 w-4" />
+                        </ToggleGroupItem>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>{language === 'en' ? 'History' : '历史记录'}</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+
                   {/* 文件来源 圆形按钮 */}
                   <TooltipProvider>
                     <Tooltip>
                       <TooltipTrigger>
                         <ToggleGroupItem
-                          value="historicalRecords"
-                          aria-label="Source"
+                          value="source"
+                          aria-label="source"
                           className=""
                           
-                          onClick={toggleSrc} 
-                          // onClick={() => toggleCollapse('additionalInfo')}
+                          onClick={() => toggleCollapse('source')}
 
                           style={{ borderRadius: '20px' }}
                         >
@@ -379,34 +399,14 @@ function App(): JSX.Element {
                       </TooltipContent>
                     </Tooltip>
                   </TooltipProvider>
-
-                  {/* 历史记录 圆形按钮 */}
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger>
-                        <ToggleGroupItem
-                          value="additionalInfo"
-                          aria-label="Additional Info"
-                          className=""
-                          onClick={() => toggleCollapse('historicalRecords')}
-                          style={{ borderRadius: '20px' }}
-                        >
-                          <ClockIcon className="h-4 w-4" />
-                        </ToggleGroupItem>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        <p>{language === 'en' ? 'History' : '历史记录'}</p>
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
                 
                 
               </ToggleGroup>
-              <Button className="flex mt-3 ml-2" onClick={handleAdopt} variant='default' style={{float:'right',backgroundColor:'#5bb55d',border:'0px solid #5bb55d',height:'28px' }}>采用</Button>
-              <Button className="flex mt-3 ml-2" onClick={clearOnlyTime} variant="secondary" style={{float:'right',border:'0px solid #5bb55d',height:'28px' }}>不采用</Button>
-            
+              <Button className="flex mt-3 ml-2" onClick={() => handleAdopt(true)} variant='default' style={{float:'right',backgroundColor:'#5bb55d',border:'0px solid #5bb55d',height:'28px' }}>采用</Button>
+              <Button className="flex mt-3 ml-2" onClick={() => handleAdopt(false)} variant="secondary" style={{float:'right',border:'0px solid #5bb55d',height:'28px' }}>不采用</Button>
+
             </div>
-          }
+          )}
 
         </Card>
       </div>
@@ -430,7 +430,7 @@ function App(): JSX.Element {
   const [filename, setFilename] = React.useState(""); // 用于存储点击的文件名
   const [srcInfo, setSrcInfo] = React.useState<SrcInfo | null>(null);
 
-  const { getDisplayMode, getDisplaySettings, checkCurrentDisplayMode, setDisplayMode, logDisplaySettings } = useDisplayManager();
+  
   const { startQA, endQA, incrementClick } = useBehaviorRecorder();
 
   // 点击表格中的 "accounting" 单元格时，显示新的界面
@@ -485,8 +485,11 @@ function App(): JSX.Element {
   };
 
   useEffect(() => {
-    // 组件挂载时发送 HTTP 请求获取数据库索引信息
+    // 组件初始化
     fetchDB();
+    updateFileList();
+    updateChatHistory();
+    reset_collapsedState();
   }, []);
 
   const setCurDb = async (dbIndex: string) => {
@@ -541,13 +544,6 @@ function App(): JSX.Element {
   const [messages, setMessages] = useState<Message[]>([initMessage]);
 
   // 显示过程
-  const [progressData, setProgressData] = useState([{ stage: "stage0" }]);
-
-  const renderProgressTitle = (title, stage, variant, result) => {
-    return (
-      <ProcessTitle process_title={title} stage={stage} variant={variant} show={"true"} result={result} handleCollapsed={recordClick}/>
-    );
-  };
 
   const [sendingMessage, setSendingMessage] = useState(false);
 
@@ -561,16 +557,17 @@ function App(): JSX.Element {
   const { socket_addMessageHandler, socket_removeMessageHandler, socket_sendMessage } = useWebSocket();
 
   // log click
-  const recordClick = (target, status, level) => {
+  const recordClick = (module, is_unfold, level, sub_module="none") => {
     // target: understanding, process, source
     // level: 1 2 3
-    const log_string = `CLICK, ${level}, ${target}, ${status}`
+    const log_string = `CLICK, ${module}, ${sub_module}, ${level}, ${is_unfold}`
     console.log(log_string);
     socket_sendMessage('log', { content: log_string });
   }
 
   const recordRating = (ratings) => {
     socket_sendMessage('log', { content: ratings });
+    set_isRated(true)
   }
 
   // 处理用户发消息
@@ -587,7 +584,7 @@ function App(): JSX.Element {
 
       // socket - 发送消息
       socket_sendMessage('chat_bot_query', { message: userInput, database_name: getConfig().database_name, display_settings: null /*getDisplaySettings()*/, questionId: questionId.current });
-
+      reset_collapsedState();
       //   axios.postForm(baseURL + '/queryAgent', {
       //     string: userInput.trim()
       //   })
@@ -619,9 +616,9 @@ function App(): JSX.Element {
       })
   }
 
-  useEffect(() => {
-    updateChatHistory();
-  }, []);
+  // 计时工具
+  const [startTime, setStartTime] = useState(null);
+  const [endTime, setEndTime] = useState(null);
 
   const handleClearChatHistory = async () => {
     const database_name = getConfig().database_name;
@@ -631,22 +628,19 @@ function App(): JSX.Element {
       // updateChatHistory()
       alert('聊天历史已清空！');
       // forceRefresh(); // 强制刷新界面
-
-
     }
-
-    const newStartTime = new Date();
-    setStartTime(newStartTime);
-    setEndTime(null);
   }
 
-  const clearOnlyTime = async () => {
-    
-    const newStartTime = new Date();
-    setStartTime(newStartTime);
-    setEndTime(null);
-    console.log("不采用，计时清零！")
-  }
+  const handleAdopt = (isAdopt) => {
+    if (startTime) {
+      const newEndTime = new Date();
+      setEndTime(newEndTime);
+      console.log('计时结束:', newEndTime.toLocaleString());
+      const duration = (newEndTime - startTime) / 1000;
+      console.log('任务持续时间:', duration, '秒');
+      socket_sendMessage('log', { content: `DECISION, ${isAdopt}, ${duration} s` });
+    }
+  };
 
   const saveNewMessages = async (messages) => {
     const database_name = getConfig().database_name;
@@ -686,6 +680,11 @@ function App(): JSX.Element {
         const newAnswer = { content: JSON.stringify(progressData.message.ans).replace(/"/g, ""), role: 'assistant', context: progressData.message.context, questionId: questionId.current, src: srcItems } ;
         const newFeedback = { content: null, role: 'feedback' as const, questionId: questionId.current };
         socket_sendMessage('log', { content: `ANSWER DISPLAY, ${JSON.stringify(getDisplaySettings())}` });
+        set_isRated(false)
+        
+        const newStartTime = new Date();
+        setStartTime(newStartTime);
+        setEndTime(null);
 
         setMessages(messages => [...messages, newAnswer, newFeedback]);
         // setMessages(messages => [...messages, newAnswer]);
@@ -886,10 +885,6 @@ function App(): JSX.Element {
       });
   }//更新一下强制刷新一下界面
 
-  useEffect(() => {
-    updateFileList();
-  }, [])
-
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -930,7 +925,7 @@ function App(): JSX.Element {
 
   const handleSourceClick = (srcItem: SrcInfo) => {
     const filename = srcItem.src_file_name;
-    recordClick("Source", true, 3)
+    recordClick("source", true, 2)
     setFilename(filename);
     setSrcInfo(srcItem);
     setShowReview(true);
@@ -966,19 +961,6 @@ function App(): JSX.Element {
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
-
-  // 计时工具
-  const [startTime, setStartTime] = useState(null);
-  const [endTime, setEndTime] = useState(null);
-  const handleAdopt = () => {
-    if (startTime) {
-      const newEndTime = new Date();
-      setEndTime(newEndTime);
-      console.log('计时结束:', newEndTime.toLocaleString());
-      const duration = (newEndTime - startTime) / 1000;
-      console.log('任务持续时间:', duration, '秒');
-    }
-  };
 
 
 
@@ -1040,15 +1022,17 @@ function App(): JSX.Element {
                               <label>{label}:</label>
                               <RadioGroup
                                 orientation="vertical"
-                                defaultValue={getDisplayMode(key as keyof DisplayOptions)}
+                                defaultValue={getDisplayMode(key as keyof DisplayOptions)? getDisplayMode(key as keyof DisplayOptions).toString():"0"}
                                 onValueChange={(value) => {
-                                  setDisplayMode(key as keyof DisplayOptions, value as DisplayOptions[keyof DisplayOptions]);
+                                  console.log(parseInt(value))
+                                  console.log(key)
+                                  setDisplayMode(key as keyof DisplayOptions, parseInt(value) as DisplayOptions[keyof DisplayOptions]);
                                   logDisplaySettings();
                                 }}
                               >
                                 {options.map(option => (
-                                  <div key={option.value} className="flex items-center space-x-2 mx-4">
-                                    <RadioGroupItem value={option.value} id={`${key}-${option}`} />
+                                  <div key={option.value.toString()} className="flex items-center space-x-2 mx-4">
+                                    <RadioGroupItem value={option.value.toString()} id={`${key}-${option}`} />
                                     <Label htmlFor={`${key}-${option}`}>{option.label}</Label>
                                   </div>
                                 ))}
@@ -1193,7 +1177,7 @@ function App(): JSX.Element {
                     </div> */}
 
                     <div>
-          <Button className="m-0" variant='default' onClick={handleClearChatHistory} style={{backgroundColor:'#5bb55d',border:'0px solid #5bb55d',height:'28px',margin:'-20px',marginRight:"2px" }}>新任务</Button>
+          {/* <Button className="m-0" variant='default' onClick={handleClearChatHistory} style={{backgroundColor:'#5bb55d',border:'0px solid #5bb55d',height:'28px',margin:'-20px',marginRight:"2px" }}>新任务</Button> */}
 
                     <DropdownMenu>
                       <DropdownMenuTrigger>
@@ -1224,20 +1208,20 @@ function App(): JSX.Element {
                     {messages.map((message, index) => (
                       message.progress < 100 ? (
                         message.understanding ?
-                        <div className="mt-2 mb-2 gap-2" style={{display:'none',float:'left',width:windowWidth-210}}>
+                        <div className="mt-2 mb-2 gap-2" style={{float:'left',width:windowWidth-210}}>
                           <CollapsibleCard
                             key={index}
                             title={language === 'en' ? "Task Understanding" : "任务理解"} 
                             handleCollapsed={recordClick}
-                            onToggle={(isCollapsed) => { if (!isCollapsed) incrementClick("problemUnderstanding") }} // 只有用户展开时才记录点击
-                            isCollapsed={collapsedState.taskUnderstanding}
+                            onToggle={(isCollapsed) => { if (!isCollapsed) incrementClick("understanding") }} // 只有用户展开时才记录点击
+                            isCollapsed={collapsedState.understanding === 0}
                             toggleCollapse={() => toggleCollapse('taskUnderstanding')}
-                            defaultCollapsed={getDisplayMode("problemUnderstanding") === "disabled"} 
+                            defaultCollapsed={getDisplayMode("understanding") !== 0} 
                           >
-                          <div className='flex gap-4 mt-2 mb-2' style={{ alignItems: "center" }}>
-                      <QuestionMarkCircledIcon className="w-4 h-4" style={{  }} />
-                      <Card><p className="text-sm text-muted-foreground m-2">{message.understanding}</p>
-                        </Card>
+                            <div className='flex gap-4 mt-2 mb-2' style={{ alignItems: "center" }}>
+                            <QuestionMarkCircledIcon className="w-4 h-4" style={{  }} />
+                            <Card><p className="text-sm text-muted-foreground m-2">{message.understanding}</p>
+                              </Card>
                           </div>
                           </CollapsibleCard>
                           </div>
@@ -1246,10 +1230,11 @@ function App(): JSX.Element {
                           <CollapsibleCard
                             key={index}
                             title={language === 'en' ? message.stage_en : message.stage_cn} 
+                            isCollapsed={collapsedState.process === 0}
                             handleCollapsed={recordClick} 
-                            defaultCollapsed={getDisplayMode("calculationProcess") === "disabled"} 
-                            onToggle={(isCollapsed) => { if (!isCollapsed) incrementClick("calculationProcess") }} 
-                            isCollapsed={collapsedState.historicalRecords}
+
+                            defaultCollapsed={getDisplayMode("process") === 0} 
+                            onToggle={(isCollapsed) => { if (!isCollapsed) incrementClick("process") }} 
                             toggleCollapse={() => toggleCollapse('historicalRecords')}
                           >
                             <ProcessTitle
@@ -1257,6 +1242,7 @@ function App(): JSX.Element {
                               stage={message.result_summary}
                               variant={message.variant}
                               show={"block"}
+                              isShowMore={collapsedState.process == 2}
                               result={<DisplayList contents={message.result}/>} // list
                               handleCollapsed={recordClick}
                             />
@@ -1281,7 +1267,7 @@ function App(): JSX.Element {
                       <ProcessTitle
                         process_title="unknown"
                         stage={
-                          getDisplayMode("calculationProcess") !== "disabled" ? 
+                          getDisplayMode("process") !== 0 ? 
                           pstage : 
                           (language === 'en' ? "Processing and searching hard..." : "小助手为您全力查询中")
                         }
@@ -1289,6 +1275,7 @@ function App(): JSX.Element {
                         show={processTitleShow}
                         handleCollapsed={recordClick}
                         result={null}
+                        isShowMore={true}
                       />
                       </div>
 

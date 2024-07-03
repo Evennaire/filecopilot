@@ -99,7 +99,7 @@ function RatingComponent({record_rating=(ratings) => {}}) {
             timestamp: new Date().toISOString()
         };
 
-        const jsonData = JSON.stringify(userData);
+        const jsonData = JSON.stringify(trustValues);
         record_rating("RATING, " + jsonData);
         // console.log(jsonData);
         endQA(correct, trustValues, comment);
@@ -160,13 +160,13 @@ function RatingComponent({record_rating=(ratings) => {}}) {
                     {/* </CardDescription> */}
                     
 
-                    <Textarea
+                    {/* <Textarea
                         style={{ marginTop: '10px', marginBottom: '10px' }}
                         placeholder="Tell us more..."
                         value={comment}
                         onChange={(e) => setComment(e.target.value)}
-                    />
-                    <div className="flex gap-3" style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'auto' }} >
+                    /> */}
+                    <div className="flex gap-3" > {/*style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'auto' }} */}
                         {/* <Button variant="ghost" style={{ cursor: 'pointer', height: '30px' }}>Cancel</Button> */}
                         <Button variant="secondary" onClick={handleSubmit} style={{ cursor: 'pointer', height: '30px' }}>Submit</Button>
                     </div>

@@ -17,7 +17,7 @@ import o4 from "@/components/pics/4-on.png";
 import f4 from "@/components/pics/4-finished.png";
 import psht from "@/components/pics/psht.png";
 
-function ProcessTitle({ process_title, stage,variant,show,result, handleCollapsed}) {
+function ProcessTitle({ process_title, stage,variant,show,result, isShowMore, handleCollapsed}) {
   
 
   const variants = {
@@ -34,15 +34,12 @@ function ProcessTitle({ process_title, stage,variant,show,result, handleCollapse
 
   const { imageSrc, title } = variants[variant];
 
-  const { getDisplayMode, checkCurrentDisplayMode } = useDisplayManager();
-  let context_enabled = checkCurrentDisplayMode("calculationProcess", ['detailed']);
-
-  const [showMoreInfo, setShowMoreInfo] = useState(context_enabled);
-  useEffect(() => setShowMoreInfo(context_enabled), [context_enabled]);
+  const [showMoreInfo, setShowMoreInfo] = useState(isShowMore);
+  useEffect(() => setShowMoreInfo(isShowMore), [isShowMore]);
 
   const toggleMoreInfo = () => {
     setShowMoreInfo(prevState => !prevState);
-    handleCollapsed(process_title+"MoreINFO", !showMoreInfo, (!showMoreInfo)?3:2)
+    handleCollapsed('process', !showMoreInfo, (!showMoreInfo)?2:1, process_title)
   };
 
   return (
@@ -69,7 +66,7 @@ function ProcessTitle({ process_title, stage,variant,show,result, handleCollapse
         <img src={imageSrc} className={variant==="Variant0" ? "w-2 h-2 m-2" : "w-6 h-6"} /* style={{ width: '30px', height: '30px' }} */ />
         <div style={{}}>
           <CardTitle className="font-light text-sm text-muted-foreground" style={{ fontSize: '14px' }}>
-            {stage}
+            {process_title + "：" + stage + "..."}
           </CardTitle>
           {/* { context_enabled && */}
             <CardDescription className="text-xs" onClick={toggleMoreInfo} style={{ cursor: 'pointer' }}>

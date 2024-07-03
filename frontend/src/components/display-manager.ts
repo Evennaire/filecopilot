@@ -104,34 +104,34 @@ type SettingsConfigType = {
 };
 
 export const settingsConfig: SettingsConfigType = {
-  problemUnderstanding: {
+  understanding: {
     label: '任务理解',
     options: [
-      { value: 'disabled', label: '关闭' },
-      { value: 'enabled', label: '开启' }
+      { value: '0', label: '关闭' },
+      { value: '1', label: '开启' }
     ]
   },
-  historicalAccuracy: {
-    label: '历史准确率',
-    options: [
-      { value: 'disabled', label: '关闭' },
-      { value: 'enabled', label: '开启' }
-    ]
-  },
-  calculationProcess: {
+  // historicalAccuracy: {
+  //   label: '历史准确率',
+  //   options: [
+  //     { value: '0', label: '关闭' },
+  //     { value: '1', label: '开启' }
+  //   ]
+  // },
+  process: {
     label: '计算过程',
     options: [
-      { value: 'disabled', label: '关闭' },
-      { value: 'basic', label: '基本过程' },
-      { value: 'detailed', label: '详细信息' }
+      { value: '0', label: '关闭' },
+      { value: '1', label: '基本过程' },
+      { value: '2', label: '详细信息' }
     ]
   },
-  dataSource: {
+  source: {
     label: '数据来源',
     options: [
-      { value: 'disabled', label: '关闭' },
-      { value: 'context', label: '上下文' },
-      { value: 'file', label: '来源文件' }
+      { value: '0', label: '关闭' },
+      { value: '1', label: '上下文' },
+      { value: '2', label: '来源文件' }
     ]
   }
 };
@@ -160,10 +160,10 @@ export const settingsConfig: SettingsConfigType = {
 // };
 
 export type DisplayOptions = {
-  problemUnderstanding: 'disabled' | 'enabled';
-  historicalAccuracy: 'disabled' | 'enabled';
-  calculationProcess: 'disabled' | 'basic' | 'detailed';
-  dataSource: 'disabled' | 'context' | 'file';
+  understanding: 0 | 1;
+  // accuracy: 0 | 1;
+  process: 0 | 1 | 2;
+  source: 0 | 1 | 2;
 };
 
 interface DisplayState {
@@ -177,10 +177,10 @@ interface DisplayState {
 
 const useDisplayManager = create<DisplayState>((set, get) => ({
   settings: { // default settings
-    problemUnderstanding: 'disabled',
-    historicalAccuracy: 'disabled',
-    calculationProcess: 'disabled',
-    dataSource: 'disabled',
+    understanding: 0,
+    // accuracy: 0,
+    process: 0,
+    source: 0,
   },
   setDisplayMode: (option, value) => set(state => ({ settings: { ...state.settings, [option]: value } })),
   getDisplayMode: (option) => get().settings[option],
@@ -189,10 +189,9 @@ const useDisplayManager = create<DisplayState>((set, get) => ({
   logDisplaySettings: () => {
     const settings = get().settings;
     console.log(`Current Settings:
-    Problem Decomposition:\t${settings.problemUnderstanding},
-    Historical Accuracy:\t${settings.historicalAccuracy},
-    Calculation Process:\t${settings.calculationProcess},
-    Data Source:\t\t\t${settings.dataSource}`);
+    Problem Decomposition:\t${settings.understanding},
+    Calculation Process:\t${settings.process},
+    Data Source:\t\t\t${settings.source}`);
   }
 }));
 
