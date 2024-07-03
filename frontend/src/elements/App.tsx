@@ -66,6 +66,13 @@ import {
 } from "@/components/ui/popover"
 
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+
+import {
   NavigationMenu,
   NavigationMenuContent,
   NavigationMenuIndicator,
@@ -328,36 +335,73 @@ function App(): JSX.Element {
             />}
           {message.role === 'assistant' &&
             <div className="flex mt-2" style={{ width: windowWidth }}>
+              
               <ToggleGroup size={"sm"} type="multiple" variant="outline" className="flex mt-2">
-                <ToggleGroupItem
-                  value="taskUnderstanding"
-                  aria-label="Task Understanding"
-                  className=""
-                  onClick={() => toggleCollapse('taskUnderstanding')}
-                  style={{ borderRadius: '20px' }}
-                >
-                  <QuestionMarkIcon className="h-4 w-4" />
-                </ToggleGroupItem>
-                <ToggleGroupItem
-                  value="historicalRecords"
-                  aria-label="Historical Records"
-                  className=""
-                  onClick={() => toggleCollapse('additionalInfo')}
-                  style={{ borderRadius: '20px' }}
-                >
-                  <FileTextIcon className="h-4 w-4" />
-                </ToggleGroupItem>
-                <ToggleGroupItem
-                  value="additionalInfo"
-                  aria-label="Additional Info"
-                  className=""
-                  onClick={() => toggleCollapse('historicalRecords')}
-                  style={{ borderRadius: '20px' }}
-                >
-                  <ClockIcon className="h-4 w-4" />
-                </ToggleGroupItem>
+                  {/* 任务理解 圆形按钮 */}
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger>
+                        <ToggleGroupItem
+                          value="taskUnderstanding"
+                          aria-label="Task Understanding"
+                          className=""
+                          onClick={() => toggleCollapse('taskUnderstanding')}
+                          style={{ borderRadius: '20px' }}
+                        >
+                          <QuestionMarkIcon className="h-4 w-4" />
+                        </ToggleGroupItem>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>{language === 'en' ? 'Task Understanding' : '任务理解'}</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+
+                  {/* 文件来源 圆形按钮 */}
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger>
+                        <ToggleGroupItem
+                          value="historicalRecords"
+                          aria-label="Source"
+                          className=""
+                          onClick={() => toggleCollapse('additionalInfo')}
+                          style={{ borderRadius: '20px' }}
+                        >
+                          <FileTextIcon className="h-4 w-4" />
+                        </ToggleGroupItem>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>{language === 'en' ? 'Source' : '文件来源'}</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+
+                  {/* 历史记录 圆形按钮 */}
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger>
+                        <ToggleGroupItem
+                          value="additionalInfo"
+                          aria-label="Additional Info"
+                          className=""
+                          onClick={() => toggleCollapse('historicalRecords')}
+                          style={{ borderRadius: '20px' }}
+                        >
+                          <ClockIcon className="h-4 w-4" />
+                        </ToggleGroupItem>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>{language === 'en' ? 'History' : '历史记录'}</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                
+                
               </ToggleGroup>
               <Button className="flex mt-3 ml-2" onClick={handleAdopt} variant='default' style={{float:'right',backgroundColor:'#5bb55d',border:'0px solid #5bb55d',height:'28px' }}>采用</Button>
+              <Button className="flex mt-3 ml-2" onClick={clearOnlyTime} variant="secondary" style={{float:'right',border:'0px solid #5bb55d',height:'28px' }}>不采用</Button>
+            
             </div>
           }
 
@@ -591,6 +635,14 @@ function App(): JSX.Element {
     const newStartTime = new Date();
     setStartTime(newStartTime);
     setEndTime(null);
+  }
+
+  const clearOnlyTime = async () => {
+    
+    const newStartTime = new Date();
+    setStartTime(newStartTime);
+    setEndTime(null);
+    console.log("不采用，计时清零！")
   }
 
   const saveNewMessages = async (messages) => {
