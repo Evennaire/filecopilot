@@ -1192,7 +1192,6 @@ function App(): JSX.Element {
 
             <div className="justify-between items-center" style={{ width: windowWidth - 210, height: windowHeight, margin: 0, padding: 0, float: 'left', }}>
 
-
               <div className="" style={{}}>
                 <div className="justify-between items-center">
                   {/* header */}
@@ -1231,15 +1230,15 @@ function App(): JSX.Element {
                     
                   
                   </div>
-                  
-
+            
                   <ScrollArea
                     key={refreshFlag}
                     className="rounded-md px-4 items-center justify-center mt-4"
                     style={{ maxHeight: windowHeight*0.86, width: windowWidth - 220, overflowY: 'auto' }}
                     ref={chatAreaRef}
                   >
-                    <div className="chat-area"  style={{ overflowY: 'auto' }}>
+                    <div className="w-2 h-10"></div>
+                    <div className="chat-area"  style={{ width:'100%',overflowY: 'auto',display:'flex',flexDirection:'column' }}>
                     {messages.map((message, index) => (
                       message.progress < 100 ? (
                         message.understanding ?
@@ -1298,7 +1297,7 @@ function App(): JSX.Element {
                         
                       )
                     ))}
-                    <div style={{display:'none'}}>
+                    
                       <ProcessTitle
                         process_title="unknown"
                         stage={
@@ -1312,9 +1311,7 @@ function App(): JSX.Element {
                         result={null}
                         isShowMore={true}
                       />
-                      </div>
-
-                      <div style={{ marginTop: "38px" }}></div>
+                    
                     </div>
                   </ScrollArea>
 
