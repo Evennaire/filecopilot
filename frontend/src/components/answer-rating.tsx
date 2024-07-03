@@ -41,7 +41,7 @@ interface TrustFactor {
     description: string;
 }
 
-function RatingComponent({record_rating=(ratings) => {}}) {
+function RatingComponent({record_rating=(ratings) => {}, message=null}) {
 
 
 
@@ -100,7 +100,7 @@ function RatingComponent({record_rating=(ratings) => {}}) {
         };
 
         const jsonData = JSON.stringify(trustValues);
-        record_rating("RATING, " + jsonData);
+        record_rating("RATING, " + jsonData, message);
         // console.log(jsonData);
         endQA(correct, trustValues, comment);
 

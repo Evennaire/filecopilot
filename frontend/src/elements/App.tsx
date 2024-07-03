@@ -207,8 +207,6 @@ function App(): JSX.Element {
     source: getDisplayMode('source'),
   });
 
-  const [is_rated, set_isRated] = useState(true)
-
   const reset_collapsedState = () => {
     setCollapsedState(()=> ({
       understanding: getDisplayMode('understanding'),
@@ -333,7 +331,7 @@ function App(): JSX.Element {
             </div>
 
           )}
-          { is_rated && (message.role === 'assistant' &&
+          { message.is_rated && message.is_rated === true && (message.role === 'assistant' &&
             <div className="flex mt-2" style={{ width: windowWidth }}>
               
               <ToggleGroup size={"sm"} type="multiple" variant="outline" className="flex mt-2">
@@ -402,8 +400,16 @@ function App(): JSX.Element {
                 
                 
               </ToggleGroup>
-              <Button className="flex mt-3 ml-2" onClick={() => handleAdopt(true)} variant='default' style={{float:'right',backgroundColor:'#5bb55d',border:'0px solid #5bb55d',height:'28px' }}>采用</Button>
-              <Button className="flex mt-3 ml-2" onClick={() => handleAdopt(false)} variant="secondary" style={{float:'right',border:'0px solid #5bb55d',height:'28px' }}>不采用</Button>
+              {message.is_adopted ?
+              (<Button className="flex mt-3 ml-2" variant="secondary" style={{float:'right',border:'0px solid #5bb55d',height:'28px' }}>Finished</Button>)
+              :
+              ( <div>
+                  <Button className="flex mt-3 ml-2" onClick={() => handleAdopt(false, message)} variant="secondary" style={{float:'right',border:'0px solid #5bb55d',height:'28px' }}>不采用</Button>
+                  <Button className="flex mt-3 ml-2" onClick={() => handleAdopt(true, message)} variant='default' style={{float:'right',backgroundColor:'#5bb55d',border:'0px solid #5bb55d',height:'28px' }}>采用</Button>
+                </div>
+              )
+              }
+              
 
             </div>
           )}
@@ -540,7 +546,7 @@ function App(): JSX.Element {
     questionId.current = `${new Date().getTime()}_${Math.floor(Math.random() * 1000)}`;
   }
   
-  const initMessage = { content: 'What do you want me to do?', role: 'assistant' as const, questionId: questionId.current };
+  const initMessage = { content: 'What can I do for you?', role: 'assistant' as const, questionId: questionId.current };
   const [messages, setMessages] = useState<Message[]>([initMessage]);
 
   // 显示过程
@@ -560,14 +566,20 @@ function App(): JSX.Element {
   const recordClick = (module, is_unfold, level, sub_module="none") => {
     // target: understanding, process, source
     // level: 1 2 3
+    scrollToBottom();
     const log_string = `CLICK, ${module}, ${sub_module}, ${level}, ${is_unfold}`
     console.log(log_string);
     socket_sendMessage('log', { content: log_string });
   }
 
-  const recordRating = (ratings) => {
+  const recordRating = (ratings, message) => {
+    scrollToBottom();
+    setMessages((prevMessages) =>
+      prevMessages.map((msg) =>
+        msg.questionId && msg.questionId === message.questionId ? { ...msg, is_rated: true } : msg
+      )
+    );
     socket_sendMessage('log', { content: ratings });
-    set_isRated(true)
   }
 
   // 处理用户发消息
@@ -608,7 +620,10 @@ function App(): JSX.Element {
           const history = response.data['payload'];
           console.log('聊天历史:', history);
           // 用 initMessage
-          setMessages([initMessage, ...history]);
+          if (history.length > 0) {
+            setMessages([initMessage, ...history]);
+          }
+          
 
         } else {
           console.error('获取聊天历史失败:', response.data['message']);
@@ -631,14 +646,22 @@ function App(): JSX.Element {
     }
   }
 
-  const handleAdopt = (isAdopt) => {
+  const handleAdopt = (isAdopt, message) => {
     if (startTime) {
       const newEndTime = new Date();
       setEndTime(newEndTime);
       console.log('计时结束:', newEndTime.toLocaleString());
       const duration = (newEndTime - startTime) / 1000;
       console.log('任务持续时间:', duration, '秒');
+
+      scrollToBottom();
       socket_sendMessage('log', { content: `DECISION, ${isAdopt}, ${duration} s` });
+      console.log(message)
+      setMessages((prevMessages) =>
+        prevMessages.map((msg) =>
+          msg.questionId && msg.questionId === message.questionId ? { ...msg, is_adopted: true } : msg
+        )
+      );
     }
   };
 
@@ -677,11 +700,19 @@ function App(): JSX.Element {
           src_col: src.src_col
         }));
         
-        const newAnswer = { content: JSON.stringify(progressData.message.ans).replace(/"/g, ""), role: 'assistant', context: progressData.message.context, questionId: questionId.current, src: srcItems } ;
+        const newAnswer = { 
+          content: JSON.stringify(progressData.message.ans).replace(/"/g, ""), 
+          role: 'assistant', 
+          context: progressData.message.context, 
+          questionId: questionId.current, 
+          src: srcItems,
+          is_adopted: false,
+          is_rated: false,
+          // message_id: `${new Date().getTime()}_${Math.floor(Math.random() * 1000)}`
+        } ;
         const newFeedback = { content: null, role: 'feedback' as const, questionId: questionId.current };
         socket_sendMessage('log', { content: `ANSWER DISPLAY, ${JSON.stringify(getDisplaySettings())}` });
-        set_isRated(false)
-        
+
         const newStartTime = new Date();
         setStartTime(newStartTime);
         setEndTime(null);
@@ -737,6 +768,7 @@ function App(): JSX.Element {
         newMessages.push(newAnswer);
         // setMessages(messages => [...messages, newAnswer]);
       }
+
       if (newMessages.length > 0) {
         saveNewMessages(newMessages);
         setMessages(messages => [...messages, ...newMessages]);
@@ -954,7 +986,10 @@ function App(): JSX.Element {
 
   const scrollToBottom = () => {
     if (chatAreaRef.current) {
-      chatAreaRef.current.scrollTop = chatAreaRef.current.scrollHeight;
+      console.log("scrolling", chatAreaRef, chatAreaRef.current.scrollHeight)
+      requestAnimationFrame(() => {
+        chatAreaRef.current.scrollTop = chatAreaRef.current.scrollHeight;
+      });
     }
   };
 
@@ -1201,10 +1236,10 @@ function App(): JSX.Element {
                   <ScrollArea
                     key={refreshFlag}
                     className="rounded-md px-4 items-center justify-center mt-4"
-                    style={{ height: windowHeight*0.86, width: windowWidth - 220 }}
+                    style={{ maxHeight: windowHeight*0.86, width: windowWidth - 220, overflowY: 'auto' }}
                     ref={chatAreaRef}
                   >
-                    <div className="chat-area">
+                    <div className="chat-area"  style={{ overflowY: 'auto' }}>
                     {messages.map((message, index) => (
                       message.progress < 100 ? (
                         message.understanding ?
@@ -1249,9 +1284,9 @@ function App(): JSX.Element {
                           </CollapsibleCard>
                           </div>
                       ) : (
-                        message.role === 'feedback' ? <RatingComponent record_rating={recordRating} /> :
-                        
-                          <UserMessage
+                        message.role === 'feedback' ? 
+                        !message.is_adopted && <RatingComponent message={message} record_rating={recordRating} /> :
+                        <UserMessage
                           key={index}
                           message={message}
                           handleSourceClick={handleSourceClick}
