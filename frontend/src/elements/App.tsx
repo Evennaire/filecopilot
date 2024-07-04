@@ -332,85 +332,90 @@ function App(): JSX.Element {
 
           )}
           { message.is_rated && message.is_rated === true && (message.role === 'assistant' &&
-            <div className="flex mt-2" style={{ width: windowWidth }}>
-              
-              <ToggleGroup size={"sm"} type="multiple" variant="outline" className="flex mt-2">
-                  {/* 任务理解 圆形按钮 */}
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger>
-                        <ToggleGroupItem
-                          value="understanding"
-                          aria-label="Task Understanding"
-                          className=""
-                          onClick={() => toggleCollapse('understanding')}
-                          style={{ borderRadius: '20px' }}
-                        >
-                          <QuestionMarkIcon className="h-4 w-4" />
-                        </ToggleGroupItem>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        <p>{language === 'en' ? 'Task Understanding' : '任务理解'}</p>
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
+            <div className="flex mt-2" style={{ width: windowWidth, display:'flex', flexDirection: "column" }}>
+              <div className="flex mt-2" style={{ width: windowWidth }}>
+                
+                <ToggleGroup size={"sm"} type="multiple" variant="outline" className="flex mt-2">
+                    {/* 任务理解 圆形按钮 */}
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger>
+                          <ToggleGroupItem
+                            value="understanding"
+                            aria-label="Task Understanding"
+                            className=""
+                            onClick={() => toggleCollapse('understanding')}
+                            style={{ borderRadius: '20px' }}
+                          >
+                            <QuestionMarkIcon className="h-4 w-4" />
+                          </ToggleGroupItem>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>{language === 'en' ? 'Task Understanding' : '任务理解'}</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
 
+                    
+                    {/* 历史记录 圆形按钮 */}
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger>
+                          <ToggleGroupItem
+                            value="process"
+                            aria-label="process"
+                            className=""
+                            onClick={() => toggleCollapse('process')}
+                            style={{ borderRadius: '20px' }}
+                          >
+                            <ClockIcon className="h-4 w-4" />
+                          </ToggleGroupItem>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>{language === 'en' ? 'History' : '历史记录'}</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+
+                    {/* 文件来源 圆形按钮 */}
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger>
+                          <ToggleGroupItem
+                            value="source"
+                            aria-label="source"
+                            className=""
+                            
+                            onClick={() => toggleCollapse('source')}
+
+                            style={{ borderRadius: '20px' }}
+                          >
+                            <FileTextIcon className="h-4 w-4" />
+                          </ToggleGroupItem>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>{language === 'en' ? 'Source' : '文件来源'}</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
                   
-                  {/* 历史记录 圆形按钮 */}
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger>
-                        <ToggleGroupItem
-                          value="process"
-                          aria-label="process"
-                          className=""
-                          onClick={() => toggleCollapse('process')}
-                          style={{ borderRadius: '20px' }}
-                        >
-                          <ClockIcon className="h-4 w-4" />
-                        </ToggleGroupItem>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        <p>{language === 'en' ? 'History' : '历史记录'}</p>
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-
-                  {/* 文件来源 圆形按钮 */}
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger>
-                        <ToggleGroupItem
-                          value="source"
-                          aria-label="source"
-                          className=""
-                          
-                          onClick={() => toggleCollapse('source')}
-
-                          style={{ borderRadius: '20px' }}
-                        >
-                          <FileTextIcon className="h-4 w-4" />
-                        </ToggleGroupItem>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        <p>{language === 'en' ? 'Source' : '文件来源'}</p>
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                
-                
-              </ToggleGroup>
-              {message.is_adopted ?
-              (<Button className="flex mt-3 ml-2" variant="secondary" style={{float:'right',border:'0px solid #5bb55d',height:'28px' }}>Finished</Button>)
-              :
-              ( <div>
-                  <Button className="flex mt-3 ml-2" onClick={() => handleAdopt(false, message)} variant="secondary" style={{float:'right',border:'0px solid #5bb55d',height:'28px' }}>不采用</Button>
-                  <Button className="flex mt-3 ml-2" onClick={() => handleAdopt(true, message)} variant='default' style={{float:'right',backgroundColor:'#5bb55d',border:'0px solid #5bb55d',height:'28px' }}>采用</Button>
-                </div>
-              )
-              }
-              
-
+                  
+                </ToggleGroup>
+                {message.is_adopted ?
+                (
+                  <Button className="flex mt-3 ml-2" variant="secondary" style={{float:'right',border:'0px solid #5bb55d',height:'28px' }}>Finished</Button>
+                )
+                :
+                ( <div>
+                    <Button className="flex mt-3 ml-2" onClick={() => handleAdopt(false, message)} variant="secondary" style={{float:'right',border:'0px solid #5bb55d',height:'28px' }}>不采用</Button>
+                    <Button className="flex mt-3 ml-2" onClick={() => handleAdopt(true, message)} variant='default' style={{float:'right',backgroundColor:'#5bb55d',border:'0px solid #5bb55d',height:'28px' }}>采用</Button>
+                  </div>
+                )
+                }
+              </div>
+              <div>
+                {message.is_adopted && !message.is_finished && <RatingComponent message={message} record_rating={recordRating} is_before={true}/>}
+              </div>
             </div>
           )}
 
@@ -572,13 +577,22 @@ function App(): JSX.Element {
     socket_sendMessage('log', { content: log_string });
   }
 
-  const recordRating = (ratings, message) => {
+  const recordRating = (ratings, message, is_finished=false) => {
     scrollToBottom();
-    setMessages((prevMessages) =>
-      prevMessages.map((msg) =>
-        msg.questionId && msg.questionId === message.questionId ? { ...msg, is_rated: true } : msg
-      )
-    );
+    if (is_finished) {
+      setMessages((prevMessages) =>
+        prevMessages.map((msg) =>
+          msg.questionId && msg.questionId === message.questionId ? { ...msg, is_finished: true } : msg
+        )
+      );
+    } else {
+      setMessages((prevMessages) =>
+        prevMessages.map((msg) =>
+          msg.questionId && msg.questionId === message.questionId ? { ...msg, is_rated: true } : msg
+        )
+      );
+    }
+    
     socket_sendMessage('log', { content: ratings });
   }
 
@@ -708,6 +722,7 @@ function App(): JSX.Element {
           src: srcItems,
           is_adopted: false,
           is_rated: false,
+          is_finished: false,
           // message_id: `${new Date().getTime()}_${Math.floor(Math.random() * 1000)}`
         } ;
         const newFeedback = { content: null, role: 'feedback' as const, questionId: questionId.current };
@@ -1284,7 +1299,7 @@ function App(): JSX.Element {
                           </div>
                       ) : (
                         message.role === 'feedback' ? 
-                        !message.is_adopted && <RatingComponent message={message} record_rating={recordRating} /> :
+                        !message.is_adopted && <RatingComponent message={message} record_rating={recordRating} is_before={false}/> :
                         <UserMessage
                           key={index}
                           message={message}

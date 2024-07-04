@@ -151,13 +151,15 @@ template2 = """现在有一个组织知识库中的聊天机器人，它主要�
 """ # 暂时不输出额外内容，以减少时间，否则很容易超过20s
 
 
-template3 = """请你扮演一个知识管理系统中的聊天机器人，根据这些从知识库中检索出来的信息条目，简洁清晰地回答用户的任何问题。你主要需要关注用户最新的问题，历史对话记录只是为了帮助你理解用户的意图，不用参考它们的答案或格式。
+template3 = """请你扮演一个知识管理系统中的聊天机器人，根据这些从知识库中检索出来的信息条目，清晰地回答用户的任何问题。你主要需要关注用户最新的问题，历史对话记录只是为了帮助你理解用户的意图，不用参考它们的答案或格式。
 
 向量数据库检索到的条目为：
 {}
 {}
 {}
-请你用json格式返回具体但语言简洁的推理分析过程（第一句话先用10个字总结得到答案的方法，然后给出具体推理分析过程，如涉及计算则列出公式和数字计算过程）、答案和对应的来源条目的序号（可能有多个），格式为：{{"reason": <string>, "ans": <string>, "src": [<int>, <int>, ...]}}
+请你用json格式返回详细的推理分析过程、答案和对应的来源条目的序号（可能有多个），格式为：{{"reason": <string>, "ans": <string>, "src": [<int>, <int>, ...]}}
+推理分析过程在"reason"字段里，第一句话先简单总结得到答案的方法，然后给出具体推理分析过程，如涉及计算则列出公式和详细的代入计算过程，如设计分析趋势则列出每一项的值进行对比。
+答案在"ans"字段里，需要对用户的问题作出完整的回应，如果问题中要求分析，必须也给出简单的分析。
 """
 
 template_fill_table = """
@@ -309,7 +311,7 @@ def get_answer2(query, database_name, question_id, display_settings=None, histor
     print(system_str, query)
 
     # history.append(construct_user(query)) # 在函数开头已经添加了
-    answer_json = gpt4_api(system_str, history, temperature=0, top_p=0.1, response_format={ "type": "json_object" })
+    answer_json = gpt4_api(system_str, [construct_user(understanding)], temperature=0, top_p=0.1, response_format={ "type": "json_object" })
     start_time = log_step_time(start_time, "get final answer")
     print(answer_json)
     answer = "答案生成失败"
