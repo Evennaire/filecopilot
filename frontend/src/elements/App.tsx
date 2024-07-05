@@ -1001,10 +1001,9 @@ function App(): JSX.Element {
 
   const scrollToBottom = () => {
     if (chatAreaRef.current) {
-      console.log("scrolling", chatAreaRef, chatAreaRef.current.scrollHeight)
-      requestAnimationFrame(() => {
+      // requestAnimationFrame(() => {
         chatAreaRef.current.scrollTop = chatAreaRef.current.scrollHeight;
-      });
+      // });
     }
   };
 
