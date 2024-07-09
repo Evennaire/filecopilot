@@ -721,8 +721,8 @@ function App(): JSX.Element {
           questionId: questionId.current, 
           src: srcItems,
           is_adopted: false,
-          is_rated: false,
-          is_finished: false,
+          is_rated: true,
+          is_finished: true,
           // message_id: `${new Date().getTime()}_${Math.floor(Math.random() * 1000)}`
         } ;
         const newFeedback = { content: null, role: 'feedback' as const, questionId: questionId.current };
@@ -1000,11 +1000,11 @@ function App(): JSX.Element {
   const chatAreaRef = useRef(null);
 
   const scrollToBottom = () => {
-    if (chatAreaRef.current) {
-      // requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (chatAreaRef.current) {
         chatAreaRef.current.scrollTop = chatAreaRef.current.scrollHeight;
-      // });
-    }
+        }
+      });
   };
 
   useEffect(() => {
@@ -1298,7 +1298,9 @@ function App(): JSX.Element {
                           </div>
                       ) : (
                         message.role === 'feedback' ? 
-                        !message.is_adopted && <RatingComponent message={message} record_rating={recordRating} is_before={false}/> :
+                        // !message.is_adopted && <RatingComponent message={message} record_rating={recordRating} is_before={false}/> :
+                        <p></p>
+                        :
                         <UserMessage
                           key={index}
                           message={message}
