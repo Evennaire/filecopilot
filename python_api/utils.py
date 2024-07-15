@@ -35,10 +35,13 @@ milvus_host="101.6.41.93" # 实验室服务器
 milvus_port = "19530"
 
 # milvus线上数据库
-milvus_endpoint = 'https://in03-39d04ab79f9ffc7.api.gcp-us-west1.zillizcloud.com'
+# milvus_endpoint = 'https://in03-39d04ab79f9ffc7.api.gcp-us-west1.zillizcloud.com'
+# milvus_token = 'REMOVED_SECRET'
+# ywt
+milvus_endpoint = 'https://in05-375d3786f6f26bc.serverless.ali-cn-hangzhou.cloud.zilliz.com.cn'
 milvus_token = 'REMOVED_SECRET'
 
-is_milvus_server = True # True: 用服务器数据库；False: 万一服务器挂了用zilliz在线数据库
+is_milvus_server = False # True: 用服务器数据库；False: 万一服务器挂了用zilliz在线数据库
 
 
 global_parallel = False

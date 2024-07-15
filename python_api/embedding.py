@@ -27,7 +27,7 @@ def process_embedding(text, mode: int) -> Dict[str, List]:
 
             if 'para' in content.keys():
                 # 空白单元格不放入
-                if 'value' in content["para"].keys() and content["para"]["value"] in ["", None]:
+                if isinstance(content["para"], dict) and 'value' in content["para"].keys() and content["para"]["value"] in ["", None]:
                     continue
                 if isinstance(content["para"], dict) and 'keys' in content["para"].keys() and 'value' in content["para"].keys():
                     data = ', '.join(content["para"]['keys'].values())
