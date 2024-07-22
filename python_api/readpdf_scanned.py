@@ -10,6 +10,7 @@ from inference import table_inference
 from PIL import Image, ImageDraw
 import numpy as np
 from uuid import uuid4
+from transform_json import transform_non_table_info
 
 
 def ave(l):
@@ -173,7 +174,7 @@ def readpdf_scanned(pdfPath, imgDir, output_path, zoom_x=3, zoom_y=3, rotation_a
     # imgs = [imgs[3]]
     ocrs = [None] * len(imgs)
     data_list = imgs
-    with concurrent.futures.ThreadPoolExecutor(max_workers=len(data_list)) as executor:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:#len(data_list)
         # Create a future for each POST request
         futures_to_indices = {executor.submit(ocr_api, data):i for i, data in enumerate(data_list)}
         # Wait for all futures to complete and get their results
@@ -188,7 +189,7 @@ def readpdf_scanned(pdfPath, imgDir, output_path, zoom_x=3, zoom_y=3, rotation_a
             except Exception as e:
                 print(f"Request failed: {e}")
                 ocrs[index] = None
-                raise Exception
+                # raise Exception()
 
     # for index, data in enumerate(data_list):
     #     ocr_res, ocr_res_full = ocr_api(data)
@@ -225,8 +226,9 @@ def readpdf_scanned(pdfPath, imgDir, output_path, zoom_x=3, zoom_y=3, rotation_a
     dfs_all = []
     paragraphs_all = []
     for ocr_res,imgPath, table_inference_res in zip(ocrs,imgs, table_inference_reses):
-        df, paragraphs = ocr_to_markdown(ocr_res, col_align_tolerance=80, row_align_tolerance=13)
-        dfs_all.append(df)
+        # df, paragraphs = ocr_to_markdown(ocr_res, col_align_tolerance=80, row_align_tolerance=13)
+        # dfs_all.append(df)
+        paragraphs = [' '.join([word[0] for word in ocr_res])]
         paragraphs_all.extend(paragraphs)
         
         # df = ocr_to_df(ocr_res)
@@ -294,17 +296,19 @@ def readpdf_scanned(pdfPath, imgDir, output_path, zoom_x=3, zoom_y=3, rotation_a
 
     
     # 保存DataFrame到Excel文件
-    with pd.ExcelWriter(output_path, engine='openpyxl') as writer:
-        for i, df in enumerate(dfs_all):
-            if df is not None and isinstance(df, pd.DataFrame):
-                print(f"writing df {i+1} / {len(dfs_all)}...")
-                df.to_excel(writer, header=False, index=False, sheet_name=f'Sheet{i}')
-            else:
-                print(f"no df {i+1} / {len(dfs_all)}...")
+    if dfs_all:
+        with pd.ExcelWriter(output_path, engine='openpyxl') as writer:
+            for i, df in enumerate(dfs_all):
+                if df is not None and isinstance(df, pd.DataFrame):
+                    print(f"writing df {i+1} / {len(dfs_all)}...")
+                    df.to_excel(writer, header=False, index=False, sheet_name=f'Sheet{i}')
+                else:
+                    print(f"no df {i+1} / {len(dfs_all)}...")
     
-    # 保存文本到TXT文件
-    with open("test.txt", 'w', encoding='utf-8') as f:
-        f.writelines([para+"\n" for para in paragraphs_all])
+    # # 保存文本到TXT文件
+    # with open("test.txt", 'w', encoding='utf-8') as f:
+    #     f.writelines([para+"\n" for para in paragraphs_all])
+    return False, transform_non_table_info(paragraphs_all, os.path.basename(pdfPath), "", os.path.basename(pdfPath))
 
 def ocr_to_markdown(ocr_results, col_align_tolerance=80, row_align_tolerance=10):
     # print(ocr_results)

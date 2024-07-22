@@ -33,8 +33,8 @@ openai_client = _OpenAIClient()
 neo4j_uri = "neo4j://175.27.154.12:7687"
 neo4j_auth = ("neo4j", "REMOVED_SECRET")
 
-# milvus_host = "127.0.0.1" # 本地
-milvus_host="101.6.41.93" # 实验室服务器
+milvus_host = "127.0.0.1" # 本地
+# milvus_host="101.6.41.93" # 实验室服务器
 milvus_port = "19530"
 
 # milvus线上数据库

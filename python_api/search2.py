@@ -205,6 +205,17 @@ def get_answer2(query, database_name, question_id, display_settings=None, histor
     strategy = generarate_query_keys(history, key_list, reasoning)
     start_time = log_step_time(start_time, "generate_query_keys")
 
+    if strategy == None:
+        yield {
+            'progress': 100, 
+            'message': {
+                'ans': "LLM调用失败", 
+                'context': [], 
+                'src': []
+            }
+        }
+        return
+
     if "bool" in strategy and strategy["bool"]:
         result_summary = f"查询所有包含一组关键词的条目，共{len(strategy['bool'])}组"
         result = [' '.join(keywords) for keywords in strategy['bool']]
@@ -234,7 +245,7 @@ def get_answer2(query, database_name, question_id, display_settings=None, histor
         all_keys = DBManager.get_standard_keys_list(database_name)
         for dataitem in all_data:
             search_text = ", ".join(dataitem['content']['para']['keys'].values()) + str(dataitem['content']['para']['value'])
-            searching_keys = strategy['bool']
+            searching_keys = strategy['bool'] if isinstance(dataitem['content']['para']) else dataitem['content']['para']
             # 强制删除在keylist里没有的
             searching_keys = [[key for key in key_list if key in str(all_keys)] for key_list in searching_keys]
             searching_keys = [key_list for key_list in searching_keys if len(key_list) > 0]
@@ -302,7 +313,7 @@ def get_answer2(query, database_name, question_id, display_settings=None, histor
             'STEP 2 Retrieving from database DONE'
         ], 
         'result_summary': dataitems_summary,
-        'result': [', '.join(dataitem['keys'].values()) + ": " + str(dataitem['value']) for dataitem in dataitems]
+        'result': [', '.join(dataitem['keys'].values()) + ": " + str(dataitem['value']) if isinstance(dataitem, dict) else dataitem for dataitem in dataitems]
     }
     
 
@@ -324,7 +335,7 @@ def get_answer2(query, database_name, question_id, display_settings=None, histor
             reason = answer_json['reason']
             # data_ids = [ids[src_id] for src_id in src_ids if src_id < len(ids)] # 在数据库里的id
             contexts_items = [dataitems[src_id] for src_id in src_ids if src_id < len(dataitems)]
-            contexts = [', '.join(dataitem['keys'].values()) + ": " + str(dataitem['value']) for dataitem in contexts_items]
+            contexts = [', '.join(dataitem['keys'].values()) + ": " + str(dataitem['value']) if isinstance(dataitem, dict) else dataitem for dataitem in contexts_items]
             if src_ids != None and isinstance(src_ids, list):
                 src = [srcs[src_id] for src_id in src_ids if src_id < len(srcs)]
 
@@ -497,7 +508,8 @@ def generarate_query_keys(history, key_list, reasoning=False, extra_knowledge=""
     # history = [construct_user("你好"), construct_assistant("你好，需要查询什么信息？"), construct_user(query)]
     raw_answer = gpt4_api(sys_prompt, history, model="gpt-4o", response_format=response_format) # 强制用json回答
     # print("raw_answer: ", raw_answer)
-
+    if raw_answer == None:
+        return None
     pattern = r'{.*}'
         
     match = extract_json_key(raw_answer, pattern)

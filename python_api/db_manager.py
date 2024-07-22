@@ -101,10 +101,11 @@ class DBManager:
     
     @staticmethod
     def get_unique_str(item):
-        if "src" in item:
-            return "_".join([str(i) for i in item["src"].values()])
-        elif "para" in item:
-            return "_".join([str(i) for i in item["para"]["keys"].values()])
+        # if "src" in item:
+        #     return "_".join([str(i) for i in item["src"].values()])
+        # el
+        if "para" in item:
+            return "_".join([str(i) for i in item["para"]["keys"].values()]) if isinstance(item['para'], dict) else item['para']
         return ""
 
     @staticmethod
@@ -210,7 +211,10 @@ class DBManager:
                 # 添加关系
                 from get_relation import get_relations
                 target_content = data['content']
-                formulas, trends = get_relations(target_content, [Formula(existing['formula_str'], existing['src']) for existing in DBManager._data[FORMULAS]], database_name)
+                if isinstance(target_content['para'], dict): # 表格数据
+                    formulas, trends = get_relations(target_content, [Formula(existing['formula_str'], existing['src']) for existing in DBManager._data[FORMULAS]], database_name)
+                else:
+                    formulas, trends = [], []
                 data['content']["formulas"] = formulas
                 data['content']["trends"] = trends
 

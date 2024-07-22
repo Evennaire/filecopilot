@@ -22,6 +22,7 @@ from milvus import clear_db, get_index_from_milvus, set_milvus_index, delete_exi
 from db_manager import DBManager
 from graph_database import clear_graphdb
 import datetime
+import traceback
 
 from gevent import monkey
 monkey.patch_all()
@@ -77,6 +78,7 @@ def echo_socket(ws):
                 frontend_log(message_body['content'])
     except Exception as e:
         print(e)
+        print(traceback.format_exc())
     finally:
         clients.pop(client_id, None)
         print(f"Client {client_id} disconnected.")
@@ -102,6 +104,7 @@ def chat_bot_query(data, response_method):
     for progress_update in get_answer2(content, database_name, question_id, display_settings):
         print("sent: " + str(progress_update))
         response_method('chat_bot_answer_progress', progress_update)
+        frontend_log("SENT: " + str(progress_update))
     print(f"Query time: {time.time() - start_time} s")
 
 
@@ -234,8 +237,8 @@ def process_file(filename, file_path, local_path, database_name):
         combined_json = table_json + non_table_json
         
         # 删除暂存文件
-        if os.path.exists(file_path):
-            os.remove(file_path)
+        # if os.path.exists(file_path):
+        #     os.remove(file_path)
         # if os.path.exists(excel_path):
         #     os.remove(excel_path)
         # if os.path.exists(json_path):
@@ -247,9 +250,9 @@ def process_file(filename, file_path, local_path, database_name):
         print("\nWord Process Results:")
         print(combined_json)
         
-        yield {'progress': 100, 'message': [combined_json, [], []]}
+        yield {'progress': 100, 'message': [combined_json, [], [[{}, "", os.path.basename(file_path)]]]}
     elif filename.endswith(".pdf"):
-        tmpDir = r"./tmp/" # 转换为图片
+        tmpDir = r"./tmp/"
         excel_path = os.path.splitext(file_path)[0] + ".xlsx"
         json_path = os.path.splitext(file_path)[0] + ".json"
 
@@ -260,30 +263,30 @@ def process_file(filename, file_path, local_path, database_name):
 
 
         # pdf转excel
-        if not os.path.exists(excel_path):
-            try:
-                readpdf_scanned(file_path, tmpDir, excel_path)
-            except:
-                yield {'progress': 100, 'message': None}
-        
+        # if not os.path.exists(excel_path):
+        try:
+            has_excel, json_content_text = readpdf_scanned(file_path, tmpDir, excel_path)
+            print(json_content_text)
+        except:
+            yield {'progress': 100, 'message': None}
+    
         yield {'progress': 50, 'message': "PDF读取完成，正在理解表格..."}
         
-        # if not os.path.exists(json_path):
-        json_content, all_formulas_with_src, all_sheets_info = process_excel(excel_path, local_path, database_name)
-        # 将 test.txt 中的内容写入 json 中 para 为 null 的地方
-        # test.txt 是按行的文字格式
-        # with open("test.txt", "r", encoding="utf-8") as f:
-        #     file_content = f.readlines()
-        #     cnt = 0
-        #     for content in json_content:
-        #         if not content["para"] and cnt < len(file_content):
-        #             content["para"] = file_content[cnt]
-        #             cnt += 1
-        #? 将 json 中的 NaN 处理为 null
-        json_str = json.dumps(json_content)
-        while "NaN" in json_str:
-            json_str = json_str.replace("NaN", "null")
-        json_content = json.loads(json_str)
+        # 读取excel数据
+        if has_excel:
+            json_content_excel, all_formulas_with_src, all_sheets_info = process_excel(excel_path, local_path, database_name)
+
+            json_str = json.dumps(json_content_excel)
+            while "NaN" in json_str:
+                json_str = json_str.replace("NaN", "null")
+            json_content_excel = json.loads(json_str)
+        else:
+            json_content_excel = []
+            all_formulas_with_src = []
+            all_sheets_info = [[{}, "", os.path.basename(file_path)]]
+        
+        # 文本和excel合并
+        json_content = [*json_content_text, *json_content_excel]
 
         with open(json_path, 'w', encoding='utf-8') as f:
             json.dump(json_content, f, ensure_ascii=False, indent=4)
