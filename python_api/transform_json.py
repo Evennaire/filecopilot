@@ -68,6 +68,31 @@ def transform_product_info(product_list, product_type, sheet_name, full_path):
         transformed_data.append(transformed_product)
     return transformed_data
 
+def split_text_into_chunks(paragraphs, max_chunk_length=500):
+    """
+    基于段落合并划分成chunks。
+    :param paragraphs: 段落列表。
+    :param max_chunk_length: 每个chunk的最大字符数。
+    :return: 分割后的chunk列表。
+    """
+    chunks = []
+    current_chunk = ""
+
+    for paragraph in paragraphs:
+        # 检查当前段落是否会使chunk超过最大长度
+        if len(current_chunk) + len(paragraph) + 1 <= max_chunk_length:
+            current_chunk += paragraph + "\n"  # 添加段落并用空格分隔
+        else:
+            # 当前chunk已满，添加到chunks列表，并开始新的chunk
+            chunks.append(current_chunk.strip())
+            current_chunk = paragraph + " "
+
+    # 添加最后一个chunk（如果有）
+    if current_chunk:
+        chunks.append(current_chunk.strip())
+
+    return chunks
+
 def transform_non_table_info(paragraphs, file_path, sheet_name, local_path):
     """
     :param paragraphs: 包含纯文本的string列表。
@@ -76,17 +101,20 @@ def transform_non_table_info(paragraphs, file_path, sheet_name, local_path):
     """
     transformed_data = []
 
-    for paragraph in paragraphs:
+    # for idx, paragraph in enumerate(paragraphs):
+    for idx, chunk in enumerate(split_text_into_chunks(paragraphs)):
         # todo: 可能还要对paragraph作处理，比如提取summary
 
         transformed_product = {
             "src": { 
                 "src_file_name": os.path.basename(file_path), 
                 "src_file_path": local_path, 
-                "src_page": 0,
-                "src_row": 0
+                "src_paragraph_idx": idx,
+                # "src_page": 0,
+                # "src_row": 0,
+                # "src_col": 0,
             },
-            "para": paragraph,
+            "para": chunk,
             "nodes": [], # 提取不了实体的纯文本不存图数据库
             "properties": [],
             "relations": []

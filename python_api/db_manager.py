@@ -104,7 +104,10 @@ class DBManager:
         if "src" in item:
             return "_".join([str(i) for i in item["src"].values()])
         elif "para" in item:
-            return "_".join([str(i) for i in item["para"]["keys"].values()])
+            if "keys" in item["para"]:
+                return "_".join([str(i) for i in item["para"]["keys"].values()])
+            else:
+                return str(item["para"])
         return ""
 
     @staticmethod

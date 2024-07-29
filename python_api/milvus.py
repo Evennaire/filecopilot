@@ -274,7 +274,7 @@ def query_all_by_metadata_id(metadata_ids, database_name):
     return query_results
 
 if __name__ == "__main__":
-    database_name = 'salary'
+    database_name = 'test'
     client = init_db(database_name)
     collections_list = client.list_collections()
     print(collections_list)
