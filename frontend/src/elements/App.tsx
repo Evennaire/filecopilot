@@ -285,8 +285,11 @@ function App(): JSX.Element {
     //   // setSendingMessage(false); // 发送完成后恢复发送按钮
     // });
     setFilename(invoice.invoice);
-
-    setShowReview(prevState => !prevState); // 切换状态的值
+    // TODO: 目前只有excel文件可复核
+    if (invoice.invoice.endsWith('.xlsx') || invoice.invoice.endsWith('.xls'))
+      setShowReview(prevState => !prevState); // 切换状态的值
+    else
+      console.log('暂不支持复核的文件类型');
   };
 
   const [open, setOpen] = React.useState(false)

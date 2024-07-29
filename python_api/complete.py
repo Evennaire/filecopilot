@@ -1,6 +1,6 @@
 from utils import *
 from search2 import get_answer2
-from complete_template import *
+from python_api.complete_examples import *
 
 
 
@@ -27,9 +27,6 @@ def complete(database_name: str, input: str, include_src: bool = False):
         "completions": completions_with_src if include_src else completions,
         "result": result,
     }
-
-
-
 
 
 
