@@ -651,24 +651,27 @@ def download_file():
     return send_file(file_path, as_attachment=True, mimetype='application/octet-stream')
 
 
-def basic_route_handler(param_list, data_op_func, post_process=None, from_json=False, force_return=False):
+def basic_route_handler(required_params, data_op_func, optional_params=[], post_process=None, from_json=False, force_return=False):
     """
     创建一个通用的路由处理器。
-    :param param_list: 参数列表，每个元素是参数名称。
+    :param required_params: 参数列表，每个元素是参数名称。
     :param data_op_func: 用于操作数据的函数。
+    :param optional_params: 可选参数列表。
     :param post_process: 对数据库方法返回的结果进行后处理的可选函数。
+    :param from_json: 是否从json中获取参数。
+    :param force_return: 是否要求返回结果非空。
     :return: 路由处理函数。
     """
     def route_handler():
         params = {}
-        for param_name in param_list:
+        for param_name in required_params + optional_params:
             if request.method == 'GET':
                 data_field = request.args
             else:
                 data_field = request.json if from_json else request.form
             param_value = data_field.get(param_name)
             
-            if not param_value:
+            if not param_value and param_name in required_params:
                 return response_400(f"Bad request: {param_name} is required."), 400
             params[param_name] = param_value
         
@@ -679,7 +682,7 @@ def basic_route_handler(param_list, data_op_func, post_process=None, from_json=F
         if post_process:
             result = post_process(result)
 
-        return response_success(result) if result else response_success()
+        return response_success(result) if result is not None else response_success()
     
     return route_handler
 
@@ -774,6 +777,18 @@ app.route("/addBehaviorRecord", methods=['POST'], endpoint='add_behavior_record'
         from_json=True
     )
 )
+
+# 
+from complete import complete
+app.route("/completeText", methods=['POST'], endpoint='complete_text')(
+    basic_route_handler(
+        ['database_name', 'input'],
+        complete,
+        optional_params=['include_src'],
+        from_json=False
+    )
+)
+
 
 if __name__ == "__main__":
     # app.run(host='127.0.0.1', port=5000)

@@ -22,6 +22,8 @@ def are_floats_equal(a, b, epsilon: float = 1e-10) -> bool:
     
 def get_factors_from_formulas(target_content, formulas, db):
     target_tuple = target_content['para']
+    if "keys" not in target_tuple:
+        return []
     target_keys = list(target_tuple["keys"].values())
     src = target_content["src"]
 
@@ -125,6 +127,8 @@ def get_factors_from_formulas(target_content, formulas, db):
 # 不预先设定trends，自动检测
 # 返回的 related_data 包含自身
 def get_trends_and_factors(tuple, db):
+    if "keys" not in tuple:
+        return []
     target_keys = tuple["keys"]
     # TODO 不同行、列标题也可能构成trend，未借助AI时，暂时不考虑
     excluded_key_labels = ["行标题", "列标题"]

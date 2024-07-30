@@ -101,11 +101,19 @@ class DBManager:
     
     @staticmethod
     def get_unique_str(item):
-        # if "src" in item:
-        #     return "_".join([str(i) for i in item["src"].values()])
-        # el
-        if "para" in item:
-            return "_".join([str(i) for i in item["para"]["keys"].values()]) if isinstance(item['para'], dict) else item['para']
+        # # if "src" in item:
+        # #     return "_".join([str(i) for i in item["src"].values()])
+        # # el
+        # if "para" in item:
+        #     return "_".join([str(i) for i in item["para"]["keys"].values()]) if isinstance(item['para'], dict) else item['para']
+        # 优先用src作为唯一标识，因为para可能会有重复
+        if "src" in item:
+            return "_".join([str(i) for i in item["src"].values()])
+        elif "para" in item:
+            if "keys" in item["para"]:
+                return "_".join([str(i) for i in item["para"]["keys"].values()])
+            else:
+                return str(item["para"])
         return ""
 
     @staticmethod
