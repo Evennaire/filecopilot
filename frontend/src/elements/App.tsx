@@ -1603,7 +1603,7 @@ function App(): JSX.Element {
           <Breadcrumb className="p-4">
             <BreadcrumbList>
               <BreadcrumbItem>
-                <BreadcrumbLink onClick={() => handleTableCellClick(filename)} style={{ cursor: 'pointer' }}> {!showDB ? ("Home") : ("Database")} </BreadcrumbLink>
+                <BreadcrumbLink onClick={() => handleTableCellClick({'invoice':filename})} style={{ cursor: 'pointer' }}> {!showDB ? ("Home") : ("Database")} </BreadcrumbLink>
               </BreadcrumbItem>
               <BreadcrumbSeparator />
               <BreadcrumbItem>
