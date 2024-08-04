@@ -39,6 +39,8 @@ def get_factors_from_formulas(target_content, formulas, db):
     def find_item_by_key(key, db):
         involved_items = []
         for item in db:
+            if 'keys' not in item['content']['para']:
+                continue
             if key in item['content']['para']['keys'].values() and para_similarity(target_tuple, item['content']['para']) > 0.4:
                 # involved_items.append(item['id'])
                 item_data = {
@@ -139,6 +141,8 @@ def get_trends_and_factors(tuple, db):
     
     # Traverse the database once to collect trends
     for item in db:
+        if "keys" not in item['content']['para']:
+            continue
         item_keys = item['content']['para']['keys']
         
         # Check each key in the target tuple
