@@ -11,3 +11,12 @@ build/*
 FileCopilot-darwin-x64/*
 logs/*
 *.pyc
+
+# Keep local credentials and generated files out of Git
+.env
+.env.*
+!.env.example
+!.env.sample
+apikey*.txt
+__pycache__/
+*.py[cod]
